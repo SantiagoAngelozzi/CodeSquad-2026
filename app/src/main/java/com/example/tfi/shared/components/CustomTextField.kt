@@ -10,8 +10,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.*
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.tfi.core.theme.*
@@ -56,12 +58,13 @@ fun CustomTextField(
 ) {
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
+    val isPreview = LocalInspectionMode.current
     var mostrarContrasenia by remember { mutableStateOf(false) }
     val hayError = !mensajeError.isNullOrEmpty()
 
-    // Vibrar al aparecer un error nuevo
+    // Vibrar al aparecer un error nuevo (solo fuera de preview)
     LaunchedEffect(mensajeError) {
-        if (hayError) {
+        if (hayError && !isPreview) {
             VibrationHelper.vibrarError(context)
         }
     }
@@ -156,6 +159,38 @@ fun CustomTextField(
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier.padding(start = 16.dp, top = 4.dp)
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFFF4E2CD, widthDp = 360)
+@Composable
+fun PreviewCustomTextField() {
+    SaboresTheme {
+        var texto by remember { mutableStateOf("") }
+        var textoConError by remember { mutableStateOf("correo-invalido") }
+
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            CustomTextField(
+                valor = texto,
+                onValorCambia = { texto = it },
+                etiqueta = "Correo electrónico"
+            )
+            CustomTextField(
+                valor = textoConError,
+                onValorCambia = { textoConError = it },
+                etiqueta = "Correo electrónico",
+                mensajeError = "El formato del correo no es válido"
+            )
+            CustomTextField(
+                valor = "mi clave secreta",
+                onValorCambia = {},
+                etiqueta = "Contraseña",
+                esContrasenia = true
             )
         }
     }

@@ -32,20 +32,22 @@ import com.example.tfi.core.theme.*
  * Spinner de pantalla completa (bloquea interacción).
  * Mostrar durante cualquier operación asíncrona.
  *
- * @param visible  Controla si el spinner se muestra.
- * @param mensaje  Mensaje opcional bajo el logo (ej: "Iniciando sesión...").
+ * @param visible          Controla si el spinner se muestra.
+ * @param mensaje          Mensaje opcional bajo el logo (ej: "Iniciando sesión...").
+ * @param onDismissRequest Callback opcional para cerrar el spinner (ej: presionar Atrás).
  */
 @Composable
 fun CompanySpinner(
     visible: Boolean,
-    mensaje: String = "Por favor, esperá..."
+    mensaje: String = "Por favor, esperá...",
+    onDismissRequest: (() -> Unit)? = null,
 ) {
     if (!visible) return
 
     Dialog(
-        onDismissRequest = { /* No se puede cerrar */ },
+        onDismissRequest = { onDismissRequest?.invoke() },
         properties = DialogProperties(
-            dismissOnBackPress = false,
+            dismissOnBackPress = onDismissRequest != null,
             dismissOnClickOutside = false
         )
     ) {

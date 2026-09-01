@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.sp
 import com.example.tfi.core.theme.*
 import com.example.tfi.features.auth.ui.components.QuickAccessBar
 import com.example.tfi.shared.components.*
+import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -41,9 +42,18 @@ fun PantallaPreviewDesignSystem() {
     var mostrarDialogoExito by remember { mutableStateOf(false) }
     var perfilSeleccionado by remember { mutableStateOf("Ninguno") }
 
+    // Auto-cierra el spinner después de 3 segundos
+    LaunchedEffect(mostrarSpinner) {
+        if (mostrarSpinner) {
+            delay(3000L)
+            mostrarSpinner = false
+        }
+    }
+
     CompanySpinner(
         visible = mostrarSpinner,
-        mensaje = "Iniciando sesión..."
+        mensaje = "Iniciando sesión...",
+        onDismissRequest = { mostrarSpinner = false },
     )
 
     CustomDialog(
