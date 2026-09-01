@@ -1,4 +1,162 @@
 package com.example.tfi.shared.components
 
-// TODO: Campo de texto con validaciones visuales en tiempo real.
-// Mostrar errores con controles personalizados (¡NO alerts nativos!).
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.*
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.tfi.core.theme.*
+import com.example.tfi.shared.utils.VibrationHelper
+
+// =====================================================
+// CustomTextField - CodeSquad TFI 2026
+// Campo de texto con validaciones visuales en tiempo real.
+// Excluyente TFI: errores mostrados bajo el campo, nunca con Alert.
+// Vibra automáticamente al detectar error.
+// =====================================================
+
+/**
+ * Campo de texto personalizado con validación en tiempo real.
+ *
+ * @param valor          Valor actual del campo (state hoisting).
+ * @param onValorCambia  Callback al cambiar el texto.
+ * @param etiqueta       Label visible del campo (ej: "Correo electrónico").
+ * @param mensajeError   Mensaje de error a mostrar bajo el campo (null = sin error).
+ * @param icono          Ícono opcional al inicio del campo.
+ * @param esContrasenia  Si true, muestra/oculta el texto como contraseña.
+ * @param soloNumeros    Si true, solo permite entrada numérica.
+ * @param longitudMaxima Límite de caracteres (0 = sin límite).
+ * @param accionTeclado  Tipo de acción del teclado (Siguiente, Listo, etc.).
+ * @param alPresionarAccion Callback al presionar la acción del teclado.
+ * @param habilitado     Si false, el campo queda deshabilitado.
+ */
+@Composable
+fun CustomTextField(
+    valor: String,
+    onValorCambia: (String) -> Unit,
+    etiqueta: String,
+    mensajeError: String? = null,
+    icono: ImageVector? = null,
+    esContrasenia: Boolean = false,
+    soloNumeros: Boolean = false,
+    longitudMaxima: Int = 0,
+    accionTeclado: ImeAction = ImeAction.Next,
+    alPresionarAccion: (() -> Unit)? = null,
+    habilitado: Boolean = true,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
+    var mostrarContrasenia by remember { mutableStateOf(false) }
+    val hayError = !mensajeError.isNullOrEmpty()
+
+    // Vibrar al aparecer un error nuevo
+    LaunchedEffect(mensajeError) {
+        if (hayError) {
+            VibrationHelper.vibrarError(context)
+        }
+    }
+
+    Column(modifier = modifier.fillMaxWidth()) {
+
+        OutlinedTextField(
+            value = valor,
+            onValueChange = { nuevo ->
+                val valorFiltrado = if (soloNumeros) nuevo.filter { it.isDigit() } else nuevo
+                val valorLimitado = if (longitudMaxima > 0)
+                    valorFiltrado.take(longitudMaxima)
+                else
+                    valorFiltrado
+                onValorCambia(valorLimitado)
+            },
+            label = {
+                Text(
+                    text = etiqueta,
+                    fontSize = 14.sp
+                )
+            },
+            isError = hayError,
+            enabled = habilitado,
+            singleLine = true,
+            visualTransformation = when {
+                esContrasenia && !mostrarContrasenia -> PasswordVisualTransformation()
+                else -> VisualTransformation.None
+            },
+            keyboardOptions = KeyboardOptions(
+                keyboardType = when {
+                    esContrasenia  -> KeyboardType.Password
+                    soloNumeros    -> KeyboardType.Number
+                    else           -> KeyboardType.Text
+                },
+                imeAction = accionTeclado
+            ),
+            keyboardActions = KeyboardActions(
+                onNext  = { focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Down) },
+                onDone  = {
+                    focusManager.clearFocus()
+                    alPresionarAccion?.invoke()
+                },
+                onSearch = { alPresionarAccion?.invoke() }
+            ),
+            leadingIcon = if (icono != null) {
+                {
+                    Icon(
+                        imageVector = icono,
+                        contentDescription = etiqueta,
+                        tint = if (hayError) ErrorRojo else TextoSecundario
+                    )
+                }
+            } else null,
+            trailingIcon = if (esContrasenia) {
+                {
+                    IconButton(onClick = { mostrarContrasenia = !mostrarContrasenia }) {
+                        Text(
+                            text = if (mostrarContrasenia) "🙈" else "👁️",
+                            fontSize = 18.sp
+                        )
+                    }
+                }
+            } else null,
+            shape = RoundedCornerShape(12.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor      = NaranjaTermacota,
+                unfocusedBorderColor    = Contorno,
+                errorBorderColor        = ErrorRojo,
+                focusedLabelColor       = NaranjaTermacota,
+                unfocusedLabelColor     = TextoSecundario,
+                errorLabelColor         = ErrorRojo,
+                cursorColor             = NaranjaTermacota,
+                focusedTextColor        = TextoPrimario,
+                unfocusedTextColor      = TextoPrimario,
+                errorTextColor          = TextoPrimario,
+                disabledBorderColor     = Contorno.copy(alpha = 0.4f),
+                disabledTextColor       = TextoSecundario.copy(alpha = 0.5f),
+                disabledLabelColor      = TextoSecundario.copy(alpha = 0.5f),
+                focusedContainerColor   = SuperficieCarta,
+                unfocusedContainerColor = SuperficieCarta,
+                errorContainerColor     = SuperficieCarta
+            ),
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        // Mensaje de error debajo del campo (nunca Alert)
+        if (hayError) {
+            Text(
+                text = "⚠ $mensajeError",
+                color = ErrorRojo,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.padding(start = 16.dp, top = 4.dp)
+            )
+        }
+    }
+}
