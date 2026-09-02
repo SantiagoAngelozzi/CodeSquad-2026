@@ -18,6 +18,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.tfi.core.theme.*
+import com.example.tfi.debug.SupabaseDebugScreen
 import com.example.tfi.features.auth.ui.components.QuickAccessBar
 import com.example.tfi.shared.components.*
 import kotlinx.coroutines.delay
@@ -28,14 +29,26 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             SaboresTheme {
-                PantallaPreviewDesignSystem()
+                var mostrarDebug by remember { mutableStateOf(false) }
+                if (mostrarDebug) {
+                    Column {
+                        CustomButton(
+                            texto = "← Volver al Design System",
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 48.dp),
+                            onClick = { mostrarDebug = false }
+                        )
+                        SupabaseDebugScreen()
+                    }
+                } else {
+                    PantallaPreviewDesignSystem(onAbrirDebug = { mostrarDebug = true })
+                }
             }
         }
     }
 }
 
 @Composable
-fun PantallaPreviewDesignSystem() {
+fun PantallaPreviewDesignSystem(onAbrirDebug: () -> Unit = {}) {
     // Estados para controlar el spinner y el diálogo de demo
     var mostrarSpinner by remember { mutableStateOf(false) }
     var mostrarDialogoError by remember { mutableStateOf(false) }
@@ -137,6 +150,16 @@ fun PantallaPreviewDesignSystem() {
                     fontWeight = FontWeight.SemiBold
                 )
             }
+        }
+
+        HorizontalDivider(color = BeigeTostado)
+
+        // --- Debug Supabase ---
+        SeccionDemo(titulo = "Integración Supabase") {
+            CustomButton(
+                texto = "🔌 Abrir panel de debug",
+                onClick = onAbrirDebug
+            )
         }
     }
 }

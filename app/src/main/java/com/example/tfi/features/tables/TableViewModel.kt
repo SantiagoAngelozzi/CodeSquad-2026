@@ -1,4 +1,112 @@
 package com.example.tfi.features.tables
 
-// TODO: ViewModel para gestión de mesas.
-// CRUD de mesas, generación de QR, gestión de disponibilidad, interacción con Supabase.
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.tfi.core.data.model.EstadoMesa
+import com.example.tfi.core.data.model.Mesa
+import com.example.tfi.core.data.repository.MesaRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+/**
+ * Estados posibles de la UI de mesas.
+ */
+sealed class TableUiState {
+    object Idle : TableUiState()
+    object Loading : TableUiState()
+    object Success : TableUiState()
+    data class Error(val mensaje: String) : TableUiState()
+}
+
+/**
+ * ViewModel para la gestión de mesas.
+ * Responsable de: listar mesas, cambiar disponibilidad y buscar por QR.
+ */
+class TableViewModel : ViewModel() {
+
+    private val _mesas = MutableStateFlow<List<Mesa>>(emptyList())
+    val mesas: StateFlow<List<Mesa>> = _mesas.asStateFlow()
+
+    private val _uiState = MutableStateFlow<TableUiState>(TableUiState.Idle)
+    val uiState: StateFlow<TableUiState> = _uiState.asStateFlow()
+
+    private val _mesaEscaneada = MutableStateFlow<Mesa?>(null)
+    val mesaEscaneada: StateFlow<Mesa?> = _mesaEscaneada.asStateFlow()
+
+    init {
+        cargarMesas()
+    }
+
+    /** Carga todas las mesas ordenadas por número. */
+    fun cargarMesas() {
+        _uiState.value = TableUiState.Loading
+        viewModelScope.launch {
+            try {
+                _mesas.value = MesaRepository.getTodas()
+                _uiState.value = TableUiState.Idle
+            } catch (e: Exception) {
+                _uiState.value = TableUiState.Error("Error al cargar mesas: ${e.message}")
+            }
+        }
+    }
+
+    /**
+     * Marca una mesa como ocupada.
+     * Llamar cuando el metre/mozo asigna un cliente a una mesa.
+     */
+    fun ocuparMesa(id: String) {
+        viewModelScope.launch {
+            try {
+                MesaRepository.actualizarDisponibilidad(id, EstadoMesa.OCUPADA.value)
+                cargarMesas()
+            } catch (e: Exception) {
+                _uiState.value = TableUiState.Error("Error al ocupar la mesa: ${e.message}")
+            }
+        }
+    }
+
+    /**
+     * Marca una mesa como libre.
+     * Llamar cuando se finaliza la estadía.
+     */
+    fun liberarMesa(id: String) {
+        viewModelScope.launch {
+            try {
+                MesaRepository.actualizarDisponibilidad(id, EstadoMesa.LIBRE.value)
+                cargarMesas()
+            } catch (e: Exception) {
+                _uiState.value = TableUiState.Error("Error al liberar la mesa: ${e.message}")
+            }
+        }
+    }
+
+    /**
+     * Busca una mesa por su código QR (escaneado desde la cámara).
+     */
+    fun buscarPorQr(codigoQr: String) {
+        _uiState.value = TableUiState.Loading
+        viewModelScope.launch {
+            try {
+                val mesa = MesaRepository.getPorQr(codigoQr)
+                _mesaEscaneada.value = mesa
+                if (mesa == null) {
+                    _uiState.value = TableUiState.Error("Mesa no encontrada para el QR escaneado.")
+                } else {
+                    _uiState.value = TableUiState.Success
+                }
+            } catch (e: Exception) {
+                _uiState.value = TableUiState.Error("Error al buscar mesa por QR: ${e.message}")
+            }
+        }
+    }
+
+    fun limpiarMesaEscaneada() {
+        _mesaEscaneada.value = null
+    }
+
+    fun resetearEstado() {
+        _uiState.value = TableUiState.Idle
+    }
+}
