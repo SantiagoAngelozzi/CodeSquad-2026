@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.tfi.core.theme.*
 import com.example.tfi.debug.SupabaseDebugScreen
+import com.example.tfi.features.auth.ui.SplashScreen
 import com.example.tfi.features.auth.ui.components.QuickAccessBar
 import com.example.tfi.shared.components.*
 import kotlinx.coroutines.delay
@@ -29,23 +30,31 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             SaboresTheme {
-                var mostrarDebug by remember { mutableStateOf(false) }
-                if (mostrarDebug) {
-                    Column {
-                        CustomButton(
-                            texto = "← Volver al Design System",
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 48.dp),
-                            onClick = { mostrarDebug = false }
-                        )
-                        SupabaseDebugScreen()
-                    }
+                // Estado: "splash" → "app"
+                var splashTerminada by remember { mutableStateOf(false) }
+
+                if (!splashTerminada) {
+                    SplashScreen(onSplashFinished = { splashTerminada = true })
                 } else {
-                    PantallaPreviewDesignSystem(onAbrirDebug = { mostrarDebug = true })
+                    var mostrarDebug by remember { mutableStateOf(false) }
+                    if (mostrarDebug) {
+                        Column {
+                            CustomButton(
+                                texto = "← Volver al Design System",
+                                modifier = Modifier.padding(horizontal = 20.dp, vertical = 48.dp),
+                                onClick = { mostrarDebug = false }
+                            )
+                            SupabaseDebugScreen()
+                        }
+                    } else {
+                        PantallaPreviewDesignSystem(onAbrirDebug = { mostrarDebug = true })
+                    }
                 }
             }
         }
     }
 }
+
 
 @Composable
 fun PantallaPreviewDesignSystem(onAbrirDebug: () -> Unit = {}) {

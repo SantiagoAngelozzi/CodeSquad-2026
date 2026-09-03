@@ -1,17 +1,28 @@
 # TFI CodeSquad - 2026
 
-> Aplicación de gestión de restaurante – UTN Avellaneda – Tecnicatura Universitaria en Programación
+> Aplicación de gestión de restaurante "Sabores" – UTN Avellaneda – Tecnicatura Universitaria en Programación
+
+---
+
+## Tecnologías utilizadas
+
+- **Lenguaje:** Kotlin
+- **UI:** Jetpack Compose + Material 3
+- **Backend:** Supabase (Auth + Database + Storage)
+- **Cámara:** CameraX
+- **QR:** ZXing / MLKit
+- **IDE:** Android Studio
 
 ---
 
 ## Integrantes del equipo
 
-| # | Apellidos y Nombres | Rol | Módulos asignados | Fecha inicio | Fecha fin | Branch |
-|---|---------------------|-----|-------------------|-------------|-----------|--------|
-| 1 | <!-- TODO: Apellido, Nombre --> | Líder | <!-- TODO --> | <!-- TODO --> | <!-- TODO --> | <!-- TODO --> |
-| 2 | <!-- TODO: Apellido, Nombre --> | Desarrollador | <!-- TODO --> | <!-- TODO --> | <!-- TODO --> | <!-- TODO --> |
-| 3 | <!-- TODO: Apellido, Nombre --> | Desarrollador | <!-- TODO --> | <!-- TODO --> | <!-- TODO --> | <!-- TODO --> |
-| 4 | <!-- TODO: Apellido, Nombre --> | Desarrollador | <!-- TODO --> | <!-- TODO --> | <!-- TODO --> | <!-- TODO --> |
+| # | Apellidos y Nombres | Rol | 
+|---|---------------------|-----|
+| 1 | Angelozzi Santiago | Líder | 
+| 2 | Gatto Catriel | Desarrollador | 
+| 3 | Famozo Luca | Desarrollador | 
+| 4 | Schmidt Tobias | Desarrollador | 
 
 ---
 
@@ -21,25 +32,30 @@
 
 | Tarea | Estado | Responsable |
 |-------|--------|-------------|
-| Configurar Supabase (esquema + seed) | ⬜ Pendiente | <!-- TODO --> |
-| Usuarios de ingreso rápido (7 perfiles) | ⬜ Pendiente | <!-- TODO --> |
-| Splash Screen (estática y animada) | ⬜ Pendiente | <!-- TODO --> |
-| Login funcional + validaciones | ⬜ Pendiente | <!-- TODO --> |
-| Botones de ingreso rápido | ⬜ Pendiente | <!-- TODO --> |
-| Cierre de sesión | ⬜ Pendiente | <!-- TODO --> |
-| Sonidos de inicio/cierre | ⬜ Pendiente | <!-- TODO --> |
-| Ícono de la aplicación | ⬜ Pendiente | <!-- TODO --> |
-| Generación de códigos QR | ⬜ Pendiente | <!-- TODO --> |
+| Creación de repositorio y README| ✅ Completo | Angelozzi Santiago |
+| Configurar Supabase (esquema + seed) | ✅ Completo | Angelozzi Santiago |
+| Usuarios de ingreso rápido (7 perfiles) | ✅ Completo | Angelozzi Santiago |
+| Ícono de la aplicación | ✅ Completo | Angelozzi Santiago |
+| Definir paleta de colores | ✅ Completo | Gatto Catriel |
+| Componente Spinner personalizado con logo | ✅ Completo | Gatto Catriel |
+| Login funcional + validaciones | ✅ Completo | Gatto Catriel |
+| Botones de ingreso rápido | ✅ Completo | Gatto Catriel |
+| Cierre de sesión | ✅ Completo | Gatto Catriel |
+| Lector de QR y QR de DNI | ⬜ Pendiente | Famozo Luca |
+| Generador/imagenes de códigos QR | ⬜ Pendiente | Famozo Luca |
+| Configurar Push Notifications (FCM)| ⬜ Pendiente | Schmidt Tobias |
+| Service de envio automatico de mails | ⬜ Pendiente | Schmidt Tobias |
+| Splash Screen (estática y animada) con sonido de inicio/cierre | ⬜ Pendiente | Schmidt Tobias |
 
 ### Puntos funcionales (1 al 5)
 
-| Punto | Descripción | Estado | Responsable |
-|-------|-------------|--------|-------------|
-| 1 | Agregar un empleado (Dueño/Supervisor) | ⬜ Pendiente | <!-- TODO --> |
-| 2 | Agregar un nuevo plato (Cocinero) | ⬜ Pendiente | <!-- TODO --> |
-| 3 | Agregar una nueva bebida (Cantinero) | ⬜ Pendiente | <!-- TODO --> |
-| 4 | Agregar una nueva mesa (Dueño/Supervisor) | ⬜ Pendiente | <!-- TODO --> |
-| 5 | Crear un cliente registrado (Cliente/Mètre) | ⬜ Pendiente | <!-- TODO --> |
+| Punto | Módulo                   | Estado      | Responsable        | Fecha inicio | Fecha fin  | Branch                     |
+| ----- | ------------------------ | ----------- | ------------------ | ------------ | ---------- | -------------------------- |
+| 1     | Agregar un empleado      | ⬜ Pendiente | Angelozzi Santiago | <!-- TODO --> | <!-- TODO --> | `feature/punto-1-empleado` |
+| 2     | Agregar un nuevo plato   | ⬜ Pendiente | Gatto Catriel      | <!-- TODO --> | <!-- TODO --> | `feature/punto-2-plato`    |
+| 3     | Agregar una nueva bebida | ⬜ Pendiente | Gatto Catriel      | <!-- TODO --> | <!-- TODO --> | `feature/punto-3-bebida`   |
+| 4     | Agregar una nueva mesa   | ⬜ Pendiente | Famozo Luca        | <!-- TODO --> | <!-- TODO --> | `feature/punto-4-mesa`     |
+| 5     | Registrar un cliente     | ⬜ Pendiente | Schmidt Tobias     | <!-- TODO --> | <!-- TODO --> | `feature/punto-5-cliente`  |
 
 ---
 
@@ -47,7 +63,11 @@
 
 ### Ícono de la aplicación
 
-<!-- TODO: ![Ícono](docs/assets/icono_app.png) -->
+<img width="1312" height="1199" alt="icono" src="https://github.com/user-attachments/assets/b91b6726-3f44-4a51-8abc-d896b7591414" />
+
+### Paleta de colores
+
+<img width="1774" height="887" alt="PaletaColores" src="https://github.com/user-attachments/assets/28f56a29-fc3e-42d4-8f3c-3f5a11b1dc5d" />
 
 ### Pantallas de presentación (Splash)
 
@@ -111,12 +131,3 @@
 -->
 
 ---
-
-## Tecnologías utilizadas
-
-- **Lenguaje:** Kotlin
-- **UI:** Jetpack Compose + Material 3
-- **Backend:** Supabase (Auth + Database + Storage)
-- **Cámara:** CameraX
-- **QR:** ZXing / MLKit
-- **IDE:** Android Studio
