@@ -21,6 +21,11 @@ object SoundPlayer {
         play(context, R.raw.sound_logout)
     }
 
+    /** Feedback sonoro de error (reutiliza sound_logout.mp3 como tono negativo). */
+    fun playErrorSound(context: Context) {
+        play(context, R.raw.sound_logout)
+    }
+
     private fun play(context: Context, resId: Int) {
         try {
             player?.release()

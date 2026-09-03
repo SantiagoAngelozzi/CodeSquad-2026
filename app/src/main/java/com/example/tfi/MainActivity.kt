@@ -6,194 +6,198 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.tfi.core.data.model.Perfil
 import com.example.tfi.core.theme.*
-import com.example.tfi.debug.SupabaseDebugScreen
+import com.example.tfi.features.auth.ui.LoginScreen
 import com.example.tfi.features.auth.ui.SplashScreen
-import com.example.tfi.features.auth.ui.components.QuickAccessBar
-import com.example.tfi.shared.components.*
-import kotlinx.coroutines.delay
+import com.example.tfi.services.audio.SoundPlayer
+import com.example.tfi.shared.components.CustomButton
+
+// =====================================================
+// Flow de la app (Sprint 1 - Preparación Inicial):
+//   1. SplashScreen  (animada, con sonido de inicio)
+//   2. LoginScreen   (email + clave + acceso rápido)
+//   3. HomeScreen    (placeholder por rol, con cierre de sesión)
+//
+// NavGraph completo pendiente (NavHost + rutas por rol).
+// =====================================================
 
 class MainActivity : ComponentActivity() {
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             SaboresTheme {
-                // Estado: "splash" → "app"
-                var splashTerminada by remember { mutableStateOf(false) }
-
-                if (!splashTerminada) {
-                    SplashScreen(onSplashFinished = { splashTerminada = true })
-                } else {
-                    var mostrarDebug by remember { mutableStateOf(false) }
-                    if (mostrarDebug) {
-                        Column {
-                            CustomButton(
-                                texto = "← Volver al Design System",
-                                modifier = Modifier.padding(horizontal = 20.dp, vertical = 48.dp),
-                                onClick = { mostrarDebug = false }
-                            )
-                            SupabaseDebugScreen()
-                        }
-                    } else {
-                        PantallaPreviewDesignSystem(onAbrirDebug = { mostrarDebug = true })
-                    }
-                }
+                AppFlow()
             }
         }
     }
 }
 
+/** Estado de navegación simplificado mientras NavGraph está en desarrollo. */
+private sealed class Pantalla {
+    object Splash : Pantalla()
+    object Login : Pantalla()
+    data class Home(val perfil: Perfil) : Pantalla()
+}
 
 @Composable
-fun PantallaPreviewDesignSystem(onAbrirDebug: () -> Unit = {}) {
-    // Estados para controlar el spinner y el diálogo de demo
-    var mostrarSpinner by remember { mutableStateOf(false) }
-    var mostrarDialogoError by remember { mutableStateOf(false) }
-    var mostrarDialogoExito by remember { mutableStateOf(false) }
-    var perfilSeleccionado by remember { mutableStateOf("Ninguno") }
+private fun AppFlow() {
+    var pantalla by remember { mutableStateOf<Pantalla>(Pantalla.Splash) }
 
-    // Auto-cierra el spinner después de 3 segundos
-    LaunchedEffect(mostrarSpinner) {
-        if (mostrarSpinner) {
-            delay(3000L)
-            mostrarSpinner = false
-        }
+    when (val p = pantalla) {
+        is Pantalla.Splash -> SplashScreen(
+            onSplashFinished = { pantalla = Pantalla.Login }
+        )
+
+        is Pantalla.Login -> LoginScreen(
+            onLoginExitoso = { perfil -> pantalla = Pantalla.Home(perfil) }
+        )
+
+        is Pantalla.Home -> HomePlaceholder(
+            perfil = p.perfil,
+            onCerrarSesion = { pantalla = Pantalla.Login }
+        )
     }
+}
 
-    CompanySpinner(
-        visible = mostrarSpinner,
-        mensaje = "Iniciando sesión...",
-        onDismissRequest = { mostrarSpinner = false },
-    )
+/**
+ * Pantalla de bienvenida provisional por rol.
+ * Será reemplazada por el NavGraph real cuando se implementen los puntos funcionales.
+ */
+@Composable
+private fun HomePlaceholder(perfil: Perfil, onCerrarSesion: () -> Unit) {
+    val context = LocalContext.current
 
-    CustomDialog(
-        visible = mostrarDialogoError,
-        tipo = TipoDialogo.ERROR,
-        titulo = "Error de validación",
-        mensaje = "El correo electrónico ingresado no tiene un formato válido. Por favor, revisá el dato.",
-        onAceptar = { mostrarDialogoError = false }
-    )
-
-    CustomDialog(
-        visible = mostrarDialogoExito,
-        tipo = TipoDialogo.EXITO,
-        titulo = "¡Registro exitoso!",
-        mensaje = "El empleado fue agregado correctamente al sistema.",
-        onAceptar = { mostrarDialogoExito = false }
-    )
+    val (emoji, descripcion) = when (perfil.rol) {
+        "dueno"              -> "👑" to "Podés gestionar empleados, mesas, ver reportes y aprobar clientes."
+        "supervisor"         -> "🔑" to "Podés supervisar operaciones, aprobar clientes y gestionar mesas."
+        "metre"              -> "🤵" to "Gestionás la lista de espera y asignás mesas a los clientes."
+        "mozo"               -> "🍽️" to "Confirmás y entregás pedidos, respondés consultas de clientes."
+        "cocinero"           -> "👨‍🍳" to "Recibís los pedidos de cocina y avisás cuando están listos."
+        "cantinero"          -> "🍹" to "Recibís los pedidos de bar y avisás cuando están listos."
+        "cliente_registrado" -> "👤" to "Podés ver el menú, hacer pedidos y acceder a los juegos."
+        "cliente_anonimo"    -> "🙋" to "Podés ver el menú y acceder a encuestas previas."
+        else                 -> "❓" to "Perfil no reconocido."
+    }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(FondoApp)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 48.dp),
+            .padding(28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(24.dp)
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
-        // Título de la pantalla demo
+        Spacer(Modifier.height(40.dp))
+
+        Text(text = emoji, fontSize = 56.sp)
+
         Text(
-            text = "Design System – TFI 2026",
-            color = MarronOscuro,
-            fontSize = 20.sp,
+            text = "¡Bienvenido/a!",
+            color = NaranjaTermacota,
+            fontSize = 26.sp,
             fontWeight = FontWeight.ExtraBold
         )
 
-        HorizontalDivider(color = BeigeTostado)
+        Text(
+            text = perfil.nombreCompleto,
+            color = MarronOscuro,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center
+        )
 
-        // --- Spinner ---
-        SeccionDemo(titulo = "Spinner de carga") {
-            CompanySpinnerInline(mensaje = "Esto aparece en operaciones asíncronas")
-        }
-
-        HorizontalDivider(color = BeigeTostado)
-
-        // --- Botones de prueba para diálogos ---
-        SeccionDemo(titulo = "Diálogos personalizados") {
-            CustomButton(
-                texto = "Ver Spinner completo (3s)",
-                onClick = {
-                    mostrarSpinner = true
-                    // Auto-cierra después de 3 segundos en demo
-                }
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            CustomButton(
-                texto = "Mostrar error (vibra!)",
-                onClick = { mostrarDialogoError = true }
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            CustomButton(
-                texto = "Mostrar éxito",
-                onClick = { mostrarDialogoExito = true }
-            )
-        }
-
-        HorizontalDivider(color = BeigeTostado)
-
-        // --- Acceso rápido ---
-        SeccionDemo(titulo = "Botones de ingreso rápido") {
-            QuickAccessBar(
-                onPerfilSeleccionado = { email, _ ->
-                    perfilSeleccionado = email
-                }
-            )
-            if (perfilSeleccionado != "Ninguno") {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "✓ Seleccionado: $perfilSeleccionado",
-                    color = ExitoVerde,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(14.dp),
+            color = SuperficieCarta,
+            shadowElevation = 3.dp
+        ) {
+            Column(
+                modifier = Modifier.padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                EtiquetaDato(clave = "Rol", valor = perfil.rol.replace("_", " ").uppercase())
+                EtiquetaDato(clave = "Email", valor = perfil.email)
+                if (perfil.dni != null) EtiquetaDato(clave = "DNI", valor = perfil.dni)
             }
         }
 
         HorizontalDivider(color = BeigeTostado)
 
-        // --- Debug Supabase ---
-        SeccionDemo(titulo = "Integración Supabase") {
-            CustomButton(
-                texto = "🔌 Abrir panel de debug",
-                onClick = onAbrirDebug
-            )
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(14.dp),
+            color = SuperficieCarta,
+            shadowElevation = 2.dp
+        ) {
+            Column(modifier = Modifier.padding(20.dp)) {
+                Text(
+                    text = "Módulo disponible",
+                    color = TextoSecundario,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = descripcion,
+                    color = MarronOscuro,
+                    fontSize = 14.sp
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "⚙ Pantallas en construcción (Sprint 1)",
+                    color = TextoSecundario.copy(alpha = 0.7f),
+                    fontSize = 12.sp
+                )
+            }
         }
+
+        Spacer(Modifier.weight(1f))
+
+        CustomButton(
+            texto = "🚪 Cerrar sesión",
+            modifier = Modifier.fillMaxWidth(),
+            onClick = {
+                SoundPlayer.playLogoutSound(context)
+                onCerrarSesion()
+            }
+        )
     }
 }
 
 @Composable
-private fun SeccionDemo(titulo: String, contenido: @Composable ColumnScope.() -> Unit) {
-    Column(
+private fun EtiquetaDato(clave: String, valor: String) {
+    Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = titulo,
+            text = clave,
             color = TextoSecundario,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium
+        )
+        Text(
+            text = valor,
+            color = MarronOscuro,
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold
         )
-        contenido()
-    }
-}
-
-@Preview(showBackground = true, backgroundColor = 0xFFF4E2CD)
-@Composable
-fun PreviewDesignSystem() {
-    SaboresTheme {
-        PantallaPreviewDesignSystem()
     }
 }

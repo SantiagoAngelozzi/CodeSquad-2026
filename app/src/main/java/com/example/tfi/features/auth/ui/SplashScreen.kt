@@ -36,7 +36,7 @@ fun SplashScreen(
         verticalArrangement = Arrangement.Center
     ) {
         Image(
-            painter = painterResource(id = R.mipmap.ic_launcher),
+            painter = painterResource(id = R.drawable.ic_launcher_foreground),
             contentDescription = "Logo de CodeSquad",
             modifier = Modifier.size(120.dp)
         )
