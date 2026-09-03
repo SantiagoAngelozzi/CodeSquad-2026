@@ -39,43 +39,43 @@ enum class PerfilRapido(
     DUENO(
         nombreVisible = "Dueño",
         emoji = "👑",
-        emailPrueba = "dueno@sabores.com",
+        emailPrueba = "dueno@codesquad.com",
         clavePrueba = "Dueno123!"
     ),
     SUPERVISOR(
         nombreVisible = "Supervisor",
         emoji = "🔑",
-        emailPrueba = "supervisor@sabores.com",
+        emailPrueba = "supervisor@codesquad.com",
         clavePrueba = "Super123!"
     ),
     METRE(
         nombreVisible = "Mètre",
         emoji = "🤵",
-        emailPrueba = "metre@sabores.com",
+        emailPrueba = "metre@codesquad.com",
         clavePrueba = "Metre123!"
     ),
     MOZO(
         nombreVisible = "Mozo",
         emoji = "🍽️",
-        emailPrueba = "mozo@sabores.com",
+        emailPrueba = "mozo@codesquad.com",
         clavePrueba = "Mozo1234!"
     ),
     COCINERO(
         nombreVisible = "Cocinero",
         emoji = "👨‍🍳",
-        emailPrueba = "cocinero@sabores.com",
+        emailPrueba = "cocinero@codesquad.com",
         clavePrueba = "Cocin123!"
     ),
     CANTINERO(
         nombreVisible = "Cantinero",
         emoji = "🍹",
-        emailPrueba = "cantinero@sabores.com",
+        emailPrueba = "cantinero@codesquad.com",
         clavePrueba = "Canti123!"
     ),
     CLIENTE(
         nombreVisible = "Cliente",
         emoji = "👤",
-        emailPrueba = "cliente@sabores.com",
+        emailPrueba = "cliente@codesquad.com",
         clavePrueba = "Clien123!"
     )
 }
