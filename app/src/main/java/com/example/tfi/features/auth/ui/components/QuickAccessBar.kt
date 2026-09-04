@@ -149,7 +149,7 @@ private fun BotonPerfilRapido(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(CremaClaro)
+            .background(TerracottaSuave)
             .border(1.5.dp, NaranjaTermacota.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
             .clickable(
                 interactionSource = interactionSource,
