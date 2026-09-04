@@ -144,7 +144,7 @@ private fun BotonPerfilRapido(
             .background(NaranjaTermacota)
             .clickable(
                 interactionSource = interactionSource,
-                indication = ripple(color = NaranjaTermacota),
+                indication = ripple(color = CremaClaro),
                 onClick = onClick
             )
             .padding(vertical = 12.dp, horizontal = 6.dp),

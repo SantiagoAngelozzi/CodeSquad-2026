@@ -28,6 +28,7 @@ import com.example.tfi.features.auth.AuthViewModel
 import com.example.tfi.features.auth.ui.components.QuickAccessBar
 import com.example.tfi.services.audio.SoundPlayer
 import com.example.tfi.shared.components.*
+import com.example.tfi.shared.utils.VibrationHelper
 
 // =====================================================
 // LoginScreen - CodeSquad TFI 2026
@@ -175,6 +176,7 @@ fun LoginScreen(
                     texto = "Ingresar",
                     modifier = Modifier.fillMaxWidth(),
                     onClick = {
+                        VibrationHelper.vibrarExito(context)
                         intentarLogin(email, clave, authViewModel) { e, c ->
                             errorEmail = e; errorClave = c
                             if (e != null || c != null) SoundPlayer.playErrorSound(context)
@@ -208,6 +210,7 @@ fun LoginScreen(
                 )
                 QuickAccessBar(
                     onPerfilSeleccionado = { emailPerfil, clavePerfil ->
+                        VibrationHelper.vibrarExito(context)
                         email = emailPerfil
                         clave = clavePerfil
                         errorEmail = null

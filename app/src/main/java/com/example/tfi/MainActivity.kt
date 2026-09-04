@@ -100,7 +100,8 @@ private fun HomePlaceholder(perfil: Perfil, onCerrarSesion: () -> Unit) {
         modifier = Modifier
             .fillMaxSize()
             .background(FondoApp)
-            .padding(28.dp),
+            .padding(28.dp)
+            .navigationBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
