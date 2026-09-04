@@ -39,6 +39,7 @@ import com.example.tfi.shared.utils.VibrationHelper
  * @param soloNumeros    Si true, solo permite entrada numérica.
  * @param longitudMaxima Límite de caracteres (0 = sin límite).
  * @param accionTeclado  Tipo de acción del teclado (Siguiente, Listo, etc.).
+ * @param opcionesTeclado Opciones personalizadas para el teclado (override de keyboardType e imeAction).
  * @param alPresionarAccion Callback al presionar la acción del teclado.
  * @param habilitado     Si false, el campo queda deshabilitado.
  */
@@ -53,6 +54,7 @@ fun CustomTextField(
     soloNumeros: Boolean = false,
     longitudMaxima: Int = 0,
     accionTeclado: ImeAction = ImeAction.Next,
+    opcionesTeclado: KeyboardOptions? = null,
     alPresionarAccion: (() -> Unit)? = null,
     habilitado: Boolean = true,
     modifier: Modifier = Modifier
@@ -95,7 +97,7 @@ fun CustomTextField(
                 esContrasenia && !mostrarContrasenia -> PasswordVisualTransformation()
                 else -> VisualTransformation.None
             },
-            keyboardOptions = KeyboardOptions(
+            keyboardOptions = opcionesTeclado ?: KeyboardOptions(
                 keyboardType = when {
                     esContrasenia  -> KeyboardType.Password
                     soloNumeros    -> KeyboardType.Number

@@ -64,6 +64,9 @@ dependencies {
     // Kotlinx Serialization
     implementation(libs.kotlinx.serialization.json)
 
+    // Coil para imágenes en Compose
+    implementation("io.coil-kt:coil-compose:2.6.0")
+
     // CameraX (fotos de dispositivo + scanner QR/DNI)
     implementation(libs.androidx.camera.core)
     implementation(libs.androidx.camera.camera2)

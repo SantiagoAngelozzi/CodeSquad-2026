@@ -49,11 +49,11 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/** Estado de navegación simplificado mientras NavGraph está en desarrollo. */
 private sealed class Pantalla {
     object Splash : Pantalla()
     object Login : Pantalla()
     data class Home(val perfil: Perfil) : Pantalla()
+    data class AltaProducto(val tipo: String, val perfil: Perfil) : Pantalla()
 }
 
 @Composable
@@ -71,7 +71,13 @@ private fun AppFlow() {
 
         is Pantalla.Home -> HomePlaceholder(
             perfil = p.perfil,
-            onCerrarSesion = { pantalla = Pantalla.Login }
+            onCerrarSesion = { pantalla = Pantalla.Login },
+            onNavigateToAlta = { tipo -> pantalla = Pantalla.AltaProducto(tipo, p.perfil) }
+        )
+        
+        is Pantalla.AltaProducto -> com.example.tfi.features.product_register.ui.ProductFormScreen(
+            tipoProducto = p.tipo,
+            onVolver = { pantalla = Pantalla.Home(p.perfil) }
         )
     }
 }
@@ -81,7 +87,11 @@ private fun AppFlow() {
  * Será reemplazada por el NavGraph real cuando se implementen los puntos funcionales.
  */
 @Composable
-private fun HomePlaceholder(perfil: Perfil, onCerrarSesion: () -> Unit) {
+private fun HomePlaceholder(
+    perfil: Perfil, 
+    onCerrarSesion: () -> Unit,
+    onNavigateToAlta: (String) -> Unit
+) {
     val context = LocalContext.current
 
     val (iconoRes, descripcion) = when (perfil.rol) {
@@ -177,8 +187,22 @@ private fun HomePlaceholder(perfil: Perfil, onCerrarSesion: () -> Unit) {
 
         Spacer(Modifier.weight(1f))
 
+        if (perfil.rol == "cocinero") {
+            CustomButton(
+                texto = "Dar de alta Plato",
+                onClick = { onNavigateToAlta("plato") },
+                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
+            )
+        } else if (perfil.rol == "cantinero") {
+            CustomButton(
+                texto = "Dar de alta Bebida",
+                onClick = { onNavigateToAlta("bebida") },
+                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
+            )
+        }
+
         CustomButton(
-            texto = "🚪 Cerrar sesión",
+            texto = "Cerrar sesión",
             modifier = Modifier.fillMaxWidth(),
             onClick = {
                 SoundPlayer.playLogoutSound(context)

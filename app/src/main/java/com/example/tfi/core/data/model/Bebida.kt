@@ -8,7 +8,7 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 data class Bebida(
-    val id: String,
+    val id: String = "",
     val nombre: String,
     val descripcion: String,
     @SerialName("tiempo_elaboracion_min") val tiempoElaboracionMin: Int,
