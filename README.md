@@ -41,11 +41,11 @@
 | Login funcional + validaciones | ✅ Completo | Gatto Catriel |
 | Botones de ingreso rápido | ✅ Completo | Gatto Catriel |
 | Cierre de sesión | ✅ Completo | Gatto Catriel |
-| Lector de QR y QR de DNI | ⬜ Pendiente | Famozo Luca |
-| Generador/imagenes de códigos QR | ⬜ Pendiente | Famozo Luca |
+| Lector de QR y QR de DNI | ✅ Completo | Famozo Luca |
+| Generador/imagenes de códigos QR | ✅ Completo | Famozo Luca |
 | Configurar Push Notifications (FCM)| ⬜ Pendiente | Schmidt Tobias |
 | Service de envio automatico de mails | ⬜ Pendiente | Schmidt Tobias |
-| Splash Screen (estática y animada) con sonido de inicio/cierre | ⬜ Pendiente | Schmidt Tobias |
+| Splash Screen (estática y animada) con sonido de inicio/cierre | ✅ Completo | Schmidt Tobias |
 
 ### Puntos funcionales (1 al 5)
 
@@ -71,13 +71,11 @@
 
 ### Pantallas de presentación (Splash)
 
-<!-- TODO: ![Splash estática](docs/screenshots/splash_estatica.png) -->
-<!-- TODO: ![Splash animada](docs/screenshots/splash_animada.png) -->
+<img width="720" height="1414" alt="image" src="https://github.com/user-attachments/assets/ea1a520a-e632-4d68-bbaf-788f9acb944c" />
 
 ### Login e ingreso rápido
 
-<!-- TODO: ![Login](docs/screenshots/login.png) -->
-<!-- TODO: ![Ingreso rápido](docs/screenshots/ingreso_rapido.png) -->
+<img width="720" height="1338" alt="image" src="https://github.com/user-attachments/assets/19a354da-39b9-4f29-bb2e-8fe4e6437a93" />
 
 ### Punto 1 - Agregar empleado
 
@@ -108,26 +106,63 @@
 
 ### QR de ingreso al local
 
-<!-- TODO: ![QR Ingreso](docs/qrs/qr_ingreso_local.png) -->
+<p>
+  <strong>Ingreso al local</strong><br>
+  <img src="docs/qrs/qr_ingreso_local.png" width="150">
+</p>
 
 ### QRs de mesas
 
-<!-- TODO: 
-![QR Mesa 1](docs/qrs/qr_mesas/qr_mesa_1.png)
-![QR Mesa 2](docs/qrs/qr_mesas/qr_mesa_2.png)
-![QR Mesa 3](docs/qrs/qr_mesas/qr_mesa_3.png)
-![QR Mesa 4](docs/qrs/qr_mesas/qr_mesa_4.png)
-![QR Mesa 5](docs/qrs/qr_mesas/qr_mesa_5.png)
--->
+<table>
+  <tr>
+    <td align="center">
+      <strong>Mesa 1</strong><br>
+      <img src="docs/qrs/qr_mesas/qr_mesa_1.png" width="150">
+    </td>
+    <td align="center">
+      <strong>Mesa 2</strong><br>
+      <img src="docs/qrs/qr_mesas/qr_mesa_2.png" width="150">
+    </td>
+    <td align="center">
+      <strong>Mesa 3</strong><br>
+      <img src="docs/qrs/qr_mesas/qr_mesa_3.png" width="150">
+    </td>
+    <td align="center">
+      <strong>Mesa 4</strong><br>
+      <img src="docs/qrs/qr_mesas/qr_mesa_4.png" width="150">
+    </td>
+    <td align="center">
+      <strong>Mesa 5</strong><br>
+      <img src="docs/qrs/qr_mesas/qr_mesa_5.png" width="150">
+    </td>
+  </tr>
+</table>
 
 ### QRs de propinas
 
-<!-- TODO:
-![QR Malo 0%](docs/qrs/qr_propinas/qr_propina_0.png)
-![QR Regular 5%](docs/qrs/qr_propinas/qr_propina_5.png)
-![QR Bueno 10%](docs/qrs/qr_propinas/qr_propina_10.png)
-![QR Muy Bueno 15%](docs/qrs/qr_propinas/qr_propina_15.png)
-![QR Excelente 20%](docs/qrs/qr_propinas/qr_propina_20.png)
--->
+<table>
+  <tr>
+    <td align="center">
+      <strong>Malo 0%</strong><br>
+      <img src="docs/qrs/qr_propinas/qr_propina_0.png" width="150">
+    </td>
+    <td align="center">
+      <strong>Regular 5%</strong><br>
+      <img src="docs/qrs/qr_propinas/qr_propina_5.png" width="150">
+    </td>
+    <td align="center">
+      <strong>Bueno 10%</strong><br>
+      <img src="docs/qrs/qr_propinas/qr_propina_10.png" width="150">
+    </td>
+    <td align="center">
+      <strong>Muy Bueno 15%</strong><br>
+      <img src="docs/qrs/qr_propinas/qr_propina_15.png" width="150">
+    </td>
+    <td align="center">
+      <strong>Excelente 20%</strong><br>
+      <img src="docs/qrs/qr_propinas/qr_propina_20.png" width="150">
+    </td>
+  </tr>
+</table>
 
 ---
