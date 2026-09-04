@@ -149,8 +149,8 @@ private fun BotonPerfilRapido(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(TerracottaSuave)
-            .border(1.5.dp, NaranjaTermacota.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
+            .background(NaranjaTermacota)
+            .border(1.5.dp, MarronOscuro.copy(alpha = 0.25f), RoundedCornerShape(14.dp))
             .clickable(
                 interactionSource = interactionSource,
                 indication = ripple(color = NaranjaTermacota),
@@ -164,11 +164,11 @@ private fun BotonPerfilRapido(
             painter = painterResource(id = perfil.iconoRes),
             contentDescription = perfil.nombreVisible,
             modifier = Modifier.size(28.dp),
-            tint = NaranjaTermacota
+            tint = CremaClaro
         )
         Text(
             text = perfil.nombreVisible,
-            color = MarronOscuro,
+            color = CremaClaro,
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,

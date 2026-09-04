@@ -51,6 +51,3 @@ val BotonPrimario = NaranjaTermacota
 
 /** Texto sobre botón primario (alto contraste). */
 val TextoSobreBoton = CremaClaro
-
-/** Fondo suave para tarjetas de acceso rápido: terracota muy tenue. */
-val TerracottaSuave = Color(0xFFF5D5C5)
