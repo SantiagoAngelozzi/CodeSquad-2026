@@ -1,19 +1,19 @@
 package com.example.tfi.features.auth.ui
 
 import androidx.compose.animation.*
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import com.example.tfi.R
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -28,6 +28,7 @@ import com.example.tfi.features.auth.AuthViewModel
 import com.example.tfi.features.auth.ui.components.QuickAccessBar
 import com.example.tfi.services.audio.SoundPlayer
 import com.example.tfi.shared.components.*
+import com.example.tfi.shared.utils.VibrationHelper
 
 // =====================================================
 // LoginScreen - CodeSquad TFI 2026
@@ -105,18 +106,12 @@ fun LoginScreen(
         // --- Logo + nombre ---
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
-                text = "🍽️",
-                fontSize = 52.sp
-            )
-            Text(
-                text = "Sabores",
-                color = NaranjaTermacota,
-                fontSize = 30.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 1.sp
+            Image(
+                painter = painterResource(id = R.drawable.logo),
+                contentDescription = "Logo Sabores",
+                modifier = Modifier.size(96.dp)
             )
             Text(
                 text = "Sistema de gestión de restaurante",
@@ -156,7 +151,7 @@ fun LoginScreen(
                         errorEmail = null
                     },
                     etiqueta = "Correo electrónico",
-                    icono = Icons.Default.Email,
+                    iconoRes = R.drawable.mail,
                     mensajeError = errorEmail,
                     accionTeclado = ImeAction.Next
                 )
@@ -168,7 +163,7 @@ fun LoginScreen(
                         errorClave = null
                     },
                     etiqueta = "Contraseña",
-                    icono = Icons.Default.Lock,
+                    iconoRes = R.drawable.lock,
                     esContrasenia = true,
                     mensajeError = errorClave,
                     accionTeclado = ImeAction.Done,
@@ -181,6 +176,7 @@ fun LoginScreen(
                     texto = "Ingresar",
                     modifier = Modifier.fillMaxWidth(),
                     onClick = {
+                        VibrationHelper.vibrarExito(context)
                         intentarLogin(email, clave, authViewModel) { e, c ->
                             errorEmail = e; errorClave = c
                             if (e != null || c != null) SoundPlayer.playErrorSound(context)
@@ -204,8 +200,8 @@ fun LoginScreen(
                 Text(
                     text = "Ingreso rápido por perfil",
                     color = MarronOscuro,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold
                 )
                 Text(
                     text = "Tocá un perfil para autocompletar el formulario.",
@@ -214,6 +210,7 @@ fun LoginScreen(
                 )
                 QuickAccessBar(
                     onPerfilSeleccionado = { emailPerfil, clavePerfil ->
+                        VibrationHelper.vibrarExito(context)
                         email = emailPerfil
                         clave = clavePerfil
                         errorEmail = null

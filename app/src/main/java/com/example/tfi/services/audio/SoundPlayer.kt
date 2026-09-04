@@ -28,18 +28,34 @@ object SoundPlayer {
 
     private fun play(context: Context, resId: Int) {
         try {
-            player?.release()
-            player = MediaPlayer.create(context, resId)?.also {
-                it.setOnCompletionListener { mp -> mp.release() }
-                it.start()
+            player?.let {
+                try {
+                    if (it.isPlaying) it.stop()
+                    it.release()
+                } catch (_: Exception) {}
             }
-        } catch (e: Exception) {
-            // No bloquear la UI si hay un problema con el audio
+            player = null
+
+            val mp = MediaPlayer.create(context, resId) ?: return
+            player = mp
+            mp.setOnCompletionListener {
+                try {
+                    it.release()
+                } catch (_: Exception) {}
+                if (player == it) {
+                    player = null
+                }
+            }
+            mp.start()
+        } catch (_: Exception) {
+            player = null
         }
     }
 
     fun release() {
-        player?.release()
+        try {
+            player?.release()
+        } catch (_: Exception) {}
         player = null
     }
 }

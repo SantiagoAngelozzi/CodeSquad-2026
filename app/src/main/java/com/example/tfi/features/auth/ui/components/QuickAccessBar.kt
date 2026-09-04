@@ -3,20 +3,23 @@ package com.example.tfi.features.auth.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.tfi.R
 import com.example.tfi.core.theme.*
 
 // =====================================================
@@ -32,49 +35,49 @@ import com.example.tfi.core.theme.*
  */
 enum class PerfilRapido(
     val nombreVisible: String,
-    val emoji: String,
+    val iconoRes: Int,
     val emailPrueba: String,
     val clavePrueba: String
 ) {
     DUENO(
         nombreVisible = "Dueño",
-        emoji = "👑",
+        iconoRes = R.drawable.dueno,
         emailPrueba = "dueno@codesquad.com",
         clavePrueba = "Dueno123!"
     ),
     SUPERVISOR(
         nombreVisible = "Supervisor",
-        emoji = "🔑",
+        iconoRes = R.drawable.supervisor,
         emailPrueba = "supervisor@codesquad.com",
         clavePrueba = "Super123!"
     ),
     METRE(
         nombreVisible = "Mètre",
-        emoji = "🤵",
+        iconoRes = R.drawable.metre,
         emailPrueba = "metre@codesquad.com",
         clavePrueba = "Metre123!"
     ),
     MOZO(
         nombreVisible = "Mozo",
-        emoji = "🍽️",
+        iconoRes = R.drawable.mozo,
         emailPrueba = "mozo@codesquad.com",
         clavePrueba = "Mozo1234!"
     ),
     COCINERO(
         nombreVisible = "Cocinero",
-        emoji = "👨‍🍳",
+        iconoRes = R.drawable.cocinero,
         emailPrueba = "cocinero@codesquad.com",
         clavePrueba = "Cocin123!"
     ),
     CANTINERO(
         nombreVisible = "Cantinero",
-        emoji = "🍹",
+        iconoRes = R.drawable.cantinero,
         emailPrueba = "cantinero@codesquad.com",
         clavePrueba = "Canti123!"
     ),
     CLIENTE(
         nombreVisible = "Cliente",
-        emoji = "👤",
+        iconoRes = R.drawable.cliente,
         emailPrueba = "cliente@codesquad.com",
         clavePrueba = "Clien123!"
     )
@@ -95,31 +98,32 @@ fun QuickAccessBar(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            text = "Acceso rápido por perfil",
-            color = TextoSecundario,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(bottom = 12.dp)
-        )
+        val perfiles = PerfilRapido.entries
+        val filas = perfiles.chunked(4)
 
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(4),
+        Column(
             verticalArrangement = Arrangement.spacedBy(10.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                // Altura: 2 filas (4 + 3 perfiles)
-                .heightIn(max = 200.dp),
-            userScrollEnabled = false
+            modifier = Modifier.fillMaxWidth()
         ) {
-            items(PerfilRapido.entries) { perfil ->
-                BotonPerfilRapido(
-                    perfil = perfil,
-                    onClick = {
-                        onPerfilSeleccionado(perfil.emailPrueba, perfil.clavePrueba)
+            filas.forEach { fila ->
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    fila.forEach { perfil ->
+                        Box(modifier = Modifier.weight(1f)) {
+                            BotonPerfilRapido(
+                                perfil = perfil,
+                                onClick = {
+                                    onPerfilSeleccionado(perfil.emailPrueba, perfil.clavePrueba)
+                                }
+                            )
+                        }
                     }
-                )
+                    repeat(4 - fila.size) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
             }
         }
     }
@@ -132,29 +136,35 @@ private fun BotonPerfilRapido(
     perfil: PerfilRapido,
     onClick: () -> Unit
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Column(
         modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(SuperficieCarta)
-            .border(1.5.dp, BeigeTostado, RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
-            .padding(vertical = 10.dp, horizontal = 4.dp),
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(NaranjaTermacota)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = ripple(color = CremaClaro),
+                onClick = onClick
+            )
+            .padding(vertical = 12.dp, horizontal = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Text(
-            text = perfil.emoji,
-            fontSize = 22.sp,
-            textAlign = TextAlign.Center
+        Icon(
+            painter = painterResource(id = perfil.iconoRes),
+            contentDescription = perfil.nombreVisible,
+            modifier = Modifier.size(28.dp),
+            tint = CremaClaro
         )
-        Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = perfil.nombreVisible,
-            color = MarronOscuro,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.SemiBold,
+            color = CremaClaro,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
-            maxLines = 1
+            maxLines = 2,
+            lineHeight = 13.sp
         )
     }
 }
