@@ -198,8 +198,8 @@ fun LoginScreen(
                 Text(
                     text = "Ingreso rápido por perfil",
                     color = MarronOscuro,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold
                 )
                 Text(
                     text = "Tocá un perfil para autocompletar el formulario.",

@@ -98,14 +98,6 @@ fun QuickAccessBar(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            text = "Acceso rápido por perfil",
-            color = TextoSecundario,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(bottom = 12.dp)
-        )
-
         val perfiles = PerfilRapido.entries
         val filas = perfiles.chunked(4)
 
@@ -150,7 +142,6 @@ private fun BotonPerfilRapido(
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
             .background(NaranjaTermacota)
-            .border(1.5.dp, MarronOscuro.copy(alpha = 0.25f), RoundedCornerShape(14.dp))
             .clickable(
                 interactionSource = interactionSource,
                 indication = ripple(color = NaranjaTermacota),
