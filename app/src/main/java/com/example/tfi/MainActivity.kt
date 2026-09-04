@@ -10,6 +10,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -82,16 +84,16 @@ private fun AppFlow() {
 private fun HomePlaceholder(perfil: Perfil, onCerrarSesion: () -> Unit) {
     val context = LocalContext.current
 
-    val (emoji, descripcion) = when (perfil.rol) {
-        "dueno"              -> "👑" to "Podés gestionar empleados, mesas, ver reportes y aprobar clientes."
-        "supervisor"         -> "🔑" to "Podés supervisar operaciones, aprobar clientes y gestionar mesas."
-        "metre"              -> "🤵" to "Gestionás la lista de espera y asignás mesas a los clientes."
-        "mozo"               -> "🍽️" to "Confirmás y entregás pedidos, respondés consultas de clientes."
-        "cocinero"           -> "👨‍🍳" to "Recibís los pedidos de cocina y avisás cuando están listos."
-        "cantinero"          -> "🍹" to "Recibís los pedidos de bar y avisás cuando están listos."
-        "cliente_registrado" -> "👤" to "Podés ver el menú, hacer pedidos y acceder a los juegos."
-        "cliente_anonimo"    -> "🙋" to "Podés ver el menú y acceder a encuestas previas."
-        else                 -> "❓" to "Perfil no reconocido."
+    val (iconoRes, descripcion) = when (perfil.rol) {
+        "dueno"              -> R.drawable.dueno to "Podés gestionar empleados, mesas, ver reportes y aprobar clientes."
+        "supervisor"         -> R.drawable.supervisor to "Podés supervisar operaciones, aprobar clientes y gestionar mesas."
+        "metre"              -> R.drawable.metre to "Gestionás la lista de espera y asignás mesas a los clientes."
+        "mozo"               -> R.drawable.mozo to "Confirmás y entregás pedidos, respondés consultas de clientes."
+        "cocinero"           -> R.drawable.cocinero to "Recibís los pedidos de cocina y avisás cuando están listos."
+        "cantinero"          -> R.drawable.cantinero to "Recibís los pedidos de bar y avisás cuando están listos."
+        "cliente_registrado" -> R.drawable.cliente to "Podés ver el menú, hacer pedidos y acceder a los juegos."
+        "cliente_anonimo"    -> R.drawable.cliente to "Podés ver el menú y acceder a encuestas previas."
+        else                 -> R.drawable.cliente to "Perfil no reconocido."
     }
 
     Column(
@@ -104,7 +106,12 @@ private fun HomePlaceholder(perfil: Perfil, onCerrarSesion: () -> Unit) {
     ) {
         Spacer(Modifier.height(40.dp))
 
-        Text(text = emoji, fontSize = 56.sp)
+        Icon(
+            painter = painterResource(id = iconoRes),
+            contentDescription = "Icono de rol",
+            modifier = Modifier.size(56.dp),
+            tint = MarronOscuro
+        )
 
         Text(
             text = "¡Bienvenido/a!",

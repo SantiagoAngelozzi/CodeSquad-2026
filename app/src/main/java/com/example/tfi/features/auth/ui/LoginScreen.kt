@@ -1,19 +1,19 @@
 package com.example.tfi.features.auth.ui
 
 import androidx.compose.animation.*
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import com.example.tfi.R
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -105,18 +105,12 @@ fun LoginScreen(
         // --- Logo + nombre ---
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
-                text = "🍽️",
-                fontSize = 52.sp
-            )
-            Text(
-                text = "Sabores",
-                color = NaranjaTermacota,
-                fontSize = 30.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 1.sp
+            Image(
+                painter = painterResource(id = R.drawable.logo),
+                contentDescription = "Logo Sabores",
+                modifier = Modifier.size(96.dp)
             )
             Text(
                 text = "Sistema de gestión de restaurante",
@@ -156,7 +150,7 @@ fun LoginScreen(
                         errorEmail = null
                     },
                     etiqueta = "Correo electrónico",
-                    icono = Icons.Default.Email,
+                    iconoRes = R.drawable.mail,
                     mensajeError = errorEmail,
                     accionTeclado = ImeAction.Next
                 )
@@ -168,7 +162,7 @@ fun LoginScreen(
                         errorClave = null
                     },
                     etiqueta = "Contraseña",
-                    icono = Icons.Default.Lock,
+                    iconoRes = R.drawable.lock,
                     esContrasenia = true,
                     mensajeError = errorClave,
                     accionTeclado = ImeAction.Done,

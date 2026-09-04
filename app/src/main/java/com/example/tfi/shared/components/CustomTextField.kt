@@ -7,7 +7,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
+import com.example.tfi.R
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -47,7 +48,7 @@ fun CustomTextField(
     onValorCambia: (String) -> Unit,
     etiqueta: String,
     mensajeError: String? = null,
-    icono: ImageVector? = null,
+    iconoRes: Int? = null,
     esContrasenia: Boolean = false,
     soloNumeros: Boolean = false,
     longitudMaxima: Int = 0,
@@ -110,11 +111,12 @@ fun CustomTextField(
                 },
                 onSearch = { alPresionarAccion?.invoke() }
             ),
-            leadingIcon = if (icono != null) {
+            leadingIcon = if (iconoRes != null) {
                 {
                     Icon(
-                        imageVector = icono,
+                        painter = painterResource(id = iconoRes),
                         contentDescription = etiqueta,
+                        modifier = Modifier.size(24.dp),
                         tint = if (hayError) ErrorRojo else TextoSecundario
                     )
                 }
@@ -122,9 +124,11 @@ fun CustomTextField(
             trailingIcon = if (esContrasenia) {
                 {
                     IconButton(onClick = { mostrarContrasenia = !mostrarContrasenia }) {
-                        Text(
-                            text = if (mostrarContrasenia) "🙈" else "👁️",
-                            fontSize = 18.sp
+                        Icon(
+                            painter = painterResource(id = if (mostrarContrasenia) R.drawable.eye_closed else R.drawable.eye_open),
+                            contentDescription = if (mostrarContrasenia) "Ocultar contraseña" else "Mostrar contraseña",
+                            modifier = Modifier.size(24.dp),
+                            tint = TextoSecundario
                         )
                     }
                 }
