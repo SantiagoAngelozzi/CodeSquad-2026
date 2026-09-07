@@ -24,8 +24,12 @@ import com.example.tfi.core.data.model.Perfil
 import com.example.tfi.core.theme.*
 import com.example.tfi.features.auth.ui.LoginScreen
 import com.example.tfi.features.auth.ui.SplashScreen
+import com.example.tfi.features.employees.ui.AddEmployeeScreen
+import com.example.tfi.shared.components.CompanySpinner
 import com.example.tfi.services.audio.SoundPlayer
 import com.example.tfi.shared.components.CustomButton
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 // =====================================================
 // Flow de la app (Sprint 1 - Preparación Inicial):
@@ -54,11 +58,20 @@ private sealed class Pantalla {
     object Splash : Pantalla()
     object Login : Pantalla()
     data class Home(val perfil: Perfil) : Pantalla()
+    data class AgregarEmpleado(val perfil: Perfil) : Pantalla()
 }
 
 @Composable
 private fun AppFlow() {
     var pantalla by remember { mutableStateOf<Pantalla>(Pantalla.Splash) }
+    var cargandoAgregarEmpleado by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    CompanySpinner(
+        visible = cargandoAgregarEmpleado,
+        mensaje = "Abriendo agregar empleado...",
+        onDismissRequest = {}
+    )
 
     when (val p = pantalla) {
         is Pantalla.Splash -> SplashScreen(
@@ -71,7 +84,19 @@ private fun AppFlow() {
 
         is Pantalla.Home -> HomePlaceholder(
             perfil = p.perfil,
+            onAgregarEmpleado = {
+                cargandoAgregarEmpleado = true
+                scope.launch {
+                    delay(450)
+                    cargandoAgregarEmpleado = false
+                    pantalla = Pantalla.AgregarEmpleado(p.perfil)
+                }
+            },
             onCerrarSesion = { pantalla = Pantalla.Login }
+        )
+
+        is Pantalla.AgregarEmpleado -> AddEmployeeScreen(
+            onVolver = { pantalla = Pantalla.Home(p.perfil) }
         )
     }
 }
@@ -81,7 +106,11 @@ private fun AppFlow() {
  * Será reemplazada por el NavGraph real cuando se implementen los puntos funcionales.
  */
 @Composable
-private fun HomePlaceholder(perfil: Perfil, onCerrarSesion: () -> Unit) {
+private fun HomePlaceholder(
+    perfil: Perfil,
+    onAgregarEmpleado: () -> Unit,
+    onCerrarSesion: () -> Unit
+) {
     val context = LocalContext.current
 
     val (iconoRes, descripcion) = when (perfil.rol) {
@@ -176,6 +205,15 @@ private fun HomePlaceholder(perfil: Perfil, onCerrarSesion: () -> Unit) {
         }
 
         Spacer(Modifier.weight(1f))
+
+        if (perfil.rol == "dueno" || perfil.rol == "supervisor") {
+            CustomButton(
+                texto = "Agregar empleado",
+                modifier = Modifier.fillMaxWidth(),
+                onClick = onAgregarEmpleado
+            )
+            Spacer(Modifier.height(8.dp))
+        }
 
         CustomButton(
             texto = "🚪 Cerrar sesión",
