@@ -1,4 +1,122 @@
 package com.example.tfi.features.client_register
 
-// TODO: ViewModel para registro de clientes.
-// Alta con estado pendiente, validaciones, interacción con Supabase.
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.tfi.core.data.model.Perfil
+import com.example.tfi.core.data.repository.PerfilRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+/**
+ * Estados posibles de la UI de registro de cliente.
+ */
+sealed class ClientRegisterUiState {
+    object Idle : ClientRegisterUiState()
+    object Loading : ClientRegisterUiState()
+    object Success : ClientRegisterUiState()
+    data class Error(val mensaje: String) : ClientRegisterUiState()
+}
+
+/**
+ * ViewModel para el registro de nuevos clientes.
+ * El cliente queda en estado PENDIENTE hasta ser aprobado por el metre/supervisor.
+ *
+ * También maneja la pantalla de aprobación/rechazo de clientes pendientes.
+ */
+class ClientRegisterViewModel : ViewModel() {
+
+    private val _uiState = MutableStateFlow<ClientRegisterUiState>(ClientRegisterUiState.Idle)
+    val uiState: StateFlow<ClientRegisterUiState> = _uiState.asStateFlow()
+
+    private val _clientesPendientes = MutableStateFlow<List<Perfil>>(emptyList())
+    val clientesPendientes: StateFlow<List<Perfil>> = _clientesPendientes.asStateFlow()
+
+    /**
+     * Registra un nuevo cliente en estado PENDIENTE.
+     * Verifica que el email no esté ya registrado.
+     */
+    fun registrarCliente(
+        nombres: String,
+        apellidos: String,
+        email: String,
+        dni: String? = null
+    ) {
+        _uiState.value = ClientRegisterUiState.Loading
+        viewModelScope.launch {
+            try {
+                val existente = PerfilRepository.getPorEmail(email.trim().lowercase())
+                if (existente != null) {
+                    _uiState.value = ClientRegisterUiState.Error(
+                        "Ya existe una cuenta con el email \"$email\"."
+                    )
+                    return@launch
+                }
+
+                val nuevo = Perfil(
+                    id = "",
+                    nombres = nombres.trim(),
+                    apellidos = apellidos.trim(),
+                    email = email.trim().lowercase(),
+                    dni = dni?.trim()?.ifBlank { null },
+                    rol = "cliente_registrado",  // valor real del enum rol_usuario
+                    estado = "pendiente"
+                )
+                PerfilRepository.insertar(nuevo)
+                _uiState.value = ClientRegisterUiState.Success
+
+            } catch (e: Exception) {
+                _uiState.value = ClientRegisterUiState.Error(
+                    "Error al registrar cliente: ${e.message}"
+                )
+            }
+        }
+    }
+
+    /** Carga los clientes en estado PENDIENTE para la pantalla de aprobación. */
+    fun cargarClientesPendientes() {
+        viewModelScope.launch {
+            try {
+                val todos = PerfilRepository.getClientes()
+                _clientesPendientes.value = todos.filter { it.estado == "pendiente" }
+            } catch (e: Exception) {
+                _uiState.value = ClientRegisterUiState.Error(
+                    "Error al cargar clientes pendientes: ${e.message}"
+                )
+            }
+        }
+    }
+
+    /** Aprueba un cliente pendiente. */
+    fun aprobarCliente(id: String) {
+        viewModelScope.launch {
+            try {
+                PerfilRepository.actualizarEstado(id, "aprobado")
+                cargarClientesPendientes()
+            } catch (e: Exception) {
+                _uiState.value = ClientRegisterUiState.Error(
+                    "Error al aprobar cliente: ${e.message}"
+                )
+            }
+        }
+    }
+
+    /** Rechaza un cliente pendiente. */
+    fun rechazarCliente(id: String) {
+        viewModelScope.launch {
+            try {
+                PerfilRepository.actualizarEstado(id, "rechazado")
+                cargarClientesPendientes()
+            } catch (e: Exception) {
+                _uiState.value = ClientRegisterUiState.Error(
+                    "Error al rechazar cliente: ${e.message}"
+                )
+            }
+        }
+    }
+
+    fun resetearEstado() {
+        _uiState.value = ClientRegisterUiState.Idle
+    }
+}
