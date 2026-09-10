@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import com.example.tfi.services.email.EmailService
 
 /**
  * Estados posibles de la UI de registro de cliente.
@@ -88,33 +89,44 @@ class ClientRegisterViewModel : ViewModel() {
         }
     }
 
-    /** Aprueba un cliente pendiente. */
-    fun aprobarCliente(id: String) {
-        viewModelScope.launch {
+/** Aprueba un cliente pendiente y le envía el mail de aprobación. */
+fun aprobarCliente(id: String, email: String, nombre: String) {
+    viewModelScope.launch {
+        _uiState.value = ClientRegisterUiState.Loading
+        try {
+            PerfilRepository.actualizarEstado(id, "aprobado")
             try {
-                PerfilRepository.actualizarEstado(id, "aprobado")
-                cargarClientesPendientes()
+                EmailService.enviarMailAprobacion(email, nombre)
             } catch (e: Exception) {
-                _uiState.value = ClientRegisterUiState.Error(
-                    "Error al aprobar cliente: ${e.message}"
-                )
+                // El cliente ya quedó aprobado en la base; si falla sólo el mail,
+                // no revertimos la aprobación (son dos cosas independientes).
             }
+            _uiState.value = ClientRegisterUiState.Success
+            cargarClientesPendientes()
+        } catch (e: Exception) {
+            _uiState.value = ClientRegisterUiState.Error("Error al aprobar cliente: ${e.message}")
         }
     }
+}
 
-    /** Rechaza un cliente pendiente. */
-    fun rechazarCliente(id: String) {
-        viewModelScope.launch {
+/** Rechaza un cliente pendiente y le envía el mail de rechazo. */
+fun rechazarCliente(id: String, email: String, nombre: String) {
+    viewModelScope.launch {
+        _uiState.value = ClientRegisterUiState.Loading
+        try {
+            PerfilRepository.actualizarEstado(id, "rechazado")
             try {
-                PerfilRepository.actualizarEstado(id, "rechazado")
-                cargarClientesPendientes()
+                EmailService.enviarMailRechazo(email, nombre)
             } catch (e: Exception) {
-                _uiState.value = ClientRegisterUiState.Error(
-                    "Error al rechazar cliente: ${e.message}"
-                )
+                // Idem aprobación: no revertimos por un fallo del mail.
             }
+            _uiState.value = ClientRegisterUiState.Success
+            cargarClientesPendientes()
+        } catch (e: Exception) {
+            _uiState.value = ClientRegisterUiState.Error("Error al rechazar cliente: ${e.message}")
         }
     }
+}
 
     fun resetearEstado() {
         _uiState.value = ClientRegisterUiState.Idle
