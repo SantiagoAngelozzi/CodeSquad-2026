@@ -40,17 +40,16 @@ import kotlin.math.sin
 private val NaranjaTermacotaClaro = Color(0xFFCF6A46)
 
 // Radio del círculo de botones (dp)
-private val RADIO = 60f
+private val RADIO = 84f
 
 // Tamaño de cada botón radial (dp)
-private val ITEM_SIZE = 38.dp
+private val ITEM_SIZE = 48.dp
 
-// Tamaño del FAB central (explícito para que no se expanda)
-private val FAB_SIZE = 52.dp
+// Tamaño del FAB central
+private val FAB_SIZE = 58.dp
 
-// Tamaño total del Box contenedor:
-// (RADIO + mitad de ITEM) * 2 = (60 + 19) * 2 = 158 → 160dp
-private val BOX_SIZE = 160.dp
+// Tamaño total del Box contenedor para que los botones y etiquetas no se corten
+private val BOX_SIZE = 240.dp
 
 @Composable
 fun SpeedDialFab(
@@ -143,7 +142,7 @@ fun SpeedDialFab(
                 painter = painterResource(id = R.drawable.rapido),
                 contentDescription = if (expandido) "Cerrar menú" else "Acceso rápido",
                 modifier = Modifier
-                    .size(22.dp)
+                    .size(26.dp)
                     .rotate(rotacion),
                 tint = CremaClaro
             )
@@ -160,7 +159,7 @@ private fun RadialPerfilButton(
     var presionado by remember { mutableStateOf(false) }
 
     val escalaPress by animateFloatAsState(
-        targetValue = if (presionado) 0.86f else 1f,
+        targetValue = if (presionado) 0.88f else 1f,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessHigh
@@ -194,7 +193,7 @@ private fun RadialPerfilButton(
             Icon(
                 painter = painterResource(id = perfil.iconoRes),
                 contentDescription = perfil.nombreVisible,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(24.dp),
                 tint = CremaClaro
             )
         }
@@ -203,12 +202,12 @@ private fun RadialPerfilButton(
         Text(
             text = perfil.nombreVisible,
             color = MarronOscuro,
-            fontSize = 8.sp,
+            fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
             maxLines = 2,
-            lineHeight = 10.sp,
-            modifier = Modifier.widthIn(max = ITEM_SIZE + 4.dp)
+            lineHeight = 12.sp,
+            modifier = Modifier.widthIn(max = ITEM_SIZE + 16.dp)
         )
     }
 }

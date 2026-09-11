@@ -170,16 +170,18 @@ fun LoginScreen(
             }
         }
 
+        Spacer(modifier = Modifier.height(12.dp))
+
         // --- Speed Dial — centrado debajo del formulario ---
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
                 text = "Acceso rápido por perfil",
                 color = TextoSecundario,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Medium
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold
             )
             SpeedDialFab(
                 onPerfilSeleccionado = { emailPerfil, clavePerfil ->
@@ -192,6 +194,8 @@ fun LoginScreen(
                 modifier = Modifier.align(Alignment.CenterHorizontally)
             )
         }
+
+        Spacer(modifier = Modifier.height(12.dp))
 
         // --- Pie ---
         Text(
