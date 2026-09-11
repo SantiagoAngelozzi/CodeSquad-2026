@@ -3,8 +3,12 @@ package com.example.tfi.features.auth
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.tfi.core.data.SessionManager
+import com.example.tfi.core.data.SupabaseClient
 import com.example.tfi.core.data.model.Perfil
 import com.example.tfi.core.data.repository.PerfilRepository
+import com.example.tfi.features.auth.ui.components.PerfilRapido
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.providers.builtin.Email
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,27 +40,58 @@ class AuthViewModel : ViewModel() {
     val usuarioActual: StateFlow<Perfil?> = SessionManager.usuarioActual
 
     /**
-     * Intenta autenticar al usuario buscando su email en la tabla `perfiles`.
-     * Versión mock: valida existencia y rol, sin contraseña real.
+     * Intenta autenticar al usuario validando email y contraseña.
+     * Valida contra las credenciales del sistema para los perfiles predefinidos
+     * o contra Supabase Auth para usuarios registrados.
      */
-    fun login(email: String) {
+    fun login(email: String, clave: String) {
         if (email.isBlank()) {
             _uiState.value = AuthUiState.Error("El email no puede estar vacío.")
+            return
+        }
+        if (clave.isBlank()) {
+            _uiState.value = AuthUiState.Error("La contraseña no puede estar vacía.")
             return
         }
 
         _uiState.value = AuthUiState.Loading
 
+        val emailNorm = email.trim().lowercase()
+        val claveTrim = clave.trim()
+
         viewModelScope.launch {
             try {
-                val perfil = PerfilRepository.getPorEmail(email.trim().lowercase())
+                // 1. Validar contraseña
+                val perfilMock = PerfilRapido.entries
+                    .firstOrNull { it.emailPrueba.equals(emailNorm, ignoreCase = true) }
+
+                if (perfilMock != null) {
+                    if (perfilMock.clavePrueba != claveTrim) {
+                        _uiState.value = AuthUiState.Error("Contraseña incorrecta. Verificá tus credenciales.")
+                        return@launch
+                    }
+                } else {
+                    // Intento de autenticación mediante Supabase Auth
+                    try {
+                        SupabaseClient.client.auth.signInWith(Email) {
+                            this.email = emailNorm
+                            this.password = claveTrim
+                        }
+                    } catch (e: Exception) {
+                        _uiState.value = AuthUiState.Error("Credenciales inválidas. Verificá tu correo y contraseña.")
+                        return@launch
+                    }
+                }
+
+                // 2. Obtener perfil
+                val perfil = PerfilRepository.getPorEmail(emailNorm)
 
                 if (perfil == null) {
                     _uiState.value = AuthUiState.Error("No se encontró un usuario con ese email.")
                     return@launch
                 }
 
-                // Verificar que el cliente esté aprobado
+                // 3. Verificar que el cliente esté aprobado
                 if ((perfil.rol == "cliente_registrado" || perfil.rol == "cliente_anonimo")
                     && perfil.estado != "aprobado") {
                     _uiState.value = AuthUiState.Error(

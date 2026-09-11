@@ -234,5 +234,5 @@ private fun intentarLogin(
         return
     }
 
-    authViewModel.login(email.trim().lowercase())
+    authViewModel.login(email.trim().lowercase(), clave.trim())
 }
