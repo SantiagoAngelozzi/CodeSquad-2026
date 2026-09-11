@@ -124,17 +124,20 @@ private fun HomePlaceholder(
         else                 -> R.drawable.cliente to "Perfil no reconocido."
     }
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(FondoApp)
-            .padding(horizontal = 24.dp)
-            .navigationBarsPadding(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(horizontal = 24.dp),
+        contentAlignment = Alignment.Center
     ) {
-        Spacer(Modifier.height(32.dp))
-
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
         // --- Cabecera: logo + bienvenida ---
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -276,7 +279,7 @@ private fun HomePlaceholder(
             }
         }
 
-        Spacer(Modifier.weight(1f))
+        HorizontalDivider(color = BeigeTostado.copy(alpha = 0.5f))
 
         CustomButton(
             texto = "Cerrar sesión",
@@ -286,8 +289,7 @@ private fun HomePlaceholder(
                 onCerrarSesion()
             }
         )
-
-        Spacer(Modifier.height(8.dp))
+        } // fin Column interna
     }
 }
 

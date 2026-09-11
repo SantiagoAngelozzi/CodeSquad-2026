@@ -69,6 +69,7 @@ fun MenuDishesListScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(SuperficieCartaOscura)
+                    .statusBarsPadding()
                     .padding(horizontal = 8.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
