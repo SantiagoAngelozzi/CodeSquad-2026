@@ -32,13 +32,7 @@ import com.example.tfi.shared.utils.VibrationHelper
 
 // =====================================================
 // LoginScreen - CodeSquad TFI 2026
-// Autenticación: email + clave con Speed Dial de perfiles.
-// Requerimientos excluyentes cubiertos:
-//   - Campos de texto personalizados (sin alerts)
-//   - Vibración automática en error
-//   - Speed Dial FAB: ingreso rápido por perfil (7 perfiles)
-//   - Spinner de empresa en espera
-//   - Sonido en login exitoso y erróneo
+// Autenticación: email + clave con Speed Dial circular.
 // =====================================================
 
 @Composable
@@ -49,16 +43,12 @@ fun LoginScreen(
     val context = LocalContext.current
     val uiState by authViewModel.uiState.collectAsStateWithLifecycle()
 
-    // Campos del formulario
     var email by remember { mutableStateOf("") }
     var clave by remember { mutableStateOf("") }
     var errorEmail by remember { mutableStateOf<String?>(null) }
     var errorClave by remember { mutableStateOf<String?>(null) }
-
-    // Diálogo de error general (server / credenciales)
     var mensajeDialogoError by remember { mutableStateOf<String?>(null) }
 
-    // Reaccionar a cambios de estado del ViewModel
     LaunchedEffect(uiState) {
         when (val estado = uiState) {
             is AuthUiState.Success -> {
@@ -81,7 +71,6 @@ fun LoginScreen(
         mensaje = "Iniciando sesión...",
         onDismissRequest = {}
     )
-
     CustomDialog(
         visible = mensajeDialogoError != null,
         tipo = TipoDialogo.ERROR,
@@ -90,123 +79,108 @@ fun LoginScreen(
         onAceptar = { mensajeDialogoError = null }
     )
 
-    // — Pantalla con FAB flotante —
-    Box(
+    // — Pantalla scrollable sin FAB flotante —
+    Column(
         modifier = Modifier
             .fillMaxSize()
             .background(FondoApp)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 28.dp)
+            .padding(top = 56.dp, bottom = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
-        // Contenido principal scrollable
+
+        // --- Logo + subtítulo ---
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 28.dp)
-                .padding(top = 56.dp, bottom = 100.dp), // espacio para el FAB
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // --- Logo + nombre ---
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.logo),
-                    contentDescription = "Logo Sabores",
-                    modifier = Modifier.size(96.dp)
-                )
-                Text(
-                    text = "Sistema de gestión de restaurante",
-                    color = TextoSecundario,
-                    fontSize = 13.sp,
-                    textAlign = TextAlign.Center
-                )
-            }
-
-            HorizontalDivider(
-                color = BeigeTostado,
-                modifier = Modifier.padding(vertical = 4.dp)
+            Image(
+                painter = painterResource(id = R.drawable.logo),
+                contentDescription = "Logo Sabores",
+                modifier = Modifier.size(96.dp)
             )
-
-            // --- Formulario ---
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                color = SuperficieCarta,
-                shadowElevation = 4.dp
-            ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    Text(
-                        text = "Iniciar sesión",
-                        color = MarronOscuro,
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-
-                    CustomTextField(
-                        valor = email,
-                        onValorCambia = {
-                            email = it
-                            errorEmail = null
-                        },
-                        etiqueta = "Correo electrónico",
-                        iconoRes = R.drawable.mail,
-                        mensajeError = errorEmail,
-                        accionTeclado = ImeAction.Next
-                    )
-
-                    CustomTextField(
-                        valor = clave,
-                        onValorCambia = {
-                            clave = it
-                            errorClave = null
-                        },
-                        etiqueta = "Contraseña",
-                        iconoRes = R.drawable.lock,
-                        esContrasenia = true,
-                        mensajeError = errorClave,
-                        accionTeclado = ImeAction.Done,
-                        alPresionarAccion = { intentarLogin(email, clave, authViewModel) { e, c ->
-                            errorEmail = e; errorClave = c
-                        }}
-                    )
-
-                    CustomButton(
-                        texto = "Ingresar",
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = {
-                            VibrationHelper.vibrarExito(context)
-                            intentarLogin(email, clave, authViewModel) { e, c ->
-                                errorEmail = e; errorClave = c
-                                if (e != null || c != null) SoundPlayer.playErrorSound(context)
-                            }
-                        }
-                    )
-                }
-            }
-
-            // --- Pie ---
             Text(
-                text = "CodeSquad · TFI 2026 · UTN Avellaneda",
-                color = TextoSecundario.copy(alpha = 0.6f),
-                fontSize = 11.sp,
+                text = "Sistema de gestión de restaurante",
+                color = TextoSecundario,
+                fontSize = 13.sp,
                 textAlign = TextAlign.Center
             )
         }
 
-        // --- Speed Dial FAB flotante centrado en la parte inferior ---
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(bottom = 24.dp),
-            contentAlignment = Alignment.BottomCenter
+        HorizontalDivider(
+            color = BeigeTostado,
+            modifier = Modifier.padding(vertical = 4.dp)
+        )
+
+        // --- Formulario de login ---
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = SuperficieCarta,
+            shadowElevation = 4.dp
         ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Text(
+                    text = "Iniciar sesión",
+                    color = MarronOscuro,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold
+                )
+
+                CustomTextField(
+                    valor = email,
+                    onValorCambia = { email = it; errorEmail = null },
+                    etiqueta = "Correo electrónico",
+                    iconoRes = R.drawable.mail,
+                    mensajeError = errorEmail,
+                    accionTeclado = ImeAction.Next
+                )
+
+                CustomTextField(
+                    valor = clave,
+                    onValorCambia = { clave = it; errorClave = null },
+                    etiqueta = "Contraseña",
+                    iconoRes = R.drawable.lock,
+                    esContrasenia = true,
+                    mensajeError = errorClave,
+                    accionTeclado = ImeAction.Done,
+                    alPresionarAccion = {
+                        intentarLogin(email, clave, authViewModel) { e, c ->
+                            errorEmail = e; errorClave = c
+                        }
+                    }
+                )
+
+                CustomButton(
+                    texto = "Ingresar",
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {
+                        VibrationHelper.vibrarExito(context)
+                        intentarLogin(email, clave, authViewModel) { e, c ->
+                            errorEmail = e; errorClave = c
+                            if (e != null || c != null) SoundPlayer.playErrorSound(context)
+                        }
+                    }
+                )
+            }
+        }
+
+        // --- Speed Dial — centrado debajo del formulario ---
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                text = "Acceso rápido por perfil",
+                color = TextoSecundario,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium
+            )
             SpeedDialFab(
                 onPerfilSeleccionado = { emailPerfil, clavePerfil ->
                     VibrationHelper.vibrarExito(context)
@@ -214,14 +188,22 @@ fun LoginScreen(
                     clave = clavePerfil
                     errorEmail = null
                     errorClave = null
-                }
+                },
+                modifier = Modifier.align(Alignment.CenterHorizontally)
             )
         }
+
+        // --- Pie ---
+        Text(
+            text = "CodeSquad · TFI 2026 · UTN Avellaneda",
+            color = TextoSecundario.copy(alpha = 0.6f),
+            fontSize = 11.sp,
+            textAlign = TextAlign.Center
+        )
     }
 }
 
-// --- Lógica de validación local ---
-
+// --- Validación local ---
 private fun intentarLogin(
     email: String,
     clave: String,
