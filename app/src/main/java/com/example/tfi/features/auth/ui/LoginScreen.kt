@@ -249,6 +249,8 @@ private fun intentarLogin(
 
     if (clave.isBlank()) {
         eClave = "La contraseña no puede estar vacía."
+    } else if (clave.length < 6) {
+        eClave = "La contraseña debe tener al menos 6 caracteres."
     }
 
     if (eEmail != null || eClave != null) {

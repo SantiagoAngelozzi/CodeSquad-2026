@@ -56,10 +56,10 @@ object ProductValidator {
             errorPrecio = "El precio debe ser mayor a $0.00."
         }
 
-        // Fotos
+        // Fotos — Se requieren las 3 obligatorias
         val fotosValidas = fotos.filterNotNull()
-        if (fotosValidas.isEmpty()) {
-            errorFotos = "Se requiere al menos 1 foto del producto."
+        if (fotosValidas.size < 3) {
+            errorFotos = "Se requieren las 3 fotos del producto (${fotosValidas.size}/3 cargadas)."
         }
 
         val isValid = errorNombre == null && 
