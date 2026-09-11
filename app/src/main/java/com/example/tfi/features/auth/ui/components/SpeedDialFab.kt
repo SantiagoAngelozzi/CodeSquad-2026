@@ -40,16 +40,16 @@ import kotlin.math.sin
 private val NaranjaTermacotaClaro = Color(0xFFCF6A46)
 
 // Radio del círculo de botones (dp)
-private val RADIO = 84f
+private val RADIO = 98f
 
 // Tamaño de cada botón radial (dp)
-private val ITEM_SIZE = 48.dp
+private val ITEM_SIZE = 56.dp
 
 // Tamaño del FAB central
-private val FAB_SIZE = 58.dp
+private val FAB_SIZE = 64.dp
 
 // Tamaño total del Box contenedor para que los botones y etiquetas no se corten
-private val BOX_SIZE = 240.dp
+private val BOX_SIZE = 280.dp
 
 @Composable
 fun SpeedDialFab(
@@ -142,7 +142,7 @@ fun SpeedDialFab(
                 painter = painterResource(id = R.drawable.rapido),
                 contentDescription = if (expandido) "Cerrar menú" else "Acceso rápido",
                 modifier = Modifier
-                    .size(26.dp)
+                    .size(30.dp)
                     .rotate(rotacion),
                 tint = CremaClaro
             )
@@ -169,7 +169,7 @@ private fun RadialPerfilButton(
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(3.dp)
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         // Círculo del botón
         Box(
@@ -193,7 +193,7 @@ private fun RadialPerfilButton(
             Icon(
                 painter = painterResource(id = perfil.iconoRes),
                 contentDescription = perfil.nombreVisible,
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(28.dp),
                 tint = CremaClaro
             )
         }
@@ -202,12 +202,12 @@ private fun RadialPerfilButton(
         Text(
             text = perfil.nombreVisible,
             color = MarronOscuro,
-            fontSize = 10.sp,
+            fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
             maxLines = 2,
-            lineHeight = 12.sp,
-            modifier = Modifier.widthIn(max = ITEM_SIZE + 16.dp)
+            lineHeight = 13.sp,
+            modifier = Modifier.widthIn(max = ITEM_SIZE + 20.dp)
         )
     }
 }
