@@ -75,7 +75,7 @@
 
 ### Login e ingreso rápido
 
-<img width="720" height="1338" alt="image" src="https://github.com/user-attachments/assets/19a354da-39b9-4f29-bb2e-8fe4e6437a93" />
+<img width="720" height="1436" alt="image" src="https://github.com/user-attachments/assets/8540a384-ed73-437f-8b81-b9fde87148a9" />
 
 ### Punto 1 - Agregar empleado
 

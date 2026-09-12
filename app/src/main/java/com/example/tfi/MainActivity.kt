@@ -29,8 +29,12 @@ import com.example.tfi.features.auth.ui.LoginScreen
 import com.example.tfi.features.auth.ui.SplashScreen
 import com.example.tfi.features.dishes.ui.MenuDishesListScreen
 import com.example.tfi.features.drinks.ui.MenuDrinksListScreen
+import com.example.tfi.features.employees.ui.AddEmployeeScreen
+import com.example.tfi.shared.components.CompanySpinner
 import com.example.tfi.services.audio.SoundPlayer
 import com.example.tfi.shared.components.CustomButton
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 // =====================================================
 // Flow de la app (Sprint 1 — Correcciones):
@@ -60,11 +64,20 @@ private sealed class Pantalla {
     data class Home(val perfil: Perfil) : Pantalla()
     data class AltaProducto(val tipo: String, val perfil: Perfil) : Pantalla()
     data class ListaProductos(val tipo: String, val perfil: Perfil) : Pantalla()
+    data class AgregarEmpleado(val perfil: Perfil) : Pantalla()
 }
 
 @Composable
 private fun AppFlow() {
     var pantalla by remember { mutableStateOf<Pantalla>(Pantalla.Splash) }
+    var cargandoAgregarEmpleado by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    CompanySpinner(
+        visible = cargandoAgregarEmpleado,
+        mensaje = "Abriendo agregar empleado...",
+        onDismissRequest = {}
+    )
 
     when (val p = pantalla) {
         is Pantalla.Splash -> SplashScreen(
@@ -79,7 +92,15 @@ private fun AppFlow() {
             perfil = p.perfil,
             onCerrarSesion = { pantalla = Pantalla.Login },
             onNavigateToAlta = { tipo -> pantalla = Pantalla.AltaProducto(tipo, p.perfil) },
-            onNavigateToLista = { tipo -> pantalla = Pantalla.ListaProductos(tipo, p.perfil) }
+            onNavigateToLista = { tipo -> pantalla = Pantalla.ListaProductos(tipo, p.perfil) },
+            onAgregarEmpleado = {
+                cargandoAgregarEmpleado = true
+                scope.launch {
+                    delay(450)
+                    cargandoAgregarEmpleado = false
+                    pantalla = Pantalla.AgregarEmpleado(p.perfil)
+                }
+            }
         )
 
         is Pantalla.AltaProducto -> com.example.tfi.features.product_register.ui.ProductFormScreen(
@@ -96,6 +117,10 @@ private fun AppFlow() {
             )
             else -> pantalla = Pantalla.Home(p.perfil)
         }
+
+        is Pantalla.AgregarEmpleado -> AddEmployeeScreen(
+            onVolver = { pantalla = Pantalla.Home(p.perfil) }
+        )
     }
 }
 
@@ -108,7 +133,8 @@ private fun HomePlaceholder(
     perfil: Perfil,
     onCerrarSesion: () -> Unit,
     onNavigateToAlta: (String) -> Unit,
-    onNavigateToLista: (String) -> Unit
+    onNavigateToLista: (String) -> Unit,
+    onAgregarEmpleado: () -> Unit
 ) {
     val context = LocalContext.current
 
@@ -280,6 +306,15 @@ private fun HomePlaceholder(
         }
 
         HorizontalDivider(color = BeigeTostado.copy(alpha = 0.5f))
+
+        if (perfil.rol == "dueno" || perfil.rol == "supervisor") {
+            CustomButton(
+                texto = "Agregar empleado",
+                modifier = Modifier.fillMaxWidth(),
+                onClick = onAgregarEmpleado
+            )
+            Spacer(Modifier.height(8.dp))
+        }
 
         CustomButton(
             texto = "Cerrar sesión",
