@@ -42,11 +42,19 @@ fun SplashScreen(
     val context = LocalContext.current
 
     // --- Estados de animación ---
+    var visible by remember { mutableStateOf(false) }
     var logoVisible by remember { mutableStateOf(false) }
     var tituloVisible by remember { mutableStateOf(false) }
     var subtituloVisible by remember { mutableStateOf(false) }
     var integrantesVisible by remember { mutableStateOf(false) }
     var progresoVisible by remember { mutableStateOf(false) }
+
+    // Fade-in general suave
+    val alpha by animateFloatAsState(
+        targetValue = if (visible) 1f else 0f,
+        animationSpec = tween(durationMillis = 800),
+        label = "splashFadeIn"
+    )
 
     // Escala y alpha del logo
     val logoScale by animateFloatAsState(
@@ -93,6 +101,7 @@ fun SplashScreen(
 
     LaunchedEffect(Unit) {
         SoundPlayer.playLoginSound(context)
+        visible = true
         logoVisible = true
         delay(400)
         tituloVisible = true
@@ -109,6 +118,7 @@ fun SplashScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .alpha(alpha)
             .background(
                 brush = Brush.linearGradient(
                     colors = listOf(

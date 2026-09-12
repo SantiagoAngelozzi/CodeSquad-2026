@@ -1,0 +1,273 @@
+package com.example.tfi.features.client_register.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.tfi.core.data.model.Perfil
+import com.example.tfi.core.theme.*
+import com.example.tfi.features.client_register.ClientRegisterUiState
+import com.example.tfi.features.client_register.ClientRegisterViewModel
+import com.example.tfi.shared.components.CompanySpinner
+import com.example.tfi.shared.components.CustomButton
+import com.example.tfi.shared.components.CustomDialog
+import com.example.tfi.shared.components.TipoDialogo
+
+@Composable
+fun ClientApprovalScreen(
+    onVolver: () -> Unit,
+    viewModel: ClientRegisterViewModel = viewModel()
+) {
+    val uiState by viewModel.uiState.collectAsState()
+    val clientesPendientes by viewModel.clientesPendientes.collectAsState()
+
+    var clienteSeleccionadoParaAprobar by remember { mutableStateOf<Perfil?>(null) }
+    var clienteSeleccionadoParaRechazar by remember { mutableStateOf<Perfil?>(null) }
+    var dialogoError by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        viewModel.cargarClientesPendientes()
+    }
+
+    LaunchedEffect(uiState) {
+        if (uiState is ClientRegisterUiState.Error) {
+            dialogoError = (uiState as ClientRegisterUiState.Error).mensaje
+        }
+    }
+
+    // Spinner mientras se ejecuta una operación
+    CompanySpinner(
+        visible = uiState is ClientRegisterUiState.Loading,
+        mensaje = "Procesando solicitud...",
+        onDismissRequest = {}
+    )
+
+    // Diálogo de confirmación para Aprobar
+    clienteSeleccionadoParaAprobar?.let { cliente ->
+        CustomDialog(
+            visible = true,
+            tipo = TipoDialogo.CONFIRMACION,
+            titulo = "¿Aprobar cliente?",
+            mensaje = "¿Deseás aprobar a ${cliente.nombreCompleto}? Se le enviará un correo de notificación.",
+            textBotonOk = "Aprobar",
+            textBotonCancel = "Cancelar",
+            onAceptar = {
+                val c = clienteSeleccionadoParaAprobar
+                clienteSeleccionadoParaAprobar = null
+                if (c != null) {
+                    viewModel.aprobarCliente(c.id, c.email, c.nombreCompleto)
+                }
+            },
+            onCancelar = { clienteSeleccionadoParaAprobar = null }
+        )
+    }
+
+    // Diálogo de confirmación para Rechazar
+    clienteSeleccionadoParaRechazar?.let { cliente ->
+        CustomDialog(
+            visible = true,
+            tipo = TipoDialogo.CONFIRMACION,
+            titulo = "¿Rechazar cliente?",
+            mensaje = "¿Deseás rechazar la solicitud de ${cliente.nombreCompleto}? Se le enviará un correo informativo.",
+            textBotonOk = "Rechazar",
+            textBotonCancel = "Cancelar",
+            onAceptar = {
+                val c = clienteSeleccionadoParaRechazar
+                clienteSeleccionadoParaRechazar = null
+                if (c != null) {
+                    viewModel.rechazarCliente(c.id, c.email, c.nombreCompleto)
+                }
+            },
+            onCancelar = { clienteSeleccionadoParaRechazar = null }
+        )
+    }
+
+    // Diálogo de error
+    dialogoError?.let { mensaje ->
+        CustomDialog(
+            visible = true,
+            tipo = TipoDialogo.ERROR,
+            titulo = "Ocurrió un error",
+            mensaje = mensaje,
+            onAceptar = {
+                dialogoError = null
+                viewModel.resetearEstado()
+            }
+        )
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(FondoApp)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(16.dp)
+    ) {
+        // Cabecera
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            TextButton(
+                onClick = onVolver,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+            ) {
+                Text("Volver", color = NaranjaTermacota, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = "Aprobación de clientes",
+                color = MarronOscuro,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        Text(
+            text = "Gestioná las solicitudes de registro de nuevos clientes.",
+            color = TextoSecundario,
+            fontSize = 13.sp,
+            modifier = Modifier.padding(start = 8.dp, top = 4.dp, bottom = 12.dp)
+        )
+
+        if (clientesPendientes.isEmpty() && uiState !is ClientRegisterUiState.Loading) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentAlignment = Alignment.Center
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = SuperficieCarta,
+                    modifier = Modifier.padding(24.dp)
+                ) {
+                    Text(
+                        text = "No hay clientes pendientes de aprobación en este momento.",
+                        color = TextoSecundario,
+                        fontSize = 14.sp,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(24.dp)
+                    )
+                }
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                items(clientesPendientes, key = { it.id }) { cliente ->
+                    CardClientePendiente(
+                        cliente = cliente,
+                        onAprobar = { clienteSeleccionadoParaAprobar = cliente },
+                        onRechazar = { clienteSeleccionadoParaRechazar = cliente }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CardClientePendiente(
+    cliente: Perfil,
+    onAprobar: () -> Unit,
+    onRechazar: () -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        color = SuperficieCarta,
+        shadowElevation = 2.dp
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = cliente.nombreCompleto,
+                    color = MarronOscuro,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = BeigeTostado.copy(alpha = 0.3f)
+                ) {
+                    Text(
+                        text = "Pendiente",
+                        color = NaranjaTermacota,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                    )
+                }
+            }
+
+            Text(
+                text = "Email: ${cliente.email}",
+                color = TextoSecundario,
+                fontSize = 13.sp
+            )
+
+            if (!cliente.dni.isNullOrBlank()) {
+                Text(
+                    text = "DNI: ${cliente.dni}",
+                    color = TextoSecundario,
+                    fontSize = 13.sp
+                )
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OutlinedButton(
+                    onClick = onRechazar,
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = ErrorRojo),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, ErrorRojo),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text("Rechazar", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                }
+
+                Button(
+                    onClick = onAprobar,
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = ExitoVerde,
+                        contentColor = CremaClaro
+                    ),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text("Aprobar", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                }
+            }
+        }
+    }
+}

@@ -4,6 +4,7 @@ import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.storage.Storage
+import io.github.jan.supabase.functions.Functions
 
 /**
  * Singleton que inicializa y expone el cliente de Supabase para toda la aplicación.
@@ -22,5 +23,6 @@ object SupabaseClient {
         install(Postgrest)
         install(Auth)
         install(Storage)
+        install(Functions)
     }
 }
