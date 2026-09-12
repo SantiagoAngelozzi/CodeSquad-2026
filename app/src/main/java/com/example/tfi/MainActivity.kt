@@ -27,9 +27,12 @@ import com.example.tfi.core.data.model.Perfil
 import com.example.tfi.core.theme.*
 import com.example.tfi.features.auth.ui.LoginScreen
 import com.example.tfi.features.auth.ui.SplashScreen
+import com.example.tfi.features.client_register.ui.ClientApprovalScreen
 import com.example.tfi.features.dishes.ui.MenuDishesListScreen
 import com.example.tfi.features.drinks.ui.MenuDrinksListScreen
 import com.example.tfi.features.employees.ui.AddEmployeeScreen
+import com.example.tfi.features.tables.ui.AddTableScreen
+import com.example.tfi.features.tables.ui.TablesListScreen
 import com.example.tfi.shared.components.CompanySpinner
 import com.example.tfi.services.audio.SoundPlayer
 import com.example.tfi.shared.components.CustomButton
@@ -65,6 +68,9 @@ private sealed class Pantalla {
     data class AltaProducto(val tipo: String, val perfil: Perfil) : Pantalla()
     data class ListaProductos(val tipo: String, val perfil: Perfil) : Pantalla()
     data class AgregarEmpleado(val perfil: Perfil) : Pantalla()
+    data class AprobarClientes(val perfil: Perfil) : Pantalla()
+    data class AltaMesa(val perfil: Perfil) : Pantalla()
+    data class ListaMesas(val perfil: Perfil) : Pantalla()
 }
 
 @Composable
@@ -100,7 +106,10 @@ private fun AppFlow() {
                     cargandoAgregarEmpleado = false
                     pantalla = Pantalla.AgregarEmpleado(p.perfil)
                 }
-            }
+            },
+            onAprobarClientes = { pantalla = Pantalla.AprobarClientes(p.perfil) },
+            onAltaMesa = { pantalla = Pantalla.AltaMesa(p.perfil) },
+            onVerMesas = { pantalla = Pantalla.ListaMesas(p.perfil) }
         )
 
         is Pantalla.AltaProducto -> com.example.tfi.features.product_register.ui.ProductFormScreen(
@@ -121,6 +130,18 @@ private fun AppFlow() {
         is Pantalla.AgregarEmpleado -> AddEmployeeScreen(
             onVolver = { pantalla = Pantalla.Home(p.perfil) }
         )
+
+        is Pantalla.AprobarClientes -> ClientApprovalScreen(
+            onVolver = { pantalla = Pantalla.Home(p.perfil) }
+        )
+
+        is Pantalla.AltaMesa -> AddTableScreen(
+            onVolver = { pantalla = Pantalla.Home(p.perfil) }
+        )
+
+        is Pantalla.ListaMesas -> TablesListScreen(
+            onVolver = { pantalla = Pantalla.Home(p.perfil) }
+        )
     }
 }
 
@@ -134,7 +155,10 @@ private fun HomePlaceholder(
     onCerrarSesion: () -> Unit,
     onNavigateToAlta: (String) -> Unit,
     onNavigateToLista: (String) -> Unit,
-    onAgregarEmpleado: () -> Unit
+    onAgregarEmpleado: () -> Unit,
+    onAprobarClientes: () -> Unit,
+    onAltaMesa: () -> Unit,
+    onVerMesas: () -> Unit
 ) {
     val context = LocalContext.current
 
@@ -312,6 +336,24 @@ private fun HomePlaceholder(
                 texto = "Agregar empleado",
                 modifier = Modifier.fillMaxWidth(),
                 onClick = onAgregarEmpleado
+            )
+            Spacer(Modifier.height(8.dp))
+            CustomButton(
+                texto = "Aprobar clientes",
+                modifier = Modifier.fillMaxWidth(),
+                onClick = onAprobarClientes
+            )
+            Spacer(Modifier.height(8.dp))
+            CustomButton(
+                texto = "Dar de alta Mesa",
+                modifier = Modifier.fillMaxWidth(),
+                onClick = onAltaMesa
+            )
+            Spacer(Modifier.height(8.dp))
+            CustomButton(
+                texto = "Ver Mesas",
+                modifier = Modifier.fillMaxWidth(),
+                onClick = onVerMesas
             )
             Spacer(Modifier.height(8.dp))
         }
