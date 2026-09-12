@@ -43,62 +43,85 @@
 | Cierre de sesión | ✅ Completo | Gatto Catriel |
 | Lector de QR y QR de DNI | ✅ Completo | Famozo Luca |
 | Generador/imagenes de códigos QR | ✅ Completo | Famozo Luca |
-| Configurar Push Notifications (FCM)| ⬜ Pendiente | Schmidt Tobias |
-| Service de envio automatico de mails | ⬜ Pendiente | Schmidt Tobias |
+| Configurar Push Notifications (FCM)| ✅ Completo | Schmidt Tobias |
+| Service de envio automatico de mails | ✅ Completo | Schmidt Tobias |
 | Splash Screen (estática y animada) con sonido de inicio/cierre | ✅ Completo | Schmidt Tobias |
 
 ### Puntos funcionales (1 al 5)
 
 | Punto | Módulo                   | Estado      | Responsable        | Fecha inicio | Fecha fin  | Branch                     |
 | ----- | ------------------------ | ----------- | ------------------ | ------------ | ---------- | -------------------------- |
-| 1     | Agregar un empleado      | ⬜ Pendiente | Angelozzi Santiago | <!-- TODO --> | <!-- TODO --> | `feature/punto-1-empleado` |
-| 2     | Agregar un nuevo plato   | ⬜ Pendiente | Gatto Catriel      | <!-- TODO --> | <!-- TODO --> | `feature/punto-2-plato`    |
-| 3     | Agregar una nueva bebida | ⬜ Pendiente | Gatto Catriel      | <!-- TODO --> | <!-- TODO --> | `feature/punto-3-bebida`   |
-| 4     | Agregar una nueva mesa   | ⬜ Pendiente | Famozo Luca        | <!-- TODO --> | <!-- TODO --> | `feature/punto-4-mesa`     |
-| 5     | Registrar un cliente     | ⬜ Pendiente | Schmidt Tobias     | <!-- TODO --> | <!-- TODO --> | `feature/punto-5-cliente`  |
+| 1     | Agregar un empleado      | ✅ Completo | Angelozzi Santiago | 7/9 | 12/9 | `punto-1-empleado` |
+| 2     | Agregar un nuevo plato   | ✅ Completo | Gatto Catriel      | 5/9 | 12/9 | `test/pre-deploy`    |
+| 3     | Agregar una nueva bebida | ✅ Completo | Gatto Catriel      | 5/9 | 12/9 | `test/pre-deploy`   |
+| 4     | Agregar una nueva mesa   | ✅ Completo | Famozo Luca        | 8/9 | 12/9 | `feature/mesas`     |
+| 5     | Registrar un cliente     | 🟡 En progreso | Schmidt Tobias  |11/9 | <!-- TODO --> | `feature/notificaciones-mails-splash`  |
 
 ---
 
 ## Índice de imágenes
 
-### Ícono de la aplicación
+<table>
+<tr>
+<td align="center" width="50%">
 
-<img width="1312" height="1199" alt="icono" src="https://github.com/user-attachments/assets/b91b6726-3f44-4a51-8abc-d896b7591414" />
+###  Ícono de la aplicación
 
-### Paleta de colores
+<img width="280" alt="Ícono de la aplicación" src="https://github.com/user-attachments/assets/b91b6726-3f44-4a51-8abc-d896b7591414" />
 
-<img width="1774" height="887" alt="PaletaColores" src="https://github.com/user-attachments/assets/28f56a29-fc3e-42d4-8f3c-3f5a11b1dc5d" />
+</td>
 
-### Pantallas de presentación (Splash)
+<td align="center" width="50%">
 
-<img width="720" height="1414" alt="image" src="https://github.com/user-attachments/assets/ea1a520a-e632-4d68-bbaf-788f9acb944c" />
+<img width="500" alt="Paleta de colores" src="https://github.com/user-attachments/assets/28f56a29-fc3e-42d4-8f3c-3f5a11b1dc5d" />
 
-### Login e ingreso rápido
+</td>
+</tr>
+</table>
 
-<img width="720" height="1436" alt="image" src="https://github.com/user-attachments/assets/8540a384-ed73-437f-8b81-b9fde87148a9" />
+---
 
-### Punto 1 - Agregar empleado
+###  Pantallas de presentación (Splash)
 
-<!-- TODO: ![Formulario empleado](docs/screenshots/punto1_agregar_empleado.png) -->
+<img width="260" alt="Pantalla Splash" src="https://github.com/user-attachments/assets/b001b282-7d89-46d6-9d70-8412568998fd" />
 
-### Punto 2 - Agregar plato
+---
 
-<!-- TODO: ![Formulario plato](docs/screenshots/punto2_agregar_plato.png) -->
-<!-- TODO: ![Listado platos](docs/screenshots/punto2_listado_platos.png) -->
+###  Login e ingreso rápido
 
-### Punto 3 - Agregar bebida
+<img width="260" alt="Login e ingreso rápido" src="https://github.com/user-attachments/assets/b6e2cdc9-6d91-49a4-8c14-e79be321c404" />
 
-<!-- TODO: ![Formulario bebida](docs/screenshots/punto3_agregar_bebida.png) -->
-<!-- TODO: ![Listado bebidas](docs/screenshots/punto3_listado_bebidas.png) -->
+---
 
-### Punto 4 - Agregar mesa
+###  pantalla - Agregar empleado
 
-<!-- TODO: ![Formulario mesa](docs/screenshots/punto4_agregar_mesa.png) -->
-<!-- TODO: ![Listado mesas](docs/screenshots/punto4_listado_mesas.png) -->
+<img width="260" alt="Agregar empleado" src="https://github.com/user-attachments/assets/8ca0bac5-8b94-43c6-9ddf-3a52fc541a6b" />
 
-### Punto 5 - Registro de cliente
+---
 
-<!-- TODO: ![Registro cliente](docs/screenshots/punto5_registro_cliente.png) -->
+### pantallas - Agregar plato / carta de platos
+
+<img width="260" alt="Agregar plato" src="https://github.com/user-attachments/assets/bb12c13e-b99c-48fb-b62a-3d9cc0d0f809" />
+
+---
+
+### pantallas - Agregar bebida / carta de bebidas
+
+<img width="260" alt="Agregar bebida" src="https://github.com/user-attachments/assets/11e64e7f-f464-4f14-beb6-c9d7e6a84188" />
+
+---
+
+### pantallas - Agregar mesa
+
+<img width="260" alt="Agregar mesa" src="https://github.com/user-attachments/assets/10f89c90-19bc-493a-89aa-32af7df43be0" />
+&nbsp;&nbsp;&nbsp;
+<img width="260" alt="Listado de mesas" src="https://github.com/user-attachments/assets/a861ac04-1b7f-4ae2-93be-28f9f3e0e326" />
+
+---
+
+### 👥 Punto 5 - Registro de cliente
+
+<!-- TODO: Agregar captura del registro de cliente -->
 
 ---
 
