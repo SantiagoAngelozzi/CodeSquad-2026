@@ -39,6 +39,45 @@ class TableViewModel : ViewModel() {
         cargarMesas()
     }
 
+    /**
+     * Crea una nueva mesa. Perfil requerido: dueño o supervisor (se valida en la UI).
+     * Genera el código QR de forma automática con el número de mesa.
+     */
+    fun agregarMesa(
+        numero: Int,
+        cantidadComensales: Int,
+        tipo: String
+    ) {
+        _uiState.value = TableUiState.Loading
+        viewModelScope.launch {
+            try {
+                val existente = MesaRepository.getPorNumero(numero)
+                if (existente != null) {
+                    _uiState.value = TableUiState.Error(
+                        "Ya existe una mesa con el número $numero."
+                    )
+                    return@launch
+                }
+ 
+                val nueva = Mesa(
+                    id = "",
+                    numero = numero,
+                    cantidadComensales = cantidadComensales,
+                    tipo = tipo,
+                    disponibilidad = EstadoMesa.LIBRE.value,
+                    fotoUrl = null, // TODO: subir a Supabase Storage cuando esté ese flujo listo
+                    codigoQr = com.example.tfi.shared.utils.QrGenerator.contenidoMesa(numero)
+                )
+                MesaRepository.insertar(nueva)
+                cargarMesas()
+                _uiState.value = TableUiState.Success
+ 
+            } catch (e: Exception) {
+                _uiState.value = TableUiState.Error("Error al agregar la mesa: ${e.message}")
+            }
+        }
+    }
+
     /** Carga todas las mesas ordenadas por número. */
     fun cargarMesas() {
         _uiState.value = TableUiState.Loading
