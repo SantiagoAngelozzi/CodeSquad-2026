@@ -28,6 +28,9 @@ val BlancoDetalle = Color(0xFFFFFFFF)
 /** Fondo de superficie (cards, formularios): crema más oscuro. */
 val SuperficieCarta = Color(0xFFEDD3B8)
 
+/** Fondo de superficie oscuro (cards de imagen, pickers): tono más profundo para contraste. */
+val SuperficieCartaOscura = Color(0xFFCBA880)
+
 /** Fondo de la app ligeramente más profundo que el crema puro. */
 val FondoApp = Color(0xFFF4E2CD)
 
