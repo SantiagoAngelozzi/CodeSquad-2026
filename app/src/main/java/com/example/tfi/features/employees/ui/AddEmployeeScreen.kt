@@ -101,8 +101,11 @@ fun AddEmployeeScreen(onVolver: () -> Unit) {
 					is ScanResult.DniResult -> {
 						nombres = resultado.data.nombre
 						apellidos = resultado.data.apellido
-						dni = resultado.data.dni.filter(Char::isDigit)
-						resultado.data.cuil?.let { cuil = it }
+						val dniLimpio = resultado.data.dni.filter(Char::isDigit)
+						dni = dniLimpio
+						cuil = resultado.data.cuil
+							?: Validators.generarCuil(dniLimpio, resultado.data.sexo)
+							?: ""
 						errores = errores - "nombres" - "apellidos" - "dni" - "cuil"
 						mostrarScanner = false
 					}
@@ -197,8 +200,43 @@ fun AddEmployeeScreen(onVolver: () -> Unit) {
 					CustomTextField(apellidos, { apellidos = it; errores = errores - "apellidos" }, "Apellidos", errores["apellidos"], longitudMaxima = 60, modifier = Modifier.weight(1f))
 				}
 				Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-					CustomTextField(dni, { dni = it; errores = errores - "dni" }, "Número de DNI", errores["dni"], soloNumeros = true, longitudMaxima = 8, modifier = Modifier.weight(1f))
-					CustomTextField(cuil, { cuil = it; errores = errores - "cuil" }, "Número de CUIL", errores["cuil"], soloNumeros = true, longitudMaxima = 11, modifier = Modifier.weight(1f))
+					CustomTextField(
+						valor = dni,
+						onValorCambia = { nuevoDni ->
+							val filtrado = nuevoDni.filter(Char::isDigit)
+							dni = filtrado
+							errores = errores - "dni"
+							if (cuil.isBlank() && filtrado.length in 7..8) {
+								Validators.generarCuil(filtrado)?.let {
+									cuil = it
+									errores = errores - "cuil"
+								}
+							}
+						},
+						etiqueta = "Número de DNI",
+						mensajeError = errores["dni"],
+						soloNumeros = true,
+						longitudMaxima = 8,
+						modifier = Modifier.weight(1f)
+					)
+					CustomTextField(
+						valor = cuil,
+						onValorCambia = { nuevoCuil ->
+							val filtrado = nuevoCuil.filter(Char::isDigit)
+							if (filtrado.length == 10 && nuevoCuil.length > cuil.length) {
+								val dv = Validators.calcularDigitoVerificador(filtrado)
+								cuil = if (dv != null) filtrado + dv else filtrado
+							} else {
+								cuil = filtrado
+							}
+							errores = errores - "cuil"
+						},
+						etiqueta = "Número de CUIL",
+						mensajeError = errores["cuil"],
+						soloNumeros = true,
+						longitudMaxima = 11,
+						modifier = Modifier.weight(1f)
+					)
 				}
 				CustomButton("Leer DNI con cámara", modifier = Modifier.height(44.dp), onClick = { mostrarScanner = true })
 				Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
