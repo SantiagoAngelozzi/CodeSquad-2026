@@ -101,13 +101,15 @@
 
 ### pantallas - Agregar plato / carta de platos
 
-<img width="260" alt="Agregar plato" src="https://github.com/user-attachments/assets/bb12c13e-b99c-48fb-b62a-3d9cc0d0f809" />
+<img width="260" alt="Agregar plato" src="https://github.com/user-attachments/assets/039cf26c-6c9f-4367-a0e1-1f149549d5d5"  />
+<img width="260" alt="carta de platos" src="https://github.com/user-attachments/assets/bb12c13e-b99c-48fb-b62a-3d9cc0d0f809" />
 
 ---
 
 ### pantallas - Agregar bebida / carta de bebidas
 
-<img width="260" alt="Agregar bebida" src="https://github.com/user-attachments/assets/11e64e7f-f464-4f14-beb6-c9d7e6a84188" />
+<img width="260" alt="Agregar bebida" src="https://github.com/user-attachments/assets/ec6a90a2-5a39-4434-9a5e-f3a57361a747" />
+<img width="260" alt="carta de bebida" src="https://github.com/user-attachments/assets/11e64e7f-f464-4f14-beb6-c9d7e6a84188" />
 
 ---
 
