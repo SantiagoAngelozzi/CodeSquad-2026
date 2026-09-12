@@ -141,23 +141,14 @@ fun SplashScreen(
         ) {
 
             // --- Logo con animación ---
-            Box(
+            Image(
+                painter = painterResource(id = R.drawable.logo),
+                contentDescription = "Logo del restaurante",
                 modifier = Modifier
-                    .size(140.dp)
+                    .size(130.dp)
                     .scale(logoScale)
                     .alpha(logoAlpha)
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(CremaClaro.copy(alpha = 0.15f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.logo),
-                    contentDescription = "Logo del restaurante",
-                    modifier = Modifier
-                        .size(120.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                )
-            }
+            )
 
             Spacer(modifier = Modifier.height(24.dp))
 
