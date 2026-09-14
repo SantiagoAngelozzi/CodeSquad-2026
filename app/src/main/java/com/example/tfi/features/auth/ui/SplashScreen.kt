@@ -114,28 +114,18 @@ fun SplashScreen(
         onSplashFinished()
     }
 
-    // --- Fondo con degradado de la marca ---
+    // --- Fondo con el mismo color marrón oscuro que el splash estático (#21120B) ---
     Box(
         modifier = Modifier
             .fillMaxSize()
             .alpha(alpha)
-            .background(
-                brush = Brush.linearGradient(
-                    colors = listOf(
-                        NaranjaTermacota,
-                        Color(0xFF8B2A10),
-                        MarronOscuro
-                    ),
-                    start = Offset(0f, 0f),
-                    end = Offset(0f, Float.POSITIVE_INFINITY)
-                )
-            ),
+            .background(MarronOscuro),
         contentAlignment = Alignment.Center
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 36.dp),
+                .padding(horizontal = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -145,7 +135,7 @@ fun SplashScreen(
                 painter = painterResource(id = R.drawable.logo),
                 contentDescription = "Logo del restaurante",
                 modifier = Modifier
-                    .size(130.dp)
+                    .size(140.dp)
                     .scale(logoScale)
                     .alpha(logoAlpha)
             )
@@ -156,7 +146,7 @@ fun SplashScreen(
             Text(
                 text = "Sabores",
                 color = CremaClaro,
-                fontSize = 42.sp,
+                fontSize = 46.sp,
                 fontWeight = FontWeight.ExtraBold,
                 letterSpacing = 2.sp,
                 modifier = Modifier.alpha(tituloAlpha)
@@ -166,7 +156,7 @@ fun SplashScreen(
             Text(
                 text = "Sistema de Gestión",
                 color = BeigeTostado,
-                fontSize = 15.sp,
+                fontSize = 18.sp,
                 fontWeight = FontWeight.Medium,
                 fontStyle = FontStyle.Italic,
                 letterSpacing = 1.sp,
@@ -175,7 +165,7 @@ fun SplashScreen(
                     .padding(top = 4.dp)
             )
 
-            Spacer(modifier = Modifier.height(36.dp))
+            Spacer(modifier = Modifier.height(32.dp))
 
             // --- Barra de carga animada ---
             Column(
@@ -188,27 +178,27 @@ fun SplashScreen(
                     progress = { progreso },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(4.dp)
-                        .clip(RoundedCornerShape(2.dp)),
-                    color = BeigeTostado,
+                        .height(6.dp)
+                        .clip(RoundedCornerShape(3.dp)),
+                    color = NaranjaTermacota,
                     trackColor = CremaClaro.copy(alpha = 0.2f),
                     strokeCap = StrokeCap.Round
                 )
             }
 
-            Spacer(modifier = Modifier.height(36.dp))
+            Spacer(modifier = Modifier.height(32.dp))
 
             // --- Integrantes del equipo ---
             Column(
                 modifier = Modifier.alpha(integrantesAlpha),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
                     text = "CodeSquad · UTN Avellaneda · 2026",
-                    color = CremaClaro.copy(alpha = 0.8f),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    color = CremaClaro.copy(alpha = 0.9f),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
                     letterSpacing = 0.5.sp,
                     textAlign = TextAlign.Center
                 )
@@ -222,9 +212,9 @@ fun SplashScreen(
                 integrantes.forEach { nombre ->
                     Text(
                         text = nombre,
-                        color = BeigeTostado.copy(alpha = 0.85f),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Normal
+                        color = BeigeTostado,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Medium
                     )
                 }
             }

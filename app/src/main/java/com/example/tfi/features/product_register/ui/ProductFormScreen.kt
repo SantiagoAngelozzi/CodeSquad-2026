@@ -109,13 +109,18 @@ fun ProductFormScreen(
             )
             Spacer(modifier = Modifier.height(16.dp))
 
-            // -- Descripción --
+            // -- Descripción (Box más grande para ingredientes y detalles) --
             CustomTextField(
                 valor = state.descripcion,
                 onValorCambia = { viewModel.updateField("descripcion", it) },
-                etiqueta = "Descripción (Ingredientes, detalle)",
+                etiqueta = "Descripción (Ingredientes, elaboración y detalles)",
                 mensajeError = state.validationResult.errorDescripcion,
-                accionTeclado = ImeAction.Next
+                singleLine = false,
+                minLines = 4,
+                maxLines = 6,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 115.dp)
             )
             Spacer(modifier = Modifier.height(16.dp))
 

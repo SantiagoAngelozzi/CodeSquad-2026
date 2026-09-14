@@ -1,6 +1,7 @@
 package com.example.tfi.shared.components
 
 import androidx.compose.animation.core.*
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -13,6 +14,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -20,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.tfi.R
 import com.example.tfi.core.theme.*
 
 // =====================================================
@@ -48,26 +52,31 @@ fun CompanySpinner(
         onDismissRequest = { onDismissRequest?.invoke() },
         properties = DialogProperties(
             dismissOnBackPress = onDismissRequest != null,
-            dismissOnClickOutside = false
+            dismissOnClickOutside = false,
+            usePlatformDefaultWidth = false
         )
     ) {
         Column(
             modifier = Modifier
+                .padding(horizontal = 24.dp)
+                .widthIn(min = 280.dp, max = 340.dp)
                 .clip(RoundedCornerShape(20.dp))
                 .background(SuperficieCarta)
-                .padding(horizontal = 40.dp, vertical = 32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .padding(horizontal = 28.dp, vertical = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
-            LogoAnimado(tamanio = 80.dp)
+            LogoAnimado(tamanio = 84.dp)
 
             Spacer(modifier = Modifier.height(20.dp))
 
             Text(
                 text = mensaje,
-                color = TextoSecundario,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium,
-                textAlign = TextAlign.Center
+                color = MarronOscuro,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+                lineHeight = 22.sp
             )
         }
     }
@@ -150,21 +159,23 @@ private fun LogoAnimado(tamanio: Dp) {
                 .background(SuperficieCarta)
         )
 
-        // Logo central (texto "S" de Sabores / gorro de chef)
-        // TODO: Reemplazar con Image(painterResource(R.drawable.ic_logo)) cuando esté el ícono.
+        // Logo central animado (logo de Sabores)
         Box(
             modifier = Modifier
-                .size(tamanio * 0.55f)
+                .size(tamanio * 0.60f)
                 .scale(escala)
                 .clip(CircleShape)
-                .background(MarronOscuro),
+                .background(MarronOscuro)
+                .padding(4.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = "S",
-                color = CremaClaro,
-                fontSize = (tamanio.value * 0.28f).sp,
-                fontWeight = FontWeight.ExtraBold
+            Image(
+                painter = painterResource(id = R.drawable.logo),
+                contentDescription = "Logo Sabores",
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(CircleShape),
+                contentScale = ContentScale.Fit
             )
         }
     }

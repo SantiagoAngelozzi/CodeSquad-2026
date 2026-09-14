@@ -47,18 +47,32 @@ fun TablesListScreen(
         }
 
         if (mesas.isEmpty() && uiState !is TableUiState.Loading) {
-            Text("Todavía no hay mesas cargadas.", color = TextoSecundario, fontSize = 14.sp)
-        }
-
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(mesas, key = { it.id }) { mesa ->
-                TarjetaMesa(
-                    mesa = mesa,
-                    onCambiarDisponibilidad = {
-                        if (mesa.estaLibre) viewModel.ocuparMesa(mesa.id)
-                        else viewModel.liberarMesa(mesa.id)
-                    }
+            Box(
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "Todavía no hay mesas cargadas.",
+                    color = TextoSecundario,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Medium
                 )
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(vertical = 8.dp)
+            ) {
+                items(mesas, key = { it.id }) { mesa ->
+                    TarjetaMesa(
+                        mesa = mesa,
+                        onCambiarDisponibilidad = {
+                            if (mesa.estaLibre) viewModel.ocuparMesa(mesa.id)
+                            else viewModel.liberarMesa(mesa.id)
+                        }
+                    )
+                }
             }
         }
     }
@@ -74,26 +88,27 @@ private fun TarjetaMesa(mesa: Mesa, onCambiarDisponibilidad: () -> Unit) {
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(14.dp),
         color = SuperficieCarta,
-        shadowElevation = 1.dp
+        border = androidx.compose.foundation.BorderStroke(1.dp, BeigeTostado.copy(alpha = 0.6f)),
+        shadowElevation = 2.dp
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text("Mesa ${mesa.numero}", color = MarronOscuro, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Mesa ${mesa.numero}", color = MarronOscuro, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Text(
                     "${mesa.cantidadComensales} comensales · ${mesa.tipoEnum.name.lowercase().replace('_', ' ')}",
                     color = TextoSecundario,
-                    fontSize = 12.sp
+                    fontSize = 14.sp
                 )
-                Text(textoEstado, color = colorEstado, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text(textoEstado, color = colorEstado, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             }
             CustomButton(
                 texto = if (mesa.estaLibre) "Ocupar" else "Liberar",
-                modifier = Modifier.width(110.dp).height(40.dp),
+                modifier = Modifier.width(115.dp).height(44.dp),
                 onClick = onCambiarDisponibilidad
             )
         }

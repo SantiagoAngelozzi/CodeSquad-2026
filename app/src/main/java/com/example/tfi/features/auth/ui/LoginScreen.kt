@@ -47,7 +47,7 @@ fun LoginScreen(
     var clave by remember { mutableStateOf("") }
     var errorEmail by remember { mutableStateOf<String?>(null) }
     var errorClave by remember { mutableStateOf<String?>(null) }
-    var mensajeDialogoError by remember { mutableStateOf<String?>(null) }
+    var errorCredenciales by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(uiState) {
         when (val estado = uiState) {
@@ -58,7 +58,8 @@ fun LoginScreen(
             }
             is AuthUiState.Error -> {
                 SoundPlayer.playErrorSound(context)
-                mensajeDialogoError = estado.mensaje
+                VibrationHelper.vibrarError(context)
+                errorCredenciales = estado.mensaje
                 authViewModel.resetearEstado()
             }
             else -> {}
@@ -71,24 +72,17 @@ fun LoginScreen(
         mensaje = "Iniciando sesión...",
         onDismissRequest = {}
     )
-    CustomDialog(
-        visible = mensajeDialogoError != null,
-        tipo = TipoDialogo.ERROR,
-        titulo = "Error de acceso",
-        mensaje = mensajeDialogoError ?: "",
-        onAceptar = { mensajeDialogoError = null }
-    )
 
-    // — Pantalla scrollable sin FAB flotante —
+    // — Pantalla scrollable —
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(FondoApp)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 28.dp)
-            .padding(top = 56.dp, bottom = 32.dp),
+            .padding(horizontal = 24.dp)
+            .padding(top = 48.dp, bottom = 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(20.dp)
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
 
         // --- Logo + subtítulo ---
@@ -99,19 +93,20 @@ fun LoginScreen(
             Image(
                 painter = painterResource(id = R.drawable.logo),
                 contentDescription = "Logo Sabores",
-                modifier = Modifier.size(96.dp)
+                modifier = Modifier.size(105.dp)
             )
             Text(
                 text = "Sistema de gestión de restaurante",
                 color = TextoSecundario,
-                fontSize = 13.sp,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.Center
             )
         }
 
         HorizontalDivider(
             color = BeigeTostado,
-            modifier = Modifier.padding(vertical = 4.dp)
+            modifier = Modifier.padding(vertical = 2.dp)
         )
 
         // --- Formulario de login ---
@@ -122,19 +117,52 @@ fun LoginScreen(
             shadowElevation = 4.dp
         ) {
             Column(
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp),
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 22.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Text(
                     text = "Iniciar sesión",
                     color = MarronOscuro,
-                    fontSize = 17.sp,
+                    fontSize = 20.sp,
                     fontWeight = FontWeight.Bold
                 )
 
+                // --- Cartel de credenciales incorrectas (Excluyente TFI: control visual sin alert) ---
+                if (errorCredenciales != null) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp),
+                        color = ErrorRojo.copy(alpha = 0.12f),
+                        border = androidx.compose.foundation.BorderStroke(1.5.dp, ErrorRojo)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                text = "⚠",
+                                fontSize = 22.sp,
+                                color = ErrorRojo
+                            )
+                            Text(
+                                text = errorCredenciales ?: "Credenciales incorrectas. Verificá tu correo y contraseña.",
+                                color = ErrorRojo,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                lineHeight = 18.sp
+                            )
+                        }
+                    }
+                }
+
                 CustomTextField(
                     valor = email,
-                    onValorCambia = { email = it; errorEmail = null },
+                    onValorCambia = {
+                        email = it
+                        errorEmail = null
+                        errorCredenciales = null
+                    },
                     etiqueta = "Correo electrónico",
                     iconoRes = R.drawable.mail,
                     mensajeError = errorEmail,
@@ -143,7 +171,11 @@ fun LoginScreen(
 
                 CustomTextField(
                     valor = clave,
-                    onValorCambia = { clave = it; errorClave = null },
+                    onValorCambia = {
+                        clave = it
+                        errorClave = null
+                        errorCredenciales = null
+                    },
                     etiqueta = "Contraseña",
                     iconoRes = R.drawable.lock,
                     esContrasenia = true,
@@ -152,6 +184,10 @@ fun LoginScreen(
                     alPresionarAccion = {
                         intentarLogin(email, clave, authViewModel) { e, c ->
                             errorEmail = e; errorClave = c
+                            if (e != null || c != null) {
+                                SoundPlayer.playErrorSound(context)
+                                VibrationHelper.vibrarError(context)
+                            }
                         }
                     }
                 )
@@ -160,17 +196,17 @@ fun LoginScreen(
                     texto = "Ingresar",
                     modifier = Modifier.fillMaxWidth(),
                     onClick = {
-                        VibrationHelper.vibrarExito(context)
                         intentarLogin(email, clave, authViewModel) { e, c ->
                             errorEmail = e; errorClave = c
-                            if (e != null || c != null) SoundPlayer.playErrorSound(context)
+                            if (e != null || c != null) {
+                                SoundPlayer.playErrorSound(context)
+                                VibrationHelper.vibrarError(context)
+                            }
                         }
                     }
                 )
             }
         }
-
-        Spacer(modifier = Modifier.height(12.dp))
 
         // --- Speed Dial — centrado debajo del formulario ---
         Column(
@@ -180,8 +216,8 @@ fun LoginScreen(
             Text(
                 text = "Acceso rápido por perfil",
                 color = TextoSecundario,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold
             )
             SpeedDialFab(
                 onPerfilSeleccionado = { emailPerfil, clavePerfil ->
@@ -190,18 +226,18 @@ fun LoginScreen(
                     clave = clavePerfil
                     errorEmail = null
                     errorClave = null
+                    errorCredenciales = null
                 },
                 modifier = Modifier.align(Alignment.CenterHorizontally)
             )
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
-
         // --- Pie ---
         Text(
             text = "CodeSquad · TFI 2026 · UTN Avellaneda",
-            color = TextoSecundario.copy(alpha = 0.6f),
-            fontSize = 11.sp,
+            color = TextoSecundario.copy(alpha = 0.7f),
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium,
             textAlign = TextAlign.Center
         )
     }

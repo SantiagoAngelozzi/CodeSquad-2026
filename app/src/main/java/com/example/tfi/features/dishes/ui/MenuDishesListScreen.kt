@@ -1,13 +1,19 @@
 package com.example.tfi.features.dishes.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.RestaurantMenu
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -29,8 +35,9 @@ import kotlinx.coroutines.launch
 
 // =====================================================
 // MenuDishesListScreen — Listado de platos
-// Carga desde Supabase, cards con fotos expandibles,
-// estado vacío y spinner de carga.
+// - Header visualmente separado de las tarjetas (sin fusión)
+// - Carrusel de fotos mostrando una imagen a la vez
+// - Barra fija siempre visible: tiempo (producto más largo) e importe acumulado
 // =====================================================
 
 @Composable
@@ -41,6 +48,7 @@ fun MenuDishesListScreen(
     var platos by remember { mutableStateOf<List<Plato>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
+    var cantidades by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
 
     // Imagen que se quiere ver expandida (null = ninguna)
     var expandedImageUrl by remember { mutableStateOf<String?>(null) }
@@ -57,6 +65,12 @@ fun MenuDishesListScreen(
         }
     }
 
+    // Cálculos de pedido acumulado
+    val productosSeleccionados = platos.filter { (cantidades[it.id] ?: 0) > 0 }
+    val tiempoMaximoPedido = productosSeleccionados.maxOfOrNull { it.tiempoElaboracionMin } ?: 0
+    val totalAcumulado = productosSeleccionados.sumOf { it.precio * (cantidades[it.id] ?: 0) }
+    val totalItems = productosSeleccionados.sumOf { cantidades[it.id] ?: 0 }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -64,47 +78,57 @@ fun MenuDishesListScreen(
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
 
-            // --- Barra superior ---
-            Row(
+            // --- Barra superior con sombra y borde (evita fusión con las tarjetas) ---
+            Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(SuperficieCartaOscura)
-                    .statusBarsPadding()
-                    .padding(horizontal = 8.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .statusBarsPadding(),
+                color = SuperficieCarta,
+                shadowElevation = 5.dp
             ) {
-                IconButton(onClick = onVolver) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Volver",
-                        tint = MarronOscuro
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = onVolver) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Volver",
+                            tint = MarronOscuro
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = "Carta de Platos",
+                        color = MarronOscuro,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold
                     )
                 }
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    text = "Carta de Platos",
-                    color = MarronOscuro,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold
-                )
             }
+            HorizontalDivider(color = BeigeTostado.copy(alpha = 0.6f), thickness = 1.dp)
 
             when {
                 isLoading -> {
                     Box(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
                         contentAlignment = Alignment.Center
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             CircularProgressIndicator(
                                 color = NaranjaTermacota,
-                                modifier = Modifier.size(48.dp)
+                                modifier = Modifier.size(52.dp)
                             )
                             Spacer(modifier = Modifier.height(16.dp))
                             Text(
                                 text = "Cargando platos...",
                                 color = TextoSecundario,
-                                fontSize = 14.sp
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Medium
                             )
                         }
                     }
@@ -112,13 +136,16 @@ fun MenuDishesListScreen(
 
                 errorMsg != null -> {
                     Box(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = errorMsg!!,
                             color = ErrorRojo,
-                            fontSize = 14.sp,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Medium,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.padding(24.dp)
                         )
@@ -128,7 +155,9 @@ fun MenuDishesListScreen(
                 platos.isEmpty() -> {
                     // Estado vacío con mensaje claro
                     Box(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
                         contentAlignment = Alignment.Center
                     ) {
                         Column(
@@ -145,15 +174,15 @@ fun MenuDishesListScreen(
                             Text(
                                 text = "No hay platos registrados aún",
                                 color = MarronOscuro,
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold,
                                 textAlign = TextAlign.Center
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
                                 text = "El cocinero puede dar de alta nuevos platos desde su pantalla principal.",
                                 color = TextoSecundario,
-                                fontSize = 13.sp,
+                                fontSize = 14.sp,
                                 textAlign = TextAlign.Center
                             )
                         }
@@ -163,17 +192,92 @@ fun MenuDishesListScreen(
                 else -> {
                     LazyColumn(
                         modifier = Modifier
-                            .fillMaxSize()
+                            .fillMaxWidth()
+                            .weight(1f)
                             .padding(horizontal = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        contentPadding = PaddingValues(vertical = 16.dp)
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        contentPadding = PaddingValues(top = 16.dp, bottom = 16.dp)
                     ) {
-                        items(platos) { plato ->
+                        items(platos, key = { it.id }) { plato ->
                             PlatoCard(
                                 plato = plato,
+                                cantidad = cantidades[plato.id] ?: 0,
+                                onIncrementar = {
+                                    val actual = cantidades[plato.id] ?: 0
+                                    cantidades = cantidades + (plato.id to actual + 1)
+                                },
+                                onDecrementar = {
+                                    val actual = cantidades[plato.id] ?: 0
+                                    if (actual > 1) {
+                                        cantidades = cantidades + (plato.id to actual - 1)
+                                    } else {
+                                        cantidades = cantidades - plato.id
+                                    }
+                                },
                                 onFotoClick = { url -> expandedImageUrl = url }
                             )
                         }
+                    }
+                }
+            }
+
+            // --- Sticky Bottom Bar: Siempre visible tiempo del pedido e importe acumulado ---
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding(),
+                color = MarronOscuro,
+                shadowElevation = 10.dp,
+                border = BorderStroke(1.dp, BeigeTostado.copy(alpha = 0.4f))
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    // Tiempo estimado (producto más largo del pedido)
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "TIEMPO ESTIMADO",
+                            color = BeigeTostado,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.5.sp
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(text = "⏱", fontSize = 18.sp)
+                            Text(
+                                text = if (tiempoMaximoPedido > 0) "$tiempoMaximoPedido min (más largo)" else "0 min",
+                                color = CremaClaro,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+
+                    // Aporte acumulado
+                    Column(
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = "TOTAL ACUMULADO ($totalItems u.)",
+                            color = BeigeTostado,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.5.sp
+                        )
+                        Text(
+                            text = "\$ ${"%.2f".format(totalAcumulado)}",
+                            color = NaranjaTermacota,
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
                     }
                 }
             }
@@ -192,36 +296,70 @@ fun MenuDishesListScreen(
 @Composable
 private fun PlatoCard(
     plato: Plato,
+    cantidad: Int,
+    onIncrementar: () -> Unit,
+    onDecrementar: () -> Unit,
     onFotoClick: (String) -> Unit
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        color = SuperficieCartaOscura,
-        shadowElevation = 4.dp
+        shape = RoundedCornerShape(16.dp),
+        color = SuperficieCarta,
+        border = BorderStroke(1.dp, BeigeTostado.copy(alpha = 0.7f)),
+        shadowElevation = 3.dp
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            // --- Fila de fotos (hasta 3) ---
+        Column(modifier = Modifier.padding(14.dp)) {
+
+            // --- Carrusel de fotos (una a la vez) con indicador de puntos ---
             val fotosDisponibles = listOf(
                 plato.foto1Url, plato.foto2Url, plato.foto3Url
             ).filter { it.orEmpty().isNotBlank() }.filterNotNull()
 
             if (fotosDisponibles.isNotEmpty()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                val pagerState = rememberPagerState(pageCount = { fotosDisponibles.size })
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(180.dp)
                 ) {
-                    fotosDisponibles.forEach { url ->
+                    HorizontalPager(
+                        state = pagerState,
+                        modifier = Modifier.fillMaxSize()
+                    ) { page ->
+                        val url = fotosDisponibles[page]
                         AsyncImage(
                             model = url,
-                            contentDescription = "Foto de ${plato.nombre}",
+                            contentDescription = "Foto ${page + 1} de ${plato.nombre}",
                             modifier = Modifier
-                                .weight(1f)
-                                .aspectRatio(1f)
-                                .clip(RoundedCornerShape(10.dp))
+                                .fillMaxSize()
+                                .clip(RoundedCornerShape(12.dp))
                                 .clickable { onFotoClick(url) },
                             contentScale = ContentScale.Crop
                         )
+                    }
+
+                    // Puntos indicadores para saber qué foto de las 3 se visualiza
+                    if (fotosDisponibles.size > 1) {
+                        Row(
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(bottom = 8.dp)
+                                .background(MarronOscuro.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            repeat(fotosDisponibles.size) { index ->
+                                val activo = pagerState.currentPage == index
+                                Box(
+                                    modifier = Modifier
+                                        .size(if (activo) 8.dp else 6.dp)
+                                        .clip(CircleShape)
+                                        .background(if (activo) NaranjaTermacota else CremaClaro.copy(alpha = 0.7f))
+                                )
+                            }
+                        }
                     }
                 }
                 Spacer(modifier = Modifier.height(10.dp))
@@ -231,7 +369,7 @@ private fun PlatoCard(
             Text(
                 text = plato.nombre,
                 color = MarronOscuro,
-                fontSize = 16.sp,
+                fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -240,27 +378,79 @@ private fun PlatoCard(
             Text(
                 text = plato.descripcion,
                 color = TextoSecundario,
-                fontSize = 13.sp,
+                fontSize = 14.sp,
+                lineHeight = 18.sp,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // --- Fila inferior: Precio, Tiempo y Controles de Pedido ---
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "⏱ ${plato.tiempoElaboracionMin} min",
-                    color = TextoSecundario,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                Text(
-                    text = "\$ ${"%.2f".format(plato.precio)}",
-                    color = NaranjaTermacota,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                Column {
+                    Text(
+                        text = "\$ ${"%.2f".format(plato.precio)}",
+                        color = NaranjaTermacota,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Text(
+                        text = "⏱ ${plato.tiempoElaboracionMin} min de elaboración",
+                        color = TextoSecundario,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+
+                // Selector de cantidad para el pedido
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (cantidad > 0) {
+                        IconButton(
+                            onClick = onDecrementar,
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(SuperficieCartaOscura)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Remove,
+                                contentDescription = "Quitar uno",
+                                tint = MarronOscuro,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+
+                        Text(
+                            text = "$cantidad",
+                            color = MarronOscuro,
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 4.dp)
+                        )
+                    }
+
+                    IconButton(
+                        onClick = onIncrementar,
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(NaranjaTermacota)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = "Agregar al pedido",
+                            tint = CremaClaro,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
             }
         }
     }

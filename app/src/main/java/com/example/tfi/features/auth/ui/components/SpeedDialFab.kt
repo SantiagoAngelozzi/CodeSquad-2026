@@ -202,12 +202,12 @@ private fun RadialPerfilButton(
         Text(
             text = perfil.nombreVisible,
             color = MarronOscuro,
-            fontSize = 11.sp,
+            fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
             maxLines = 2,
-            lineHeight = 13.sp,
-            modifier = Modifier.widthIn(max = ITEM_SIZE + 20.dp)
+            lineHeight = 15.sp,
+            modifier = Modifier.widthIn(max = ITEM_SIZE + 24.dp)
         )
     }
 }

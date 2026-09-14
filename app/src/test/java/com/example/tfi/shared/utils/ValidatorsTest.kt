@@ -64,4 +64,26 @@ class ValidatorsTest {
         assertEquals(0, Validators.calcularDigitoVerificador("2712345678"))
         assertEquals(5, Validators.calcularDigitoVerificador("2312345678"))
     }
+
+    @Test
+    fun testDniParserFormatoConTramitePrimero() {
+        val raw = "00543219876@GATTO@CATRIEL@M@38123456@A@15/04/1994@20/01/2018"
+        val parsed = DniParser.parse(raw)
+        assertNotNull(parsed)
+        assertEquals("GATTO", parsed!!.apellido)
+        assertEquals("CATRIEL", parsed.nombre)
+        assertEquals("M", parsed.sexo)
+        assertEquals("38123456", parsed.dni)
+    }
+
+    @Test
+    fun testDniParserFormatoTradicional() {
+        val raw = "PEREZ@JUAN@M@30123456@A@00123456789@10/10/1985@01/01/2015"
+        val parsed = DniParser.parse(raw)
+        assertNotNull(parsed)
+        assertEquals("PEREZ", parsed!!.apellido)
+        assertEquals("JUAN", parsed.nombre)
+        assertEquals("M", parsed.sexo)
+        assertEquals("30123456", parsed.dni)
+    }
 }

@@ -209,7 +209,7 @@ private fun CardClientePendiente(
                 Text(
                     text = cliente.nombreCompleto,
                     color = MarronOscuro,
-                    fontSize = 16.sp,
+                    fontSize = 18.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Surface(
@@ -219,9 +219,9 @@ private fun CardClientePendiente(
                     Text(
                         text = "Pendiente",
                         color = NaranjaTermacota,
-                        fontSize = 11.sp,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                     )
                 }
             }
@@ -229,43 +229,47 @@ private fun CardClientePendiente(
             Text(
                 text = "Email: ${cliente.email}",
                 color = TextoSecundario,
-                fontSize = 13.sp
+                fontSize = 15.sp
             )
 
             if (!cliente.dni.isNullOrBlank()) {
                 Text(
                     text = "DNI: ${cliente.dni}",
                     color = TextoSecundario,
-                    fontSize = 13.sp
+                    fontSize = 15.sp
                 )
             }
 
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 4.dp),
+                    .padding(top = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 OutlinedButton(
                     onClick = onRechazar,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(44.dp),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = ErrorRojo),
                     border = androidx.compose.foundation.BorderStroke(1.dp, ErrorRojo),
-                    shape = RoundedCornerShape(8.dp)
+                    shape = RoundedCornerShape(10.dp)
                 ) {
-                    Text("Rechazar", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text("Rechazar", fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 }
 
                 Button(
                     onClick = onAprobar,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(44.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = ExitoVerde,
                         contentColor = CremaClaro
                     ),
-                    shape = RoundedCornerShape(8.dp)
+                    shape = RoundedCornerShape(10.dp)
                 ) {
-                    Text("Aprobar", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text("Aprobar", fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 }
             }
         }

@@ -42,16 +42,43 @@ object DniParser {
             .map { it.trim() }
 
         // Formato inesperado (por ejemplo, escanearon un QR que no es de DNI)
-        if (segments.size < 8) return null
+        if (segments.size < 7) return null
 
         return try {
+            val esFormatoConTramitePrimero = (segments.getOrNull(3)?.uppercase() in listOf("M", "F", "X")) ||
+                (segments[0].isNotEmpty() && segments[0].all(Char::isDigit) && segments[0].length >= 8)
+
+            val apellido: String
+            val nombre: String
+            val sexo: String
+            val dni: String
+            val fechaNac: String
+
+            if (esFormatoConTramitePrimero && segments.size >= 5) {
+                apellido = segments[1]
+                nombre = segments[2]
+                sexo = segments.getOrNull(3)?.uppercase() ?: ""
+                dni = segments[4].filter(Char::isDigit)
+                fechaNac = segments.getOrNull(6) ?: segments.getOrNull(7) ?: ""
+            } else {
+                apellido = segments[0]
+                nombre = segments[1]
+                sexo = segments.getOrNull(2)?.uppercase() ?: ""
+                dni = segments.getOrNull(3)?.filter(Char::isDigit) ?: ""
+                fechaNac = segments.getOrNull(6) ?: segments.getOrNull(7) ?: ""
+            }
+
+            // Buscar CUIL explícito si viene en los segmentos (11 dígitos continuos)
+            val cuil = segments.firstOrNull { it.length == 11 && it.all(Char::isDigit) && it != segments[0] }
+                ?: segments.getOrNull(9)?.takeIf { it.length == 11 && it.all(Char::isDigit) }
+
             DniData(
-                apellido = segments[0],
-                nombre = segments[1],
-                sexo = segments.getOrNull(2) ?: "",
-                dni = segments[3],
-                fechaNacimiento = segments.getOrNull(7) ?: "",
-                cuil = segments.getOrNull(9)?.takeIf { it.length == 11 && it.all(Char::isDigit) },
+                apellido = apellido,
+                nombre = nombre,
+                sexo = sexo,
+                dni = dni,
+                fechaNacimiento = fechaNac,
+                cuil = cuil,
                 rawSegments = segments
             )
         } catch (e: Exception) {
@@ -61,5 +88,5 @@ object DniParser {
 
     /** true si el contenido escaneado tiene "forma" de DNI argentino (antes de parsear) */
     fun looksLikeDni(rawContent: String): Boolean =
-        rawContent.contains("@") && rawContent.split("@").size >= 8
+        rawContent.contains("@") && rawContent.split("@").size >= 6
 }

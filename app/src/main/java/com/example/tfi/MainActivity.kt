@@ -206,13 +206,13 @@ private fun HomePlaceholder(
                 Text(
                     text = "¡Bienvenido/a!",
                     color = NaranjaTermacota,
-                    fontSize = 22.sp,
+                    fontSize = 24.sp,
                     fontWeight = FontWeight.ExtraBold
                 )
                 Text(
                     text = perfil.nombreCompleto,
                     color = MarronOscuro,
-                    fontSize = 15.sp,
+                    fontSize = 17.sp,
                     fontWeight = FontWeight.SemiBold
                 )
             }
@@ -233,26 +233,26 @@ private fun HomePlaceholder(
                 Icon(
                     painter = painterResource(id = iconoRes),
                     contentDescription = "Icono de rol",
-                    modifier = Modifier.size(44.dp),
+                    modifier = Modifier.size(48.dp),
                     tint = MarronOscuro
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        text = perfil.rol.replace("_", " ").uppercase(),
+                        text = perfil.rolDisplayUppercase,
                         color = NaranjaTermacota,
-                        fontSize = 13.sp,
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
                         text = perfil.email,
                         color = TextoSecundario,
-                        fontSize = 12.sp
+                        fontSize = 14.sp
                     )
                     if (perfil.dni != null) {
                         Text(
                             text = "DNI: ${perfil.dni}",
                             color = TextoSecundario,
-                            fontSize = 12.sp
+                            fontSize = 14.sp
                         )
                     }
                 }
@@ -270,14 +270,14 @@ private fun HomePlaceholder(
                 Text(
                     text = "Módulo disponible",
                     color = TextoSecundario,
-                    fontSize = 11.sp,
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = descripcion,
                     color = MarronOscuro,
-                    fontSize = 13.sp
+                    fontSize = 15.sp
                 )
             }
         }
