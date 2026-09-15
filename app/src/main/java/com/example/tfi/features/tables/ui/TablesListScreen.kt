@@ -95,17 +95,35 @@ private fun TarjetaMesa(mesa: Mesa, onCambiarDisponibilidad: () -> Unit) {
         shadowElevation = 2.dp
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Mesa ${mesa.numero}", color = MarronOscuro, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
                 Text(
-                    "${mesa.cantidadComensales} comensales · ${mesa.tipoEnum.name.lowercase().replace('_', ' ')}",
+                    text = "Mesa ${mesa.numero}",
+                    color = MarronOscuro,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "${mesa.cantidadComensales} comensales · ${mesa.tipoEnum.name.lowercase().replace('_', ' ')}",
                     color = TextoSecundario,
                     fontSize = 14.sp
                 )
-                Text(textoEstado, color = colorEstado, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    text = textoEstado,
+                    color = colorEstado,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold
+                )
             }
             CustomButton(
                 texto = if (mesa.estaLibre) "Ocupar" else "Liberar",

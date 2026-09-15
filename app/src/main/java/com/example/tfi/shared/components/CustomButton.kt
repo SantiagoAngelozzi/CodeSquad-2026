@@ -24,16 +24,13 @@ import com.example.tfi.core.theme.*
 fun CustomButton(
     texto: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier.fillMaxWidth(),
     habilitado: Boolean = true
 ) {
     Button(
         onClick = onClick,
         enabled = habilitado,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 50.dp)
-            .then(modifier),
+        modifier = modifier.heightIn(min = 44.dp),
         shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = BotonPrimario,
