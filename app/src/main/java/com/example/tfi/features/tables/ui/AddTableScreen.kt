@@ -13,13 +13,18 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
@@ -37,7 +42,6 @@ import com.example.tfi.features.tables.TableUiState
 import com.example.tfi.features.tables.TableViewModel
 import com.example.tfi.services.camera.CameraHelper
 import com.example.tfi.shared.components.*
-import com.example.tfi.shared.utils.QrGenerator
 
 private val tiposMesa = listOf(
     "Estándar" to TipoMesa.ESTANDAR.value,
@@ -71,14 +75,6 @@ fun AddTableScreen(
         else dialogo = TipoDialogo.ERROR to "Necesitás permitir el uso de la cámara para tomar la foto."
     }
 
-    // Vista previa del QR: se genera en vivo apenas el número es válido,
-    // ANTES de guardar. Así se ve el requisito "generación automática"
-    // funcionando de verdad, no solo al final.
-    val numeroValido = numeroTexto.toIntOrNull()
-    val qrPreview = remember(numeroValido) {
-        numeroValido?.takeIf { it > 0 }?.let { QrGenerator.generar(QrGenerator.contenidoMesa(it)) }
-    }
-
     fun validar(): Boolean {
         val nuevos = buildMap {
             val numero = numeroTexto.toIntOrNull()
@@ -107,7 +103,7 @@ fun AddTableScreen(
     LaunchedEffect(uiState) {
         when (val estado = uiState) {
             is TableUiState.Success -> {
-                dialogo = TipoDialogo.EXITO to "La mesa se guardó correctamente, con su QR generado."
+                dialogo = TipoDialogo.EXITO to "¡La mesa fue registrada correctamente!"
                 viewModel.resetearEstado()
             }
             is TableUiState.Error -> {
@@ -201,10 +197,13 @@ fun AddTableScreen(
             shadowElevation = 2.dp
         ) {
             Column(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.SpaceEvenly
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     CustomTextField(
                         valor = numeroTexto,
                         onValorCambia = { numeroTexto = it; errores = errores - "numero" },
@@ -217,7 +216,7 @@ fun AddTableScreen(
                     CustomTextField(
                         valor = comensalesTexto,
                         onValorCambia = { comensalesTexto = it; errores = errores - "comensales" },
-                        etiqueta = "Cantidad de comensales",
+                        etiqueta = "Cantidad comensales",
                         mensajeError = errores["comensales"],
                         soloNumeros = true,
                         longitudMaxima = 2,
@@ -263,53 +262,85 @@ fun AddTableScreen(
                 }
                 errores["tipo"]?.let { Text(it, color = ErrorRojo, fontSize = 11.sp) }
 
-                Row(
-                    modifier = Modifier.heightIn(min = 82.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        CustomButton(
-                            texto = if (fotoUri == null) "Tomar foto de la mesa" else "Cambiar foto",
-                            modifier = Modifier.height(44.dp),
-                            onClick = {
-                                if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) mostrarCamara = true
-                                else permisoCamara.launch(Manifest.permission.CAMERA)
-                            }
+                // Contenedor central protagónico para la foto de la mesa (sin QR visual)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(200.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (fotoUri != null) BlancoDetalle else BeigeTostado.copy(alpha = 0.25f))
+                        .border(
+                            width = 1.5.dp,
+                            color = if (errores.containsKey("foto")) ErrorRojo else BeigeTostado,
+                            shape = RoundedCornerShape(14.dp)
                         )
-                        errores["foto"]?.let { Text(it, color = ErrorRojo, fontSize = 11.sp) }
-                    }
-                    fotoUri?.let { uri ->
-                        val bitmap = remember(uri) { context.contentResolver.openInputStream(uri)?.use(BitmapFactory::decodeStream) }
-                        bitmap?.let {
+                        .clickable {
+                            if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                                mostrarCamara = true
+                            } else {
+                                permisoCamara.launch(Manifest.permission.CAMERA)
+                            }
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (fotoUri != null) {
+                        val bitmap = remember(fotoUri) {
+                            context.contentResolver.openInputStream(fotoUri!!)?.use(BitmapFactory::decodeStream)
+                        }
+                        if (bitmap != null) {
                             Image(
-                                bitmap = it.asImageBitmap(),
-                                contentDescription = "Vista previa de la foto de la mesa",
-                                modifier = Modifier.size(72.dp).clip(RoundedCornerShape(10.dp))
+                                bitmap = bitmap.asImageBitmap(),
+                                contentDescription = "Foto de la mesa",
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
+                            )
+                            Surface(
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .padding(8.dp),
+                                shape = RoundedCornerShape(8.dp),
+                                color = MarronOscuro.copy(alpha = 0.75f)
+                            ) {
+                                Text(
+                                    "Cambiar foto",
+                                    color = BlancoDetalle,
+                                    fontSize = 12.sp,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+                    } else {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.AddAPhoto,
+                                contentDescription = "Tomar foto",
+                                tint = NaranjaTermacota,
+                                modifier = Modifier.size(44.dp)
+                            )
+                            Text(
+                                "Tocar para tomar foto de la mesa",
+                                color = MarronOscuro,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                "Foto obligatoria",
+                                color = TextoSecundario,
+                                fontSize = 12.sp
                             )
                         }
                     }
                 }
+                errores["foto"]?.let { Text(it, color = ErrorRojo, fontSize = 11.sp) }
 
-                // Vista previa del QR generado automáticamente para este número de mesa
-                qrPreview?.let { bitmap ->
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("QR de la mesa (se genera solo)", color = TextoSecundario, fontSize = 12.sp)
-                        Image(
-                            bitmap = bitmap.asImageBitmap(),
-                            contentDescription = "Código QR de la mesa $numeroTexto",
-                            modifier = Modifier
-                                .size(96.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(BlancoDetalle)
-                                .padding(6.dp)
-                        )
-                    }
-                }
+                Spacer(modifier = Modifier.weight(1f, fill = false))
 
                 CustomButton(
-                    texto = "Agregar",
-                    modifier = Modifier.height(44.dp),
+                    texto = "Agregar mesa",
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
                     habilitado = uiState !is TableUiState.Loading,
                     onClick = {
                         if (validar()) {

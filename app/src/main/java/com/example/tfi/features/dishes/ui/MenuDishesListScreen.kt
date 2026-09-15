@@ -14,6 +14,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.RestaurantMenu
 import androidx.compose.material3.*
@@ -192,14 +194,34 @@ fun MenuDishesListScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
                         pageSpacing = 16.dp
                     ) { page ->
                         val plato = platos[page]
-                        Box(
+                        Column(
                             modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
                         ) {
+                            // Flechita orientativa sutil hacia arriba
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(20.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (page > 0) {
+                                    Icon(
+                                        imageVector = Icons.Default.KeyboardArrowUp,
+                                        contentDescription = "Deslizar hacia arriba",
+                                        tint = MarronOscuro.copy(alpha = 0.5f),
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(2.dp))
+
                             PlatoCard(
                                 plato = plato,
                                 cantidad = cantidades[plato.id] ?: 0,
@@ -217,6 +239,44 @@ fun MenuDishesListScreen(
                                 },
                                 onFotoClick = { url -> expandedImageUrl = url }
                             )
+
+                            Spacer(modifier = Modifier.height(4.dp))
+
+                            // Indicador numérico de posición (ej. 1 / 25) y flechita sutil hacia abajo
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = SuperficieCartaOscura.copy(alpha = 0.9f),
+                                    border = BorderStroke(1.dp, BeigeTostado.copy(alpha = 0.6f))
+                                ) {
+                                    Text(
+                                        text = "${page + 1} / ${platos.size}",
+                                        color = MarronOscuro,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 3.dp)
+                                    )
+                                }
+
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(20.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (page < platos.size - 1) {
+                                        Icon(
+                                            imageVector = Icons.Default.KeyboardArrowDown,
+                                            contentDescription = "Deslizar hacia abajo",
+                                            tint = MarronOscuro.copy(alpha = 0.5f),
+                                            modifier = Modifier.size(24.dp)
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -307,9 +367,9 @@ private fun PlatoCard(
         shape = RoundedCornerShape(16.dp),
         color = SuperficieCarta,
         border = BorderStroke(1.dp, BeigeTostado.copy(alpha = 0.7f)),
-        shadowElevation = 3.dp
+        shadowElevation = 4.dp
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
+        Column(modifier = Modifier.padding(16.dp)) {
 
             // --- Carrusel de fotos (una a la vez) con indicador de puntos ---
             val fotosDisponibles = listOf(
@@ -322,7 +382,7 @@ private fun PlatoCard(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(180.dp)
+                        .height(220.dp)
                 ) {
                     HorizontalPager(
                         state = pagerState,
@@ -363,14 +423,14 @@ private fun PlatoCard(
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
             }
 
             // --- Info del plato ---
             Text(
                 text = plato.nombre,
                 color = MarronOscuro,
-                fontSize = 18.sp,
+                fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -380,11 +440,11 @@ private fun PlatoCard(
                 text = plato.descripcion,
                 color = TextoSecundario,
                 fontSize = 14.sp,
-                lineHeight = 18.sp,
-                maxLines = 2,
+                lineHeight = 19.sp,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis
             )
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             // --- Fila inferior: Precio, Tiempo y Controles de Pedido ---
             Row(
@@ -396,7 +456,7 @@ private fun PlatoCard(
                     Text(
                         text = "\$ ${"%.2f".format(plato.precio)}",
                         color = NaranjaTermacota,
-                        fontSize = 18.sp,
+                        fontSize = 20.sp,
                         fontWeight = FontWeight.ExtraBold
                     )
                     Text(
