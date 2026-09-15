@@ -20,6 +20,7 @@ import com.example.tfi.core.data.model.Perfil
 import com.example.tfi.core.theme.*
 import com.example.tfi.features.client_register.ClientRegisterUiState
 import com.example.tfi.features.client_register.ClientRegisterViewModel
+import com.example.tfi.shared.components.BotonVolverAtras
 import com.example.tfi.shared.components.CompanySpinner
 import com.example.tfi.shared.components.CustomButton
 import com.example.tfi.shared.components.CustomDialog
@@ -121,17 +122,12 @@ fun ClientApprovalScreen(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth()
         ) {
-            TextButton(
-                onClick = onVolver,
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
-            ) {
-                Text("Volver", color = NaranjaTermacota, fontWeight = FontWeight.Bold)
-            }
-            Spacer(Modifier.width(8.dp))
+            BotonVolverAtras(onVolver = onVolver)
+            Spacer(Modifier.width(6.dp))
             Text(
                 text = "Aprobación de clientes",
                 color = MarronOscuro,
-                fontSize = 20.sp,
+                fontSize = 22.sp,
                 fontWeight = FontWeight.Bold
             )
         }
@@ -139,7 +135,7 @@ fun ClientApprovalScreen(
         Text(
             text = "Gestioná las solicitudes de registro de nuevos clientes.",
             color = TextoSecundario,
-            fontSize = 13.sp,
+            fontSize = 14.sp,
             modifier = Modifier.padding(start = 8.dp, top = 4.dp, bottom = 12.dp)
         )
 
@@ -155,13 +151,23 @@ fun ClientApprovalScreen(
                     color = SuperficieCarta,
                     modifier = Modifier.padding(24.dp)
                 ) {
-                    Text(
-                        text = "No hay clientes pendientes de aprobación en este momento.",
-                        color = TextoSecundario,
-                        fontSize = 14.sp,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(24.dp)
-                    )
+                    Column(
+                        modifier = Modifier.padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text(
+                            text = "No hay clientes pendientes de aprobación en este momento.",
+                            color = TextoSecundario,
+                            fontSize = 15.sp,
+                            textAlign = TextAlign.Center
+                        )
+                        CustomButton(
+                            texto = "+ Generar solicitud de prueba",
+                            modifier = Modifier.width(260.dp),
+                            onClick = { viewModel.generarClientePrueba() }
+                        )
+                    }
                 }
             }
         } else {

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,6 +31,7 @@ import coil.compose.AsyncImage
 import com.example.tfi.core.data.model.Bebida
 import com.example.tfi.core.data.repository.BebidaRepository
 import com.example.tfi.core.theme.*
+import com.example.tfi.shared.components.BotonVolverAtras
 import com.example.tfi.shared.components.ZoomableImageDialog
 import kotlinx.coroutines.launch
 
@@ -89,16 +91,10 @@ fun MenuDrinksListScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 12.dp),
+                        .padding(horizontal = 8.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(onClick = onVolver) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Volver",
-                            tint = MarronOscuro
-                        )
-                    }
+                    BotonVolverAtras(onVolver = onVolver)
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = "Carta de Bebidas",
@@ -190,15 +186,20 @@ fun MenuDrinksListScreen(
                 }
 
                 else -> {
-                    LazyColumn(
+                    val verticalPagerState = rememberPagerState(pageCount = { bebidas.size })
+                    VerticalPager(
+                        state = verticalPagerState,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .weight(1f)
-                            .padding(horizontal = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
-                        contentPadding = PaddingValues(top = 16.dp, bottom = 16.dp)
-                    ) {
-                        items(bebidas, key = { it.id }) { bebida ->
+                            .weight(1f),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                        pageSpacing = 16.dp
+                    ) { page ->
+                        val bebida = bebidas[page]
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
                             BebidaCard(
                                 bebida = bebida,
                                 cantidad = cantidades[bebida.id] ?: 0,

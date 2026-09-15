@@ -2,11 +2,14 @@ package com.example.tfi
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -84,6 +87,20 @@ private fun AppFlow() {
         mensaje = "Abriendo agregar empleado...",
         onDismissRequest = {}
     )
+
+    val puedeVolverAtras = pantalla !is Pantalla.Splash && pantalla !is Pantalla.Login
+    BackHandler(enabled = puedeVolverAtras) {
+        when (val p = pantalla) {
+            is Pantalla.Home -> pantalla = Pantalla.Login
+            is Pantalla.AltaProducto -> pantalla = Pantalla.Home(p.perfil)
+            is Pantalla.ListaProductos -> pantalla = Pantalla.Home(p.perfil)
+            is Pantalla.AgregarEmpleado -> pantalla = Pantalla.Home(p.perfil)
+            is Pantalla.AprobarClientes -> pantalla = Pantalla.Home(p.perfil)
+            is Pantalla.AltaMesa -> pantalla = Pantalla.Home(p.perfil)
+            is Pantalla.ListaMesas -> pantalla = Pantalla.Home(p.perfil)
+            else -> Unit
+        }
+    }
 
     when (val p = pantalla) {
         is Pantalla.Splash -> SplashScreen(
@@ -186,7 +203,10 @@ private fun HomePlaceholder(
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(vertical = 12.dp)
         ) {
         // --- Cabecera: logo + bienvenida ---
         Row(
@@ -309,6 +329,9 @@ private fun HomePlaceholder(
                     modifier = Modifier.fillMaxWidth(),
                     onClick = { onNavigateToAlta("bebida") }
                 )
+            }
+            "dueno", "supervisor" -> {
+                // Tienen sus acciones principales directamente debajo
             }
             else -> {
                 // Para otros roles: placeholder visual sin pantalla vacía

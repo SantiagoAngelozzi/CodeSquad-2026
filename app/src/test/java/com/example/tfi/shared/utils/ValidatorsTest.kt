@@ -86,4 +86,52 @@ class ValidatorsTest {
         assertEquals("M", parsed.sexo)
         assertEquals("30123456", parsed.dni)
     }
+
+    @Test
+    fun testPerfilRolDisplayTildesYEnes() {
+        val perfilDueno = com.example.tfi.core.data.model.Perfil(
+            nombres = "Maximiliano",
+            apellidos = "Dueño",
+            email = "dueno@test.com",
+            rol = "dueno",
+            estado = "aprobado"
+        )
+        assertEquals("Dueño", perfilDueno.rolNombreFormateado)
+        assertEquals("DUEÑO", perfilDueno.rolDisplayUppercase)
+
+        val perfilMetre = com.example.tfi.core.data.model.Perfil(
+            nombres = "Nicolás",
+            apellidos = "Metre",
+            email = "metre@test.com",
+            rol = "metre",
+            estado = "aprobado"
+        )
+        assertEquals("MÈTRE", perfilMetre.rolDisplayUppercase)
+    }
+
+    @Test
+    fun testPerfilSanitizacionCaracteresDañados() {
+        val perfilDañado = com.example.tfi.core.data.model.Perfil(
+            nombres = "Nicols",
+            apellidos = "Dueo",
+            email = "test@test.com",
+            rol = "dueno",
+            estado = "aprobado"
+        )
+        assertEquals("Nicolás Dueño", perfilDañado.nombreCompleto)
+    }
+
+    @Test
+    fun testMesaUuidValidoPorDefecto() {
+        val mesa = com.example.tfi.core.data.model.Mesa(
+            numero = 10,
+            cantidadComensales = 4,
+            tipo = "estandar",
+            disponibilidad = "libre",
+            codigoQr = "QR_MESA_10"
+        )
+        assertNotNull(mesa.id)
+        assertTrue(mesa.id.isNotEmpty())
+        assertEquals(36, mesa.id.length) // UUID estándar
+    }
 }

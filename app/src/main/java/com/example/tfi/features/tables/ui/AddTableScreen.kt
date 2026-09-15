@@ -188,11 +188,11 @@ fun AddTableScreen(
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onVolver, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) { Text("Volver") }
+            BotonVolverAtras(onVolver = onVolver)
             Spacer(Modifier.width(4.dp))
             Text("Agregar mesa", color = MarronOscuro, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         }
-        Text("Cargá los datos de la nueva mesa del salón.", color = TextoSecundario, fontSize = 12.sp)
+        Text("Cargá los datos de la nueva mesa del salón.", color = TextoSecundario, fontSize = 14.sp)
 
         Surface(
             modifier = Modifier.fillMaxWidth().weight(1f),

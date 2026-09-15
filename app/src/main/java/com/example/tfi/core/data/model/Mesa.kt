@@ -37,7 +37,7 @@ enum class EstadoMesa(val value: String) {
  */
 @Serializable
 data class Mesa(
-    val id: String,
+    val id: String = java.util.UUID.randomUUID().toString(),
     val numero: Int,
     @SerialName("cantidad_comensales") val cantidadComensales: Int,
     val tipo: String,

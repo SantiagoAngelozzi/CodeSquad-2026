@@ -95,6 +95,7 @@ fun aprobarCliente(id: String, email: String, nombre: String) {
         _uiState.value = ClientRegisterUiState.Loading
         try {
             PerfilRepository.actualizarEstado(id, "aprobado")
+            _clientesPendientes.value = _clientesPendientes.value.filter { it.id != id }
             try {
                 EmailService.enviarMailAprobacion(email, nombre)
             } catch (e: Exception) {
@@ -115,6 +116,7 @@ fun rechazarCliente(id: String, email: String, nombre: String) {
         _uiState.value = ClientRegisterUiState.Loading
         try {
             PerfilRepository.actualizarEstado(id, "rechazado")
+            _clientesPendientes.value = _clientesPendientes.value.filter { it.id != id }
             try {
                 EmailService.enviarMailRechazo(email, nombre)
             } catch (e: Exception) {
@@ -125,6 +127,25 @@ fun rechazarCliente(id: String, email: String, nombre: String) {
         } catch (e: Exception) {
             _uiState.value = ClientRegisterUiState.Error("Error al rechazar cliente: ${e.message}")
         }
+    }
+}
+
+/** Genera una solicitud de cliente pendiente para pruebas inmediatas en UI */
+fun generarClientePrueba() {
+    val count = (1..99).random()
+    val demo = Perfil(
+        id = java.util.UUID.randomUUID().toString(),
+        nombres = "Cliente Prueba",
+        apellidos = "Solicitante $count",
+        email = "solicitud$count@tfi.com",
+        dni = "38123$count",
+        cuil = "2038123${count}2",
+        rol = "cliente_registrado",
+        estado = "pendiente"
+    )
+    viewModelScope.launch {
+        PerfilRepository.insertar(demo)
+        cargarClientesPendientes()
     }
 }
 

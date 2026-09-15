@@ -43,12 +43,20 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.ui.layout.ContentScale
 
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.tfi.features.employees.EmployeeUiState
+import com.example.tfi.features.employees.EmployeeViewModel
+
 private val perfilesEmpleado = listOf("Cocinero", "Cantinero", "Mètre", "Supervisor", "Mozo")
 
 @Composable
-fun AddEmployeeScreen(onVolver: () -> Unit) {
+fun AddEmployeeScreen(
+    onVolver: () -> Unit,
+    viewModel: EmployeeViewModel = viewModel()
+) {
 	val context = LocalContext.current
 	val lifecycleOwner = LocalLifecycleOwner.current
+	val uiState by viewModel.uiState.collectAsState()
 	var nombres by remember { mutableStateOf("") }
 	var apellidos by remember { mutableStateOf("") }
 	var dni by remember { mutableStateOf("") }
@@ -97,7 +105,34 @@ fun AddEmployeeScreen(onVolver: () -> Unit) {
 		return true
 	}
 
-	CompanySpinner(visible = false)
+	LaunchedEffect(uiState) {
+		when (val estado = uiState) {
+			is EmployeeUiState.Success -> {
+				VibrationHelper.vibrarExito(context)
+				dialogo = TipoDialogo.EXITO to "¡Empleado registrado con éxito!"
+				nombres = ""
+				apellidos = ""
+				dni = ""
+				cuil = ""
+				email = ""
+				contrasenia = ""
+				perfil = null
+				fotoUri = null
+				viewModel.resetearEstado()
+			}
+			is EmployeeUiState.Error -> {
+				VibrationHelper.vibrarError(context)
+				dialogo = TipoDialogo.ERROR to estado.mensaje
+				viewModel.resetearEstado()
+			}
+			else -> Unit
+		}
+	}
+
+	CompanySpinner(
+		visible = uiState is EmployeeUiState.Loading,
+		mensaje = "Registrando empleado..."
+	)
 
 	CustomDialog(
 		visible = dialogo != null,
@@ -199,9 +234,7 @@ fun AddEmployeeScreen(onVolver: () -> Unit) {
 		verticalArrangement = Arrangement.spacedBy(8.dp)
 	) {
 		Row(verticalAlignment = Alignment.CenterVertically) {
-			TextButton(onClick = onVolver, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
-				Text("Volver", fontSize = 15.sp)
-			}
+			BotonVolverAtras(onVolver = onVolver)
 			Spacer(Modifier.width(4.dp))
 			Text("Agregar empleado", color = MarronOscuro, fontSize = 24.sp, fontWeight = FontWeight.Bold)
 		}
@@ -434,10 +467,18 @@ fun AddEmployeeScreen(onVolver: () -> Unit) {
 					modifier = Modifier
 						.fillMaxWidth()
 						.height(48.dp),
+					habilitado = uiState !is EmployeeUiState.Loading,
 					onClick = {
 						if (validar()) {
-							VibrationHelper.vibrarExito(context)
-							dialogo = TipoDialogo.EXITO to "Los datos del empleado fueron validados correctamente."
+							viewModel.crearEmpleado(
+								nombres = nombres,
+								apellidos = apellidos,
+								dni = dni,
+								cuil = cuil,
+								email = email,
+								rol = perfil ?: "Mozo",
+								fotoUrl = fotoUri?.toString()
+							)
 						}
 					}
 				)

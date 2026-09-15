@@ -60,7 +60,7 @@ class TableViewModel : ViewModel() {
                 }
  
                 val nueva = Mesa(
-                    id = "",
+                    id = java.util.UUID.randomUUID().toString(),
                     numero = numero,
                     cantidadComensales = cantidadComensales,
                     tipo = tipo,
@@ -71,7 +71,7 @@ class TableViewModel : ViewModel() {
                 MesaRepository.insertar(nueva)
                 cargarMesas()
                 _uiState.value = TableUiState.Success
- 
+
             } catch (e: Exception) {
                 _uiState.value = TableUiState.Error("Error al agregar la mesa: ${e.message}")
             }
@@ -96,10 +96,14 @@ class TableViewModel : ViewModel() {
      * Llamar cuando el metre/mozo asigna un cliente a una mesa.
      */
     fun ocuparMesa(id: String) {
+        // Actualización optimista inmediata en UI
+        _mesas.value = _mesas.value.map {
+            if (it.id == id) it.copy(disponibilidad = EstadoMesa.OCUPADA.value) else it
+        }
         viewModelScope.launch {
             try {
                 MesaRepository.actualizarDisponibilidad(id, EstadoMesa.OCUPADA.value)
-                cargarMesas()
+                _mesas.value = MesaRepository.getTodas()
             } catch (e: Exception) {
                 _uiState.value = TableUiState.Error("Error al ocupar la mesa: ${e.message}")
             }
@@ -111,10 +115,14 @@ class TableViewModel : ViewModel() {
      * Llamar cuando se finaliza la estadía.
      */
     fun liberarMesa(id: String) {
+        // Actualización optimista inmediata en UI
+        _mesas.value = _mesas.value.map {
+            if (it.id == id) it.copy(disponibilidad = EstadoMesa.LIBRE.value) else it
+        }
         viewModelScope.launch {
             try {
                 MesaRepository.actualizarDisponibilidad(id, EstadoMesa.LIBRE.value)
-                cargarMesas()
+                _mesas.value = MesaRepository.getTodas()
             } catch (e: Exception) {
                 _uiState.value = TableUiState.Error("Error al liberar la mesa: ${e.message}")
             }

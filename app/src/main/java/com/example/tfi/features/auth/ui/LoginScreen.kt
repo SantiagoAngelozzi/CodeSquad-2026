@@ -80,7 +80,7 @@ fun LoginScreen(
             .background(FondoApp)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp)
-            .padding(top = 48.dp, bottom = 28.dp),
+            .padding(top = 40.dp, bottom = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
@@ -211,12 +211,13 @@ fun LoginScreen(
         // --- Speed Dial — centrado debajo del formulario ---
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(top = 8.dp)
         ) {
             Text(
                 text = "Acceso rápido por perfil",
                 color = TextoSecundario,
-                fontSize = 14.sp,
+                fontSize = 15.sp,
                 fontWeight = FontWeight.Bold
             )
             SpeedDialFab(
@@ -232,14 +233,24 @@ fun LoginScreen(
             )
         }
 
-        // --- Pie ---
-        Text(
-            text = "CodeSquad · TFI 2026 · UTN Avellaneda",
-            color = TextoSecundario.copy(alpha = 0.7f),
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Medium,
-            textAlign = TextAlign.Center
-        )
+        // --- Pie y Bandera de Argentina ---
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.padding(bottom = 6.dp)
+        ) {
+            Text(
+                text = "CodeSquad · TFI 2026 · UTN Avellaneda",
+                color = TextoSecundario.copy(alpha = 0.75f),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                textAlign = TextAlign.Center
+            )
+            BanderaArgentina(
+                ancho = 32.dp,
+                alto = 20.dp
+            )
+        }
     }
 }
 

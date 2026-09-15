@@ -71,11 +71,22 @@ class EmployeeViewModel : ViewModel() {
         dni: String,
         cuil: String,
         email: String,
-        rol: String
+        rol: String,
+        fotoUrl: String? = null
     ) {
         _uiState.value = EmployeeUiState.Loading
         viewModelScope.launch {
             try {
+                val rolNormalizado = when (rol.trim().lowercase()) {
+                    "dueño", "dueno" -> "dueno"
+                    "supervisor" -> "supervisor"
+                    "mètre", "metre" -> "metre"
+                    "mozo" -> "mozo"
+                    "cocinero" -> "cocinero"
+                    "cantinero" -> "cantinero"
+                    else -> rol.trim().lowercase()
+                }
+
                 val existente = PerfilRepository.getPorEmail(email.trim().lowercase())
                 if (existente != null) {
                     _uiState.value = EmployeeUiState.Error(
@@ -85,14 +96,15 @@ class EmployeeViewModel : ViewModel() {
                 }
 
                 val nuevo = Perfil(
-                    id = "",
+                    id = java.util.UUID.randomUUID().toString(),
                     nombres = nombres.trim(),
                     apellidos = apellidos.trim(),
                     dni = dni.trim().ifBlank { null },
                     cuil = cuil.trim().ifBlank { null },
                     email = email.trim().lowercase(),
-                    rol = rol,
-                    estado = "aprobado"
+                    rol = rolNormalizado,
+                    estado = "aprobado",
+                    fotoUrl = fotoUrl
                 )
                 PerfilRepository.insertar(nuevo)
                 cargarEmpleados()

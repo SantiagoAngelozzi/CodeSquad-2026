@@ -18,6 +18,7 @@ import com.example.tfi.core.data.model.Mesa
 import com.example.tfi.core.theme.*
 import com.example.tfi.features.tables.TableUiState
 import com.example.tfi.features.tables.TableViewModel
+import com.example.tfi.shared.components.BotonVolverAtras
 import com.example.tfi.shared.components.CustomButton
 
 @Composable
@@ -37,7 +38,7 @@ fun TablesListScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onVolver, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) { Text("Volver") }
+            BotonVolverAtras(onVolver = onVolver)
             Spacer(Modifier.width(4.dp))
             Text("Mesas del salón", color = MarronOscuro, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         }

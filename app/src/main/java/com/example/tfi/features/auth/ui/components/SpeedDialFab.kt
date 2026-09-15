@@ -40,16 +40,16 @@ import kotlin.math.sin
 private val NaranjaTermacotaClaro = Color(0xFFCF6A46)
 
 // Radio del círculo de botones (dp)
-private val RADIO = 98f
+private val RADIO = 105f
 
 // Tamaño de cada botón radial (dp)
-private val ITEM_SIZE = 56.dp
+private val ITEM_SIZE = 60.dp
 
 // Tamaño del FAB central
-private val FAB_SIZE = 64.dp
+private val FAB_SIZE = 70.dp
 
 // Tamaño total del Box contenedor para que los botones y etiquetas no se corten
-private val BOX_SIZE = 280.dp
+private val BOX_SIZE = 295.dp
 
 @Composable
 fun SpeedDialFab(

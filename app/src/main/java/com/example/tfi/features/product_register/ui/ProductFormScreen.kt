@@ -81,14 +81,8 @@ fun ProductFormScreen(
                 .height(8.dp))
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onVolver) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Volver", 
-                        tint = MarronOscuro
-                    )
-                }
-                Spacer(modifier = Modifier.width(8.dp))
+                com.example.tfi.shared.components.BotonVolverAtras(onVolver = onVolver)
+                Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = "Alta de ${tipoProducto.replaceFirstChar { it.uppercase() }}",
                     color = MarronOscuro,
@@ -97,7 +91,7 @@ fun ProductFormScreen(
                 )
             }
             
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(18.dp))
 
             // -- Nombre --
             CustomTextField(
@@ -107,20 +101,20 @@ fun ProductFormScreen(
                 mensajeError = state.validationResult.errorNombre,
                 accionTeclado = ImeAction.Next
             )
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
-            // -- Descripción (Box más grande para ingredientes y detalles) --
+            // -- Descripción (Box espacioso para ingredientes y detalles) --
             CustomTextField(
                 valor = state.descripcion,
                 onValorCambia = { viewModel.updateField("descripcion", it) },
                 etiqueta = "Descripción (Ingredientes, elaboración y detalles)",
                 mensajeError = state.validationResult.errorDescripcion,
                 singleLine = false,
-                minLines = 4,
-                maxLines = 6,
+                minLines = 5,
+                maxLines = 8,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 115.dp)
+                    .heightIn(min = 150.dp)
             )
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -164,7 +158,7 @@ fun ProductFormScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(18.dp))
 
             // -- Botón Guardar --
             CustomButton(
@@ -177,7 +171,7 @@ fun ProductFormScreen(
 
             // Mensajes de error general
             if (state.errorMessage != null) {
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 Text(
                     text = state.errorMessage!!,
                     color = MaterialTheme.colorScheme.error,
@@ -187,7 +181,7 @@ fun ProductFormScreen(
                 )
             }
             if (state.successMessage != null) {
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 Text(
                     text = state.successMessage!!,
                     color = NaranjaTermacota,
@@ -197,7 +191,7 @@ fun ProductFormScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(16.dp))
         }
 
         // -- Spinner Obligatorio Excluyente --
