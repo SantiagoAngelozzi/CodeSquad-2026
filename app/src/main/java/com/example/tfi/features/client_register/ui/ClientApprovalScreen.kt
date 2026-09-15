@@ -164,7 +164,7 @@ fun ClientApprovalScreen(
                         )
                         CustomButton(
                             texto = "+ Generar solicitud de prueba",
-                            modifier = Modifier.width(260.dp),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
                             onClick = { viewModel.generarClientePrueba() }
                         )
                     }

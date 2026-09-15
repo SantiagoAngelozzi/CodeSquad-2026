@@ -180,7 +180,9 @@ fun AddTableScreen(
             .fillMaxSize()
             .background(FondoApp)
             .statusBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .navigationBarsPadding()
+            .imePadding()
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -262,11 +264,11 @@ fun AddTableScreen(
                 }
                 errores["tipo"]?.let { Text(it, color = ErrorRojo, fontSize = 11.sp) }
 
-                // Contenedor central protagónico para la foto de la mesa (sin QR visual)
+                // Contenedor central protagónico para la foto de la mesa (alargada hacia abajo)
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(200.dp)
+                        .height(280.dp)
                         .clip(RoundedCornerShape(14.dp))
                         .background(if (fotoUri != null) BlancoDetalle else BeigeTostado.copy(alpha = 0.25f))
                         .border(

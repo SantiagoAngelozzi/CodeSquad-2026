@@ -207,7 +207,7 @@ fun MenuDishesListScreen(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(20.dp),
+                                    .height(18.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 if (page > 0) {
@@ -240,7 +240,8 @@ fun MenuDishesListScreen(
                                 onFotoClick = { url -> expandedImageUrl = url }
                             )
 
-                            Spacer(modifier = Modifier.height(4.dp))
+                            // Separación cómoda con el indicador de posición
+                            Spacer(modifier = Modifier.height(12.dp))
 
                             // Indicador numérico de posición (ej. 1 / 25) y flechita sutil hacia abajo
                             Column(
@@ -264,7 +265,7 @@ fun MenuDishesListScreen(
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(20.dp),
+                                        .height(18.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     if (page < platos.size - 1) {
@@ -364,12 +365,12 @@ private fun PlatoCard(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         color = SuperficieCarta,
         border = BorderStroke(1.dp, BeigeTostado.copy(alpha = 0.7f)),
         shadowElevation = 4.dp
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 20.dp)) {
 
             // --- Carrusel de fotos (una a la vez) con indicador de puntos ---
             val fotosDisponibles = listOf(
@@ -382,7 +383,7 @@ private fun PlatoCard(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(220.dp)
+                        .height(260.dp)
                 ) {
                     HorizontalPager(
                         state = pagerState,
@@ -394,7 +395,7 @@ private fun PlatoCard(
                             contentDescription = "Foto ${page + 1} de ${plato.nombre}",
                             modifier = Modifier
                                 .fillMaxSize()
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(RoundedCornerShape(14.dp))
                                 .clickable { onFotoClick(url) },
                             contentScale = ContentScale.Crop
                         )
@@ -405,9 +406,9 @@ private fun PlatoCard(
                         Row(
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
-                                .padding(bottom = 8.dp)
-                                .background(MarronOscuro.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                                .padding(bottom = 10.dp)
+                                .background(MarronOscuro.copy(alpha = 0.65f), RoundedCornerShape(12.dp))
+                                .padding(horizontal = 10.dp, vertical = 5.dp),
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -423,7 +424,7 @@ private fun PlatoCard(
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(14.dp))
             }
 
             // --- Info del plato ---
@@ -435,16 +436,16 @@ private fun PlatoCard(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(5.dp))
             Text(
                 text = plato.descripcion,
                 color = TextoSecundario,
                 fontSize = 14.sp,
-                lineHeight = 19.sp,
+                lineHeight = 20.sp,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis
             )
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
             // --- Fila inferior: Precio, Tiempo y Controles de Pedido ---
             Row(
