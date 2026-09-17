@@ -27,6 +27,12 @@ object MesaRepository {
             }
             .decodeList()
 
+    /** Obtiene una mesa por su ID. */
+    suspend fun getPorId(id: String): Mesa? =
+        db.from("mesas")
+            .select { filter { eq("id", id) } }
+            .decodeSingleOrNull()
+
     /** Obtiene una mesa por su código QR. */
     suspend fun getPorQr(codigoQr: String): Mesa? =
         db.from("mesas")
