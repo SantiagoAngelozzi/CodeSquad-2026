@@ -37,11 +37,12 @@ class ClientRegisterViewModel : ViewModel() {
      * Registra un nuevo cliente en estado PENDIENTE.
      * Verifica que el email no esté ya registrado.
      */
-    fun registrarCliente(
+        fun registrarCliente(
         nombres: String,
         apellidos: String,
         email: String,
-        dni: String? = null
+        dni: String? = null,
+        fotoUrl: String? = null
     ) {
         _uiState.value = ClientRegisterUiState.Loading
         viewModelScope.launch {
@@ -60,7 +61,8 @@ class ClientRegisterViewModel : ViewModel() {
                     apellidos = apellidos.trim(),
                     email = email.trim().lowercase(),
                     dni = dni?.trim()?.ifBlank { null },
-                    rol = "cliente_registrado",  // valor real del enum rol_usuario
+                    fotoUrl = fotoUrl,
+                    rol = "cliente_registrado",
                     estado = "pendiente"
                 )
                 PerfilRepository.insertar(nuevo)
