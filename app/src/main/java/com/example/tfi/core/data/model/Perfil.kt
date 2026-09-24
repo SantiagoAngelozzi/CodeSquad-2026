@@ -43,7 +43,7 @@ enum class EstadoCliente(val value: String) {
  */
 @Serializable
 data class Perfil(
-    val id: String,
+    val id: String = java.util.UUID.randomUUID().toString(),
     @SerialName("auth_user_id") val authUserId: String? = null,
     val nombres: String,
     val apellidos: String,
@@ -57,7 +57,36 @@ data class Perfil(
 ) {
     val rolEnum: Rol get() = Rol.fromValue(rol)
     val estadoEnum: EstadoCliente get() = EstadoCliente.fromValue(estado)
-    val nombreCompleto: String get() = "$nombres $apellidos"
+    val nombresSanitizados: String get() = nombres
+        .replace("Nicols", "Nicolás")
+        .replace("Nicol\uFFFDs", "Nicolás")
+        .replace("Maximiliano", "Maximiliano")
+    val apellidosSanitizados: String get() = apellidos
+        .replace("Dueo", "Dueño")
+        .replace("Due\uFFFDo", "Dueño")
+    val nombreCompleto: String get() = "$nombresSanitizados $apellidosSanitizados"
+    val rolNombreFormateado: String get() = when (rol.lowercase()) {
+        "dueno" -> "Dueño"
+        "supervisor" -> "Supervisor"
+        "metre" -> "Mètre"
+        "mozo" -> "Mozo"
+        "cocinero" -> "Cocinero"
+        "cantinero" -> "Cantinero"
+        "cliente_registrado" -> "Cliente Registrado"
+        "cliente_anonimo" -> "Cliente Anónimo"
+        else -> rol.replace("_", " ").replaceFirstChar { it.uppercase() }
+    }
+    val rolDisplayUppercase: String get() = when (rol.lowercase()) {
+        "dueno" -> "DUEÑO"
+        "supervisor" -> "SUPERVISOR"
+        "metre" -> "MÈTRE"
+        "mozo" -> "MOZO"
+        "cocinero" -> "COCINERO"
+        "cantinero" -> "CANTINERO"
+        "cliente_registrado" -> "CLIENTE REGISTRADO"
+        "cliente_anonimo" -> "CLIENTE ANÓNIMO"
+        else -> rol.replace("_", " ").uppercase()
+    }
     val esEmpleado: Boolean get() = rolEnum != Rol.CLIENTE_REGISTRADO && rolEnum != Rol.CLIENTE_ANONIMO
     val esCliente: Boolean get() = !esEmpleado
 }

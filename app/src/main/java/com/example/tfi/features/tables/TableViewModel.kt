@@ -39,6 +39,45 @@ class TableViewModel : ViewModel() {
         cargarMesas()
     }
 
+    /**
+     * Crea una nueva mesa. Perfil requerido: dueño o supervisor (se valida en la UI).
+     * Genera el código QR de forma automática con el número de mesa.
+     */
+    fun agregarMesa(
+        numero: Int,
+        cantidadComensales: Int,
+        tipo: String
+    ) {
+        _uiState.value = TableUiState.Loading
+        viewModelScope.launch {
+            try {
+                val existente = MesaRepository.getPorNumero(numero)
+                if (existente != null) {
+                    _uiState.value = TableUiState.Error(
+                        "Ya existe una mesa con el número $numero."
+                    )
+                    return@launch
+                }
+ 
+                val nueva = Mesa(
+                    id = java.util.UUID.randomUUID().toString(),
+                    numero = numero,
+                    cantidadComensales = cantidadComensales,
+                    tipo = tipo,
+                    disponibilidad = EstadoMesa.LIBRE.value,
+                    fotoUrl = null, // TODO: subir a Supabase Storage cuando esté ese flujo listo
+                    codigoQr = com.example.tfi.shared.utils.QrGenerator.contenidoMesa(numero)
+                )
+                MesaRepository.insertar(nueva)
+                cargarMesas()
+                _uiState.value = TableUiState.Success
+
+            } catch (e: Exception) {
+                _uiState.value = TableUiState.Error("Error al agregar la mesa: ${e.message}")
+            }
+        }
+    }
+
     /** Carga todas las mesas ordenadas por número. */
     fun cargarMesas() {
         _uiState.value = TableUiState.Loading
@@ -57,10 +96,14 @@ class TableViewModel : ViewModel() {
      * Llamar cuando el metre/mozo asigna un cliente a una mesa.
      */
     fun ocuparMesa(id: String) {
+        // Actualización optimista inmediata en UI
+        _mesas.value = _mesas.value.map {
+            if (it.id == id) it.copy(disponibilidad = EstadoMesa.OCUPADA.value) else it
+        }
         viewModelScope.launch {
             try {
                 MesaRepository.actualizarDisponibilidad(id, EstadoMesa.OCUPADA.value)
-                cargarMesas()
+                _mesas.value = MesaRepository.getTodas()
             } catch (e: Exception) {
                 _uiState.value = TableUiState.Error("Error al ocupar la mesa: ${e.message}")
             }
@@ -72,10 +115,14 @@ class TableViewModel : ViewModel() {
      * Llamar cuando se finaliza la estadía.
      */
     fun liberarMesa(id: String) {
+        // Actualización optimista inmediata en UI
+        _mesas.value = _mesas.value.map {
+            if (it.id == id) it.copy(disponibilidad = EstadoMesa.LIBRE.value) else it
+        }
         viewModelScope.launch {
             try {
                 MesaRepository.actualizarDisponibilidad(id, EstadoMesa.LIBRE.value)
-                cargarMesas()
+                _mesas.value = MesaRepository.getTodas()
             } catch (e: Exception) {
                 _uiState.value = TableUiState.Error("Error al liberar la mesa: ${e.message}")
             }

@@ -54,6 +54,7 @@ dependencies {
     implementation(libs.supabase.postgrest)
     implementation(libs.supabase.auth)
     implementation(libs.supabase.storage)
+    implementation(libs.supabase.functions)
 
     // Ktor HTTP Engine
     implementation(libs.ktor.client.okhttp)
@@ -64,6 +65,9 @@ dependencies {
     // Kotlinx Serialization
     implementation(libs.kotlinx.serialization.json)
 
+    // Coil para imágenes en Compose
+    implementation("io.coil-kt:coil-compose:2.6.0")
+
     // CameraX (fotos de dispositivo + scanner QR/DNI)
     implementation(libs.androidx.camera.core)
     implementation(libs.androidx.camera.camera2)
@@ -72,6 +76,8 @@ dependencies {
 
     // ML Kit – escaneo de QR y código de barras PDF417 (DNI)
     implementation(libs.mlkit.barcode.scanning)
+
+    implementation(libs.zxing.core)
 
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))

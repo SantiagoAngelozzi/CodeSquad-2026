@@ -25,21 +25,14 @@ import com.example.tfi.core.data.model.Perfil
 import com.example.tfi.core.theme.*
 import com.example.tfi.features.auth.AuthUiState
 import com.example.tfi.features.auth.AuthViewModel
-import com.example.tfi.features.auth.ui.components.QuickAccessBar
+import com.example.tfi.features.auth.ui.components.SpeedDialFab
 import com.example.tfi.services.audio.SoundPlayer
 import com.example.tfi.shared.components.*
 import com.example.tfi.shared.utils.VibrationHelper
 
 // =====================================================
 // LoginScreen - CodeSquad TFI 2026
-// Autenticación: email + clave con ingreso rápido por perfil.
-// Requerimientos excluyentes cubiertos:
-//   - Campos de texto personalizados (sin alerts)
-//   - Vibración automática en error
-//   - Ingreso rápido por perfil (7 botones)
-//   - Spinner de empresa en espera
-//   - Sonido en login exitoso y erróneo
-//   - Botón de cierre de sesión
+// Autenticación: email + clave con Speed Dial circular.
 // =====================================================
 
 @Composable
@@ -50,16 +43,12 @@ fun LoginScreen(
     val context = LocalContext.current
     val uiState by authViewModel.uiState.collectAsStateWithLifecycle()
 
-    // Campos del formulario
     var email by remember { mutableStateOf("") }
     var clave by remember { mutableStateOf("") }
     var errorEmail by remember { mutableStateOf<String?>(null) }
     var errorClave by remember { mutableStateOf<String?>(null) }
+    var errorCredenciales by remember { mutableStateOf<String?>(null) }
 
-    // Diálogo de error general (server / credenciales)
-    var mensajeDialogoError by remember { mutableStateOf<String?>(null) }
-
-    // Reaccionar a cambios de estado del ViewModel
     LaunchedEffect(uiState) {
         when (val estado = uiState) {
             is AuthUiState.Success -> {
@@ -69,7 +58,8 @@ fun LoginScreen(
             }
             is AuthUiState.Error -> {
                 SoundPlayer.playErrorSound(context)
-                mensajeDialogoError = estado.mensaje
+                VibrationHelper.vibrarError(context)
+                errorCredenciales = estado.mensaje
                 authViewModel.resetearEstado()
             }
             else -> {}
@@ -83,27 +73,19 @@ fun LoginScreen(
         onDismissRequest = {}
     )
 
-    CustomDialog(
-        visible = mensajeDialogoError != null,
-        tipo = TipoDialogo.ERROR,
-        titulo = "Error de acceso",
-        mensaje = mensajeDialogoError ?: "",
-        onAceptar = { mensajeDialogoError = null }
-    )
-
-    // — Pantalla —
+    // — Pantalla scrollable —
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(FondoApp)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 28.dp)
-            .padding(top = 56.dp, bottom = 32.dp),
+            .padding(horizontal = 24.dp)
+            .padding(top = 40.dp, bottom = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(20.dp)
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
 
-        // --- Logo + nombre ---
+        // --- Logo + subtítulo ---
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -111,22 +93,23 @@ fun LoginScreen(
             Image(
                 painter = painterResource(id = R.drawable.logo),
                 contentDescription = "Logo Sabores",
-                modifier = Modifier.size(96.dp)
+                modifier = Modifier.size(105.dp)
             )
             Text(
                 text = "Sistema de gestión de restaurante",
                 color = TextoSecundario,
-                fontSize = 13.sp,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.Center
             )
         }
 
         HorizontalDivider(
             color = BeigeTostado,
-            modifier = Modifier.padding(vertical = 4.dp)
+            modifier = Modifier.padding(vertical = 2.dp)
         )
 
-        // --- Formulario ---
+        // --- Formulario de login ---
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
@@ -134,21 +117,51 @@ fun LoginScreen(
             shadowElevation = 4.dp
         ) {
             Column(
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp),
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 22.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Text(
                     text = "Iniciar sesión",
                     color = MarronOscuro,
-                    fontSize = 17.sp,
+                    fontSize = 20.sp,
                     fontWeight = FontWeight.Bold
                 )
+
+                // --- Cartel de credenciales incorrectas (Excluyente TFI: control visual sin alert) ---
+                if (errorCredenciales != null) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp),
+                        color = ErrorRojo.copy(alpha = 0.12f),
+                        border = androidx.compose.foundation.BorderStroke(1.5.dp, ErrorRojo)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                text = "⚠",
+                                fontSize = 22.sp,
+                                color = ErrorRojo
+                            )
+                            Text(
+                                text = errorCredenciales ?: "Credenciales incorrectas. Verificá tu correo y contraseña.",
+                                color = ErrorRojo,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                lineHeight = 18.sp
+                            )
+                        }
+                    }
+                }
 
                 CustomTextField(
                     valor = email,
                     onValorCambia = {
                         email = it
                         errorEmail = null
+                        errorCredenciales = null
                     },
                     etiqueta = "Correo electrónico",
                     iconoRes = R.drawable.mail,
@@ -161,77 +174,87 @@ fun LoginScreen(
                     onValorCambia = {
                         clave = it
                         errorClave = null
+                        errorCredenciales = null
                     },
                     etiqueta = "Contraseña",
                     iconoRes = R.drawable.lock,
                     esContrasenia = true,
                     mensajeError = errorClave,
                     accionTeclado = ImeAction.Done,
-                    alPresionarAccion = { intentarLogin(email, clave, authViewModel) { e, c ->
-                        errorEmail = e; errorClave = c
-                    }}
+                    alPresionarAccion = {
+                        intentarLogin(email, clave, authViewModel) { e, c ->
+                            errorEmail = e; errorClave = c
+                            if (e != null || c != null) {
+                                SoundPlayer.playErrorSound(context)
+                                VibrationHelper.vibrarError(context)
+                            }
+                        }
+                    }
                 )
 
                 CustomButton(
                     texto = "Ingresar",
                     modifier = Modifier.fillMaxWidth(),
                     onClick = {
-                        VibrationHelper.vibrarExito(context)
                         intentarLogin(email, clave, authViewModel) { e, c ->
                             errorEmail = e; errorClave = c
-                            if (e != null || c != null) SoundPlayer.playErrorSound(context)
+                            if (e != null || c != null) {
+                                SoundPlayer.playErrorSound(context)
+                                VibrationHelper.vibrarError(context)
+                            }
                         }
                     }
                 )
             }
         }
 
-        // --- Acceso rápido ---
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            color = SuperficieCarta,
-            shadowElevation = 2.dp
+        // --- Speed Dial — centrado debajo del formulario ---
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(top = 8.dp)
         ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text(
-                    text = "Ingreso rápido por perfil",
-                    color = MarronOscuro,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = "Tocá un perfil para autocompletar el formulario.",
-                    color = TextoSecundario,
-                    fontSize = 12.sp
-                )
-                QuickAccessBar(
-                    onPerfilSeleccionado = { emailPerfil, clavePerfil ->
-                        VibrationHelper.vibrarExito(context)
-                        email = emailPerfil
-                        clave = clavePerfil
-                        errorEmail = null
-                        errorClave = null
-                    }
-                )
-            }
+            Text(
+                text = "Acceso rápido por perfil",
+                color = TextoSecundario,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold
+            )
+            SpeedDialFab(
+                onPerfilSeleccionado = { emailPerfil, clavePerfil ->
+                    VibrationHelper.vibrarExito(context)
+                    email = emailPerfil
+                    clave = clavePerfil
+                    errorEmail = null
+                    errorClave = null
+                    errorCredenciales = null
+                },
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            )
         }
 
-        // --- Pie ---
-        Text(
-            text = "CodeSquad · TFI 2026 · UTN Avellaneda",
-            color = TextoSecundario.copy(alpha = 0.6f),
-            fontSize = 11.sp,
-            textAlign = TextAlign.Center
-        )
+        // --- Pie y Bandera de Argentina ---
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.padding(bottom = 6.dp)
+        ) {
+            Text(
+                text = "CodeSquad · TFI 2026 · UTN Avellaneda",
+                color = TextoSecundario.copy(alpha = 0.75f),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                textAlign = TextAlign.Center
+            )
+            BanderaArgentina(
+                ancho = 32.dp,
+                alto = 20.dp
+            )
+        }
     }
 }
 
-// --- Lógica de validación local ---
-
+// --- Validación local ---
 private fun intentarLogin(
     email: String,
     clave: String,
@@ -249,6 +272,8 @@ private fun intentarLogin(
 
     if (clave.isBlank()) {
         eClave = "La contraseña no puede estar vacía."
+    } else if (clave.length < 6) {
+        eClave = "La contraseña debe tener al menos 6 caracteres."
     }
 
     if (eEmail != null || eClave != null) {
@@ -256,5 +281,5 @@ private fun intentarLogin(
         return
     }
 
-    authViewModel.login(email.trim().lowercase())
+    authViewModel.login(email.trim().lowercase(), clave.trim())
 }
