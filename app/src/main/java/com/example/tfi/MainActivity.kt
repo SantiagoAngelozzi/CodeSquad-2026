@@ -31,6 +31,7 @@ import com.example.tfi.core.theme.*
 import com.example.tfi.features.auth.ui.LoginScreen
 import com.example.tfi.features.auth.ui.SplashScreen
 import com.example.tfi.features.client_register.ui.ClientApprovalScreen
+import com.example.tfi.features.client_register.ui.ClientRegisterScreen
 import com.example.tfi.features.dishes.ui.MenuDishesListScreen
 import com.example.tfi.features.drinks.ui.MenuDrinksListScreen
 import com.example.tfi.features.employees.ui.AddEmployeeScreen
@@ -67,6 +68,7 @@ class MainActivity : ComponentActivity() {
 private sealed class Pantalla {
     object Splash : Pantalla()
     object Login : Pantalla()
+    object RegistroCliente : Pantalla()
     data class Home(val perfil: Perfil) : Pantalla()
     data class AltaProducto(val tipo: String, val perfil: Perfil) : Pantalla()
     data class ListaProductos(val tipo: String, val perfil: Perfil) : Pantalla()
@@ -92,6 +94,7 @@ private fun AppFlow() {
     BackHandler(enabled = puedeVolverAtras) {
         when (val p = pantalla) {
             is Pantalla.Home -> pantalla = Pantalla.Login
+            is Pantalla.RegistroCliente -> pantalla = Pantalla.Login
             is Pantalla.AltaProducto -> pantalla = Pantalla.Home(p.perfil)
             is Pantalla.ListaProductos -> pantalla = Pantalla.Home(p.perfil)
             is Pantalla.AgregarEmpleado -> pantalla = Pantalla.Home(p.perfil)
@@ -108,7 +111,12 @@ private fun AppFlow() {
         )
 
         is Pantalla.Login -> LoginScreen(
-            onLoginExitoso = { perfil -> pantalla = Pantalla.Home(perfil) }
+            onLoginExitoso = { perfil -> pantalla = Pantalla.Home(perfil) },
+            onIrARegistroCliente = { pantalla = Pantalla.RegistroCliente }
+        )
+
+        is Pantalla.RegistroCliente -> ClientRegisterScreen(
+            onVolver = { pantalla = Pantalla.Login }
         )
 
         is Pantalla.Home -> HomePlaceholder(

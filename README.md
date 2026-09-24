@@ -55,7 +55,7 @@
 | 2     | Agregar un nuevo plato   | ✅ Completo | Gatto Catriel      | 5/9 | 12/9 | `test/pre-deploy`    |
 | 3     | Agregar una nueva bebida | ✅ Completo | Gatto Catriel      | 5/9 | 12/9 | `test/pre-deploy`   |
 | 4     | Agregar una nueva mesa   | ✅ Completo | Famozo Luca        | 8/9 | 12/9 | `feature/mesas`     |
-| 5     | Registrar un cliente     | 🟡 En progreso | Schmidt Tobias  |11/9 | <!-- TODO --> | `feature/notificaciones-mails-splash`  |
+| 5     | Registrar un cliente     | ✅ Completo    | Famozo Luca         |11/9 | 23/9 | `feature/registro-cliente`  |
 
 ---
 

@@ -38,6 +38,7 @@ import com.example.tfi.shared.utils.VibrationHelper
 @Composable
 fun LoginScreen(
     onLoginExitoso: (Perfil) -> Unit,
+    onIrARegistroCliente: () -> Unit = {},
     authViewModel: AuthViewModel = viewModel()
 ) {
     val context = LocalContext.current
@@ -205,6 +206,18 @@ fun LoginScreen(
                         }
                     }
                 )
+
+                TextButton(
+                    onClick = onIrARegistroCliente,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "¿No tenés cuenta? Registrarme como cliente",
+                        color = NaranjaTermacota,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
             }
         }
 

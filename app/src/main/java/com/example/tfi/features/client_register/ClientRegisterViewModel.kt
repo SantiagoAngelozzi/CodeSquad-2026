@@ -42,7 +42,8 @@ class ClientRegisterViewModel : ViewModel() {
         nombres: String,
         apellidos: String,
         email: String,
-        dni: String? = null
+        dni: String? = null,
+        fotoUrl: String? = null
     ) {
         _uiState.value = ClientRegisterUiState.Loading
         viewModelScope.launch {
@@ -56,12 +57,13 @@ class ClientRegisterViewModel : ViewModel() {
                 }
 
                 val nuevo = Perfil(
-                    id = "",
+                    id = java.util.UUID.randomUUID().toString(),
                     nombres = nombres.trim(),
                     apellidos = apellidos.trim(),
                     email = email.trim().lowercase(),
                     dni = dni?.trim()?.ifBlank { null },
-                    rol = "cliente_registrado",  // valor real del enum rol_usuario
+                    fotoUrl = fotoUrl,
+                    rol = "cliente_registrado",
                     estado = "pendiente"
                 )
                 PerfilRepository.insertar(nuevo)
@@ -89,65 +91,65 @@ class ClientRegisterViewModel : ViewModel() {
         }
     }
 
-/** Aprueba un cliente pendiente y le envía el mail de aprobación. */
-fun aprobarCliente(id: String, email: String, nombre: String) {
-    viewModelScope.launch {
-        _uiState.value = ClientRegisterUiState.Loading
-        try {
-            PerfilRepository.actualizarEstado(id, "aprobado")
-            _clientesPendientes.value = _clientesPendientes.value.filter { it.id != id }
+    /** Aprueba un cliente pendiente y le envía el mail de aprobación. */
+    fun aprobarCliente(id: String, email: String, nombre: String) {
+        viewModelScope.launch {
+            _uiState.value = ClientRegisterUiState.Loading
             try {
-                EmailService.enviarMailAprobacion(email, nombre)
+                PerfilRepository.actualizarEstado(id, "aprobado")
+                _clientesPendientes.value = _clientesPendientes.value.filter { it.id != id }
+                try {
+                    EmailService.enviarMailAprobacion(email, nombre)
+                } catch (e: Exception) {
+                    // El cliente ya quedó aprobado en la base; si falla sólo el mail,
+                    // no revertimos la aprobación (son dos cosas independientes).
+                }
+                _uiState.value = ClientRegisterUiState.Success
+                cargarClientesPendientes()
             } catch (e: Exception) {
-                // El cliente ya quedó aprobado en la base; si falla sólo el mail,
-                // no revertimos la aprobación (son dos cosas independientes).
+                _uiState.value = ClientRegisterUiState.Error("Error al aprobar cliente: ${e.message}")
             }
-            _uiState.value = ClientRegisterUiState.Success
-            cargarClientesPendientes()
-        } catch (e: Exception) {
-            _uiState.value = ClientRegisterUiState.Error("Error al aprobar cliente: ${e.message}")
         }
     }
-}
 
-/** Rechaza un cliente pendiente y le envía el mail de rechazo. */
-fun rechazarCliente(id: String, email: String, nombre: String) {
-    viewModelScope.launch {
-        _uiState.value = ClientRegisterUiState.Loading
-        try {
-            PerfilRepository.actualizarEstado(id, "rechazado")
-            _clientesPendientes.value = _clientesPendientes.value.filter { it.id != id }
+    /** Rechaza un cliente pendiente y le envía el mail de rechazo. */
+    fun rechazarCliente(id: String, email: String, nombre: String) {
+        viewModelScope.launch {
+            _uiState.value = ClientRegisterUiState.Loading
             try {
-                EmailService.enviarMailRechazo(email, nombre)
+                PerfilRepository.actualizarEstado(id, "rechazado")
+                _clientesPendientes.value = _clientesPendientes.value.filter { it.id != id }
+                try {
+                    EmailService.enviarMailRechazo(email, nombre)
+                } catch (e: Exception) {
+                    // Idem aprobación: no revertimos por un fallo del mail.
+                }
+                _uiState.value = ClientRegisterUiState.Success
+                cargarClientesPendientes()
             } catch (e: Exception) {
-                // Idem aprobación: no revertimos por un fallo del mail.
+                _uiState.value = ClientRegisterUiState.Error("Error al rechazar cliente: ${e.message}")
             }
-            _uiState.value = ClientRegisterUiState.Success
-            cargarClientesPendientes()
-        } catch (e: Exception) {
-            _uiState.value = ClientRegisterUiState.Error("Error al rechazar cliente: ${e.message}")
         }
     }
-}
 
-/** Genera una solicitud de cliente pendiente para pruebas inmediatas en UI */
-fun generarClientePrueba() {
-    val count = (1..99).random()
-    val demo = Perfil(
-        id = java.util.UUID.randomUUID().toString(),
-        nombres = "Cliente Prueba",
-        apellidos = "Solicitante $count",
-        email = "solicitud$count@tfi.com",
-        dni = "38123$count",
-        cuil = "2038123${count}2",
-        rol = "cliente_registrado",
-        estado = "pendiente"
-    )
-    viewModelScope.launch {
-        PerfilRepository.insertar(demo)
-        cargarClientesPendientes()
+    /** Genera una solicitud de cliente pendiente para pruebas inmediatas en UI */
+    fun generarClientePrueba() {
+        val count = (1..99).random()
+        val demo = Perfil(
+            id = java.util.UUID.randomUUID().toString(),
+            nombres = "Cliente Prueba",
+            apellidos = "Solicitante $count",
+            email = "solicitud$count@tfi.com",
+            dni = "38123$count",
+            cuil = "2038123${count}2",
+            rol = "cliente_registrado",
+            estado = "pendiente"
+        )
+        viewModelScope.launch {
+            PerfilRepository.insertar(demo)
+            cargarClientesPendientes()
+        }
     }
-}
 
     fun resetearEstado() {
         _uiState.value = ClientRegisterUiState.Idle
