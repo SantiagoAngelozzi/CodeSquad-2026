@@ -125,7 +125,8 @@ object PerfilRepository {
                     filter { eq("id", id) }
                 }
         } catch (e: Exception) {
-            // Si la base no tiene aún permisos RLS otorgados, el estado ya quedó actualizado localmente
+            android.util.Log.e("PerfilRepository", "Error al actualizar estado en Supabase: ${e.message}", e)
+            throw e
         }
     }
 
