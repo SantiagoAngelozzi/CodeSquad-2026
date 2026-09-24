@@ -71,14 +71,19 @@ class AuthViewModel : ViewModel() {
                         return@launch
                     }
                 } else {
-                    // Intento de autenticación mediante Supabase Auth
                     try {
                         SupabaseClient.client.auth.signInWith(Email) {
                             this.email = emailNorm
                             this.password = claveTrim
                         }
                     } catch (e: Exception) {
-                        _uiState.value = AuthUiState.Error("Credenciales inválidas. Verificá tu correo y contraseña.")
+                        val mensaje = when {
+                            e.message?.contains("email_not_confirmed", ignoreCase = true) == true
+                                    || e.message?.contains("Email not confirmed", ignoreCase = true) == true ->
+                                "El correo no ha sido confirmado aún. Verificá tu bandeja de entrada o deshabilitá la confirmación en Supabase."
+                            else -> "Credenciales inválidas. Verificá tu correo y contraseña."
+                        }
+                        _uiState.value = AuthUiState.Error(mensaje)
                         return@launch
                     }
                 }

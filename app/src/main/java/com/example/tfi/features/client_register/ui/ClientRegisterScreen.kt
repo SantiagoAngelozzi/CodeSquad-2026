@@ -275,6 +275,7 @@ fun ClientRegisterScreen(
                                 nombres = nombres,
                                 apellidos = apellidos,
                                 email = email,
+                                contrasenia = contrasenia,
                                 dni = dni,
                                 fotoUrl = null // TODO: subir fotoUri a Supabase Storage y pasar la URL real cuando ese flujo esté listo
                             )

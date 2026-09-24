@@ -8,7 +8,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import com.example.tfi.core.data.SupabaseClient
 import com.example.tfi.services.email.EmailService
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.providers.builtin.Email
 
 /**
  * Estados posibles de la UI de registro de cliente.
@@ -36,19 +39,21 @@ class ClientRegisterViewModel : ViewModel() {
 
     /**
      * Registra un nuevo cliente en estado PENDIENTE.
-     * Verifica que el email no esté ya registrado.
+     * Crea el usuario en Supabase Auth con su contraseña e inserta el perfil correspondiente.
      */
     fun registrarCliente(
         nombres: String,
         apellidos: String,
         email: String,
+        contrasenia: String,
         dni: String? = null,
         fotoUrl: String? = null
     ) {
         _uiState.value = ClientRegisterUiState.Loading
         viewModelScope.launch {
             try {
-                val existente = PerfilRepository.getPorEmail(email.trim().lowercase())
+                val emailLimpio = email.trim().lowercase()
+                val existente = PerfilRepository.getPorEmail(emailLimpio)
                 if (existente != null) {
                     _uiState.value = ClientRegisterUiState.Error(
                         "Ya existe una cuenta con el email \"$email\"."
@@ -56,11 +61,25 @@ class ClientRegisterViewModel : ViewModel() {
                     return@launch
                 }
 
+                // Crear usuario en Supabase Auth
+                var authUserId: String? = null
+                try {
+                    SupabaseClient.client.auth.signUpWith(Email) {
+                        this.email = emailLimpio
+                        this.password = contrasenia.trim()
+                    }
+                    authUserId = SupabaseClient.client.auth.currentUserOrNull()?.id
+                } catch (e: Exception) {
+                    // Si ya existía en auth o no se pudo crear en auth pero sí en perfiles, logueamos
+                    android.util.Log.w("ClientRegister", "Aviso en Supabase Auth: ${e.message}")
+                }
+
                 val nuevo = Perfil(
                     id = java.util.UUID.randomUUID().toString(),
+                    authUserId = authUserId,
                     nombres = nombres.trim(),
                     apellidos = apellidos.trim(),
-                    email = email.trim().lowercase(),
+                    email = emailLimpio,
                     dni = dni?.trim()?.ifBlank { null },
                     fotoUrl = fotoUrl,
                     rol = "cliente_registrado",
