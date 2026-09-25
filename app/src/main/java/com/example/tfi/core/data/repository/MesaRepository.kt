@@ -54,6 +54,20 @@ object MesaRepository {
         }
     }
 
+    /** Obtiene una mesa por su ID. */
+    suspend fun getPorId(id: String): Mesa? {
+        val local = mesasLocales.firstOrNull { it.id == id }
+        if (local != null) return local
+
+        return try {
+            db.from("mesas")
+                .select { filter { eq("id", id) } }
+                .decodeSingleOrNull()
+        } catch (e: Exception) {
+            null
+        }
+    }
+
     /** Obtiene una mesa por su número. */
     suspend fun getPorNumero(numero: Int): Mesa? {
         val local = mesasLocales.firstOrNull { it.numero == numero }

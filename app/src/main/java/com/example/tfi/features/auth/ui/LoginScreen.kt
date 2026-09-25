@@ -39,6 +39,7 @@ import com.example.tfi.shared.utils.VibrationHelper
 fun LoginScreen(
     onLoginExitoso: (Perfil) -> Unit,
     onIrARegistroCliente: () -> Unit = {},
+    onIrAClienteAnonimo: () -> Unit = {},
     authViewModel: AuthViewModel = viewModel()
 ) {
     val context = LocalContext.current
@@ -214,6 +215,18 @@ fun LoginScreen(
                     Text(
                         text = "¿No tenés cuenta? Registrarme como cliente",
                         color = NaranjaTermacota,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
+                TextButton(
+                    onClick = onIrAClienteAnonimo,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "Ingresar como cliente anónimo",
+                        color = TextoSecundario,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold
                     )

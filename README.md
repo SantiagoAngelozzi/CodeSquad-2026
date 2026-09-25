@@ -47,15 +47,23 @@
 | Service de envio automatico de mails | ✅ Completo | Schmidt Tobias |
 | Splash Screen (estática y animada) con sonido de inicio/cierre | ✅ Completo | Schmidt Tobias |
 
-### Puntos funcionales (1 al 5)
+### Puntos funcionales (Sprint 1, 2 y 3)
 
-| Punto | Módulo                   | Estado      | Responsable        | Fecha inicio | Fecha fin  | Branch                     |
-| ----- | ------------------------ | ----------- | ------------------ | ------------ | ---------- | -------------------------- |
-| 1     | Agregar un empleado      | ✅ Completo | Angelozzi Santiago | 7/9 | 12/9 | `punto-1-empleado` |
-| 2     | Agregar un nuevo plato   | ✅ Completo | Gatto Catriel      | 5/9 | 12/9 | `test/pre-deploy`    |
-| 3     | Agregar una nueva bebida | ✅ Completo | Gatto Catriel      | 5/9 | 12/9 | `test/pre-deploy`   |
-| 4     | Agregar una nueva mesa   | ✅ Completo | Famozo Luca        | 8/9 | 12/9 | `feature/mesas`     |
-| 5     | Registrar un cliente     | ✅ Completo    | Famozo Luca         |11/9 | 23/9 | `feature/registro-cliente`  |
+| Punto | Módulo                                               | Estado      | Branch                      |
+| ----- | ---------------------------------------------------- | ----------- | --------------------------- |
+| 1     | Agregar un empleado                                  | ✅ Completo | `punto-1-empleado`          |
+| 2     | Agregar un nuevo plato                               | ✅ Completo | `test/pre-deploy`           |
+| 3     | Agregar una nueva bebida                             | ✅ Completo | `test/pre-deploy`           |
+| 4     | Agregar una nueva mesa                               | ✅ Completo | `feature/mesas`             |
+| 5     | Registrar un cliente (formulario con foto + QR DNI)  | ✅ Completo | `feat/correcciones_sprint3` |
+| 6     | Ver listado de clientes pendientes + push notif      | ✅ Completo | `feat/correcciones_sprint3` |
+| 7     | Dueño rechaza cliente + correo con logo institucional| ✅ Completo | `feat/correcciones_sprint3` |
+| 8     | Dueño acepta cliente + correo + cliente puede loguear| ✅ Completo | `feat/correcciones_sprint3` |
+| 9     | Ingreso cliente anónimo (nombre + foto) + QR espera  | ✅ Completo | `feat/correcciones_sprint3` |
+| 10    | Mètre asigna mesa a cliente + push + escaneo QR mesa | ✅ Completo | `feat/correcciones_sprint3` |
+| 11    | Ver carta al escanear QR mesa + chat con mozo        | ✅ Completo | `feat/correcciones_sprint3` |
+| 12    | Pedido con cantidades + acumulador siempre visible   | ✅ Completo | `feat/correcciones_sprint3` |
+| 13    | Mozo rechaza pedido -> cliente modifica comanda      | ✅ Completo | `feat/correcciones_sprint3` |
 
 ---
 

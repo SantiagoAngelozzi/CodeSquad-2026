@@ -1,0 +1,147 @@
+package com.example.tfi.features.waitlist
+
+import android.content.Context
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.tfi.core.data.model.EstadoMesa
+import com.example.tfi.core.data.model.ListaEspera
+import com.example.tfi.core.data.model.Mesa
+import com.example.tfi.core.data.repository.MesaRepository
+import com.example.tfi.core.data.repository.WaitlistRepository
+import com.example.tfi.shared.services.NotificationService
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+sealed class WaitlistUiState {
+    object Idle : WaitlistUiState()
+    object Loading : WaitlistUiState()
+    object Success : WaitlistUiState()
+    data class Error(val mensaje: String) : WaitlistUiState()
+}
+
+/**
+ * Gestiona el flujo de la lista de espera (Puntos 9 y 10):
+ * - Ingreso de comensales (anónimos o registrados)
+ * - Visualización y asignación de mesas por parte del Mètre
+ * - Confirmación de la mesa mediante escaneo del QR en la mesa física
+ */
+class WaitlistViewModel : ViewModel() {
+
+    private val _uiState = MutableStateFlow<WaitlistUiState>(WaitlistUiState.Idle)
+    val uiState: StateFlow<WaitlistUiState> = _uiState.asStateFlow()
+
+    private val _lista = MutableStateFlow<List<ListaEspera>>(emptyList())
+    val lista: StateFlow<List<ListaEspera>> = _lista.asStateFlow()
+
+    private val _miEntrada = MutableStateFlow<ListaEspera?>(null)
+    val miEntrada: StateFlow<ListaEspera?> = _miEntrada.asStateFlow()
+
+    /** Punto 9: Un cliente (anónimo o registrado) se anota en la lista de espera. */
+    fun anunciarse(
+        context: Context,
+        nombre: String,
+        esAnonimo: Boolean,
+        perfilId: String? = null,
+        fotoUrl: String? = null
+    ) {
+        _uiState.value = WaitlistUiState.Loading
+        viewModelScope.launch {
+            try {
+                val nueva = ListaEspera(
+                    id = java.util.UUID.randomUUID().toString(),
+                    nombre = nombre.trim(),
+                    fotoUrl = fotoUrl,
+                    esAnonimo = esAnonimo,
+                    perfilId = perfilId,
+                    estado = "esperando"
+                )
+                val creada = WaitlistRepository.insertar(nueva)
+                _miEntrada.value = creada
+                NotificationService.notificarNuevoCliente(context, nombre.trim())
+                _uiState.value = WaitlistUiState.Success
+            } catch (e: Exception) {
+                _uiState.value = WaitlistUiState.Error("No se pudo unir a la lista de espera: ${e.message}")
+            }
+        }
+    }
+
+    /** Punto 10 (Mètre): Carga las personas esperando mesa. */
+    fun cargarListaEspera() {
+        viewModelScope.launch {
+            try {
+                _lista.value = WaitlistRepository.getEsperando()
+            } catch (e: Exception) {
+                _uiState.value = WaitlistUiState.Error("Error al cargar la lista: ${e.message}")
+            }
+        }
+    }
+
+    /** Saca a un cliente de la lista. */
+    fun eliminarDeLista(id: String) {
+        viewModelScope.launch {
+            try {
+                WaitlistRepository.eliminar(id)
+                cargarListaEspera()
+            } catch (e: Exception) {
+                _uiState.value = WaitlistUiState.Error("Error al eliminar de la lista: ${e.message}")
+            }
+        }
+    }
+
+    /**
+     * Punto 10 (Mètre): Asigna una mesa libre al cliente.
+     * La mesa pasa temporalmente a RESERVADA hasta que el cliente escanee su QR.
+     */
+    fun asignarMesa(context: Context, entradaId: String, mesa: Mesa) {
+        if (!mesa.estaLibre) {
+            _uiState.value = WaitlistUiState.Error("La mesa N° ${mesa.numero} no está libre.")
+            return
+        }
+        _uiState.value = WaitlistUiState.Loading
+        viewModelScope.launch {
+            try {
+                WaitlistRepository.asignarMesa(entradaId, mesa.id)
+                MesaRepository.actualizarDisponibilidad(mesa.id, EstadoMesa.RESERVADA.value)
+                NotificationService.notificarMesaAsignada(context, mesa.numero)
+                cargarListaEspera()
+                _uiState.value = WaitlistUiState.Success
+            } catch (e: Exception) {
+                _uiState.value = WaitlistUiState.Error("Error al asignar la mesa: ${e.message}")
+            }
+        }
+    }
+
+    /**
+     * Punto 10 (Cliente): Valida que el QR escaneado corresponda a la mesa asignada.
+     */
+    fun confirmarMesaEscaneada(
+        context: Context,
+        entradaId: String,
+        mesaEscaneada: Mesa,
+        onConfirmada: () -> Unit,
+        onNoCoincide: (numeroCorrecto: Int?) -> Unit
+    ) {
+        viewModelScope.launch {
+            try {
+                val entrada = WaitlistRepository.getPorId(entradaId)
+                if (entrada?.mesaId != mesaEscaneada.id) {
+                    val mesaCorrecta = entrada?.mesaId?.let { MesaRepository.getPorId(it) }
+                    onNoCoincide(mesaCorrecta?.numero)
+                    return@launch
+                }
+                WaitlistRepository.marcarAtendida(entradaId)
+                MesaRepository.actualizarDisponibilidad(mesaEscaneada.id, EstadoMesa.OCUPADA.value)
+                NotificationService.notificarPedidoAprobado(context, mesaEscaneada.numero)
+                onConfirmada()
+            } catch (e: Exception) {
+                _uiState.value = WaitlistUiState.Error("Error al confirmar la mesa: ${e.message}")
+            }
+        }
+    }
+
+    fun resetearEstado() {
+        _uiState.value = WaitlistUiState.Idle
+    }
+}

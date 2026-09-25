@@ -1,0 +1,59 @@
+package com.example.tfi.features.chat
+
+import android.content.Context
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.tfi.core.data.model.MensajeChat
+import com.example.tfi.core.data.repository.ChatRepository
+import com.example.tfi.shared.services.NotificationService
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+class ChatViewModel : ViewModel() {
+
+    private val _mensajes = MutableStateFlow<List<MensajeChat>>(emptyList())
+    val mensajes: StateFlow<List<MensajeChat>> = _mensajes.asStateFlow()
+
+    private val _cargando = MutableStateFlow(false)
+    val cargando: StateFlow<Boolean> = _cargando.asStateFlow()
+
+    fun cargarMensajes(mesaId: String) {
+        viewModelScope.launch {
+            try {
+                _mensajes.value = ChatRepository.getMensajesPorMesa(mesaId)
+            } catch (e: Exception) {
+                // fallback
+            }
+        }
+    }
+
+    fun enviarMensaje(
+        context: Context,
+        mesaId: String,
+        remitenteId: String,
+        remitenteNombre: String,
+        remitenteRol: String,
+        texto: String
+    ) {
+        if (texto.isBlank()) return
+        viewModelScope.launch {
+            try {
+                val nuevo = MensajeChat(
+                    id = java.util.UUID.randomUUID().toString(),
+                    mesaId = mesaId,
+                    remitenteId = remitenteId,
+                    remitenteNombre = remitenteNombre,
+                    remitenteRol = remitenteRol,
+                    mensaje = texto.trim()
+                )
+                ChatRepository.enviarMensaje(nuevo)
+                cargarMensajes(mesaId)
+                NotificationService.notificarMensajeChat(context, remitenteNombre, texto.trim())
+            } catch (e: Exception) {
+                // error manejado
+            }
+        }
+    }
+}

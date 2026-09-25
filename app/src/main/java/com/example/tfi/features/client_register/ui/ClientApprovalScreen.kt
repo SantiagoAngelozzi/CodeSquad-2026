@@ -205,45 +205,82 @@ private fun CardClientePendiente(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = cliente.nombreCompleto,
-                    color = MarronOscuro,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = BeigeTostado.copy(alpha = 0.3f)
-                ) {
-                    Text(
-                        text = "Pendiente",
-                        color = NaranjaTermacota,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                // Foto personal del cliente o inicial
+                if (!cliente.fotoUrl.isNullOrBlank()) {
+                    coil.compose.AsyncImage(
+                        model = cliente.fotoUrl,
+                        contentDescription = "Foto de ${cliente.nombreCompleto}",
+                        modifier = Modifier
+                            .size(72.dp)
+                            .clip(RoundedCornerShape(10.dp)),
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop
                     )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(72.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(BeigeTostado),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = cliente.nombres.take(1).uppercase(),
+                            color = MarronOscuro,
+                            fontSize = 28.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
-            }
 
-            Text(
-                text = "Email: ${cliente.email}",
-                color = TextoSecundario,
-                fontSize = 15.sp
-            )
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = cliente.nombreCompleto,
+                            color = MarronOscuro,
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = BeigeTostado.copy(alpha = 0.3f)
+                        ) {
+                            Text(
+                                text = "Pendiente",
+                                color = NaranjaTermacota,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
 
-            if (!cliente.dni.isNullOrBlank()) {
-                Text(
-                    text = "DNI: ${cliente.dni}",
-                    color = TextoSecundario,
-                    fontSize = 15.sp
-                )
+                    Spacer(Modifier.height(4.dp))
+
+                    Text(
+                        text = "Email: ${cliente.email}",
+                        color = TextoSecundario,
+                        fontSize = 13.sp
+                    )
+
+                    if (!cliente.dni.isNullOrBlank()) {
+                        Text(
+                            text = "DNI: ${cliente.dni}",
+                            color = TextoSecundario,
+                            fontSize = 13.sp
+                        )
+                    }
+                }
             }
 
             Row(

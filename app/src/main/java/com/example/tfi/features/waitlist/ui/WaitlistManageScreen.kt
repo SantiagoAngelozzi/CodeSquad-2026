@@ -1,0 +1,306 @@
+package com.example.tfi.features.waitlist.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.tfi.core.data.model.ListaEspera
+import com.example.tfi.core.data.model.Mesa
+import com.example.tfi.core.data.repository.MesaRepository
+import com.example.tfi.core.theme.*
+import com.example.tfi.features.waitlist.WaitlistUiState
+import com.example.tfi.features.waitlist.WaitlistViewModel
+import com.example.tfi.shared.components.*
+import kotlinx.coroutines.launch
+
+/**
+ * Pantalla de gestión de lista de espera para el Mètre (Punto 10).
+ * Permite visualizar comensales esperando y asignarles mesas disponibles.
+ */
+@Composable
+fun WaitlistManageScreen(
+    onVolver: () -> Unit,
+    viewModel: WaitlistViewModel = viewModel()
+) {
+    val context = LocalContext.current
+    val lista by viewModel.lista.collectAsState()
+    val uiState by viewModel.uiState.collectAsState()
+    val scope = rememberCoroutineScope()
+
+    var mesasLibres by remember { mutableStateOf<List<Mesa>>(emptyList()) }
+    var entradaParaAsignar by remember { mutableStateOf<ListaEspera?>(null) }
+    var dialogo by remember { mutableStateOf<Pair<TipoDialogo, String>?>(null) }
+
+    BackHandler {
+        onVolver()
+    }
+
+    LaunchedEffect(Unit) {
+        viewModel.cargarListaEspera()
+    }
+
+    LaunchedEffect(uiState) {
+        when (val estado = uiState) {
+            is WaitlistUiState.Error -> {
+                dialogo = TipoDialogo.ERROR to estado.mensaje
+                viewModel.resetearEstado()
+            }
+            is WaitlistUiState.Success -> viewModel.resetearEstado()
+            else -> Unit
+        }
+    }
+
+    CompanySpinner(
+        visible = uiState is WaitlistUiState.Loading,
+        mensaje = "Procesando asignación..."
+    )
+
+    CustomDialog(
+        visible = dialogo != null,
+        tipo = dialogo?.first ?: TipoDialogo.INFORMACION,
+        titulo = "Lista de espera",
+        mensaje = dialogo?.second.orEmpty(),
+        onAceptar = { dialogo = null }
+    )
+
+    // Diálogo modal para seleccionar mesa a asignar
+    entradaParaAsignar?.let { entrada ->
+        Dialog(onDismissRequest = { entradaParaAsignar = null }) {
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = SuperficieCarta,
+                shadowElevation = 6.dp
+            ) {
+                Column(
+                    modifier = Modifier
+                        .padding(20.dp)
+                        .fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = "Asignar mesa a ${entrada.nombre}",
+                        color = MarronOscuro,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp
+                    )
+
+                    if (mesasLibres.isEmpty()) {
+                        Text(
+                            text = "No hay mesas libres en este momento.",
+                            color = ErrorRojo,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    } else {
+                        Text(
+                            text = "Seleccioná una de las mesas disponibles:",
+                            color = TextoSecundario,
+                            fontSize = 14.sp
+                        )
+                    }
+
+                    LazyColumn(
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(mesasLibres, key = { it.id }) { mesa ->
+                            Button(
+                                onClick = {
+                                    viewModel.asignarMesa(context, entrada.id, mesa)
+                                    entradaParaAsignar = null
+                                },
+                                modifier = Modifier.fillMaxWidth().height(46.dp),
+                                shape = RoundedCornerShape(10.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = ExitoVerde,
+                                    contentColor = CremaClaro
+                                )
+                            ) {
+                                Text(
+                                    text = "Mesa ${mesa.numero} (${mesa.cantidadComensales} comensales - ${mesa.tipo.replaceFirstChar { it.uppercase() }})",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp
+                                )
+                            }
+                        }
+                    }
+
+                    OutlinedButton(
+                        onClick = { entradaParaAsignar = null },
+                        modifier = Modifier.fillMaxWidth().height(44.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MarronOscuro),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Contorno)
+                    ) {
+                        Text("Cancelar", fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(FondoApp)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        // Cabecera uniforme
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            BotonVolverAtras(onVolver = onVolver)
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = "Lista de espera - Mètre",
+                color = MarronOscuro,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        Text(
+            text = "Gestioná los comensales y asignales mesas libres.",
+            color = TextoSecundario,
+            fontSize = 14.sp,
+            modifier = Modifier.padding(start = 4.dp, bottom = 4.dp)
+        )
+
+        if (lista.isEmpty() && uiState !is WaitlistUiState.Loading) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentAlignment = Alignment.Center
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = SuperficieCarta,
+                    modifier = Modifier.padding(24.dp)
+                ) {
+                    Text(
+                        text = "No hay clientes esperando en este momento.",
+                        color = TextoSecundario,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(24.dp)
+                    )
+                }
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                items(lista, key = { it.id }) { entrada ->
+                    TarjetaEspera(
+                        entrada = entrada,
+                        onEliminar = { viewModel.eliminarDeLista(entrada.id) },
+                        onAsignarMesa = {
+                            scope.launch {
+                                mesasLibres = MesaRepository.getLibres()
+                                entradaParaAsignar = entrada
+                            }
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TarjetaEspera(
+    entrada: ListaEspera,
+    onEliminar: () -> Unit,
+    onAsignarMesa: () -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        color = SuperficieCarta,
+        shadowElevation = 2.dp
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(52.dp)
+                    .clip(CircleShape)
+                    .background(BeigeTostado),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = entrada.nombre.take(1).uppercase(),
+                    color = MarronOscuro,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = entrada.nombre,
+                    color = MarronOscuro,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = if (entrada.esAnonimo) "Cliente anónimo" else "Cliente registrado",
+                    color = TextoSecundario,
+                    fontSize = 13.sp
+                )
+            }
+
+            // Botón Quitar con RoundedCornerShape(10.dp) y borde rojo
+            OutlinedButton(
+                onClick = onEliminar,
+                shape = RoundedCornerShape(10.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = ErrorRojo),
+                border = androidx.compose.foundation.BorderStroke(1.dp, ErrorRojo),
+                modifier = Modifier.height(40.dp)
+            ) {
+                Text("Quitar", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            }
+
+            // Botón Asignar mesa con RoundedCornerShape(10.dp)
+            Button(
+                onClick = onAsignarMesa,
+                shape = RoundedCornerShape(10.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = BotonPrimario,
+                    contentColor = TextoSobreBoton
+                ),
+                modifier = Modifier.height(40.dp)
+            ) {
+                Text("Asignar", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            }
+        }
+    }
+}
