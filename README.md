@@ -26,6 +26,19 @@
 
 ---
 
+## Actualizaciones del README
+
+| # | Encargado | Fecha | 
+|---|---------------------|-----|
+| 1 | Angelozzi Santiago | 2/9 | 
+| 2 | Angelozzi Santiago | 3/9 | 
+| 3 | Angelozzi Santiago | 4/9 | 
+| 4 | Angelozzi Santiago | 12/9 | 
+| 5 | Angelozzi Santiago | 12/9 | 
+| 6 | Angelozzi Santiago | 25/9 |
+
+---
+
 ## Estado de tareas
 
 ### Preparación Inicial
@@ -47,16 +60,31 @@
 | Service de envio automatico de mails | ✅ Completo | Schmidt Tobias |
 | Splash Screen (estática y animada) con sonido de inicio/cierre | ✅ Completo | Schmidt Tobias |
 
-### Puntos funcionales (1 al 5)
+### Puntos funcionales
 
-| Punto | Módulo                   | Estado      | Responsable        | Fecha inicio | Fecha fin  | Branch                     |
+| Punto | Módulo                   | Estado      | Asignado        | Fecha inicio | Fecha fin  | Branch                     |
 | ----- | ------------------------ | ----------- | ------------------ | ------------ | ---------- | -------------------------- |
-| 1     | Agregar un empleado      | ✅ Completo | Angelozzi Santiago | 7/9 | 12/9 | `punto-1-empleado` |
-| 2     | Agregar un nuevo plato   | ✅ Completo | Gatto Catriel      | 5/9 | 12/9 | `test/pre-deploy`    |
+| 1     | Agregar un empleado      | ✅ Completo | Angelozzi Santiago | 5/9 | 12/9 | `punto-1-empleado` |
+| 2     | Agregar un nuevo plato   | ✅ Completo | Gatto Catriel      | 5/9 | 12/9 | `test/pre-deploy`   |
 | 3     | Agregar una nueva bebida | ✅ Completo | Gatto Catriel      | 5/9 | 12/9 | `test/pre-deploy`   |
-| 4     | Agregar una nueva mesa   | ✅ Completo | Famozo Luca        | 8/9 | 12/9 | `feature/mesas`     |
-| 5     | Registrar un cliente     | ✅ Completo    | Famozo Luca         |11/9 | 23/9 | `feature/registro-cliente`  |
-
+| 4     | Agregar una nueva mesa   | ✅ Completo | Famozo Luca        | 5/9 | 12/9 | `feature/mesas`     |
+| 5     | Crear un cliente registrado | ✅ Completo | Famozo Luca     | 5/9 | 12/9 | `feature/registro-cliente`  |
+| 6     | Verificar ingreso del cliente registrado                      | ✅ Completo | Schmidt Tobias     | 12/9 | 19/9 | |
+| 7     | El dueño o supervisor rechaza a un cliente                    | ✅ Completo | Schmidt Tobias     | 12/9 | 19/9 | |
+| 8     | El dueño o supervisor acepta a un cliente registrado          | ✅ Completo | Schmidt Tobias     | 12/9 | 19/9 | |
+| 9     | Ingresar al local cómo un cliente anónimo                     | ✅ Completo | Famozo Luca        | 12/9 | 19/9 | |
+| 10    | El metre asigna una mesa a un cliente registrado              | ✅ Completo | Famozo Luca        | 12/9 | 19/9 | |
+| 11    | QR Mesa: Ver menú (3 fotos) y Chat de consulta rápida al mozo | ✅ Completo | Gatto Catriel      | 19/9 | 25/9 | |
+| 12    | Realizar pedido de comensales (Cálculo de tiempo y Total)     | ✅ Completo | Gatto Catriel      | 19/9 | 25/9 | |
+| 13    | Rechazar pedido para modificación por el cliente              | ✅ Completo | Gatto Catriel      | 19/9 | 25/9 | |
+| 14    | Confirmar pedido y derivar a sectores                         | ✅ Completo | Gatto Catriel      | 19/9 | 25/9 | |
+| 15    | Juegos interactivos para descuentos (10%, 15%, 20%)           | 🟪 Pendiente| Schmidt Tobias     | | |   |
+| 16    | Sector Cocina: Recibe, visualiza y lista pedidos pendientes   | ✅ Completo | Gatto Catriel      | 19/9 | 25/9 | |
+| 17    | Sector Bar: Recibe, visualiza y lista pedidos pendientes      | ✅ Completo | Gatto Catriel      | 19/9 | 25/9 | |
+| 18    | Aviso de sectores a mozo de que pedido está listo             | 🟪 Pendiente| Angelozzi Santiago | |  | |
+| 19    | Mozo entrega pedido (Cliente confirma en App)                 | 🟪 Pendiente| Angelozzi Santiago |  |  |    |
+| 20    | Completar encuesta de satisfacción (una por estadía)          | 🟪 Pendiente| Angelozzi Santiago |  |  |    |
+| 21    | Pedir cuenta (QR Propina, Descuentos Juegos, Total)           | 🟪 Pendiente| Famozo Luca        |  |  |    |
 ---
 
 ## Índice de imágenes
@@ -81,49 +109,72 @@
 
 ---
 
-###  Pantallas de presentación (Splash)
+###  Pantallas de presentación (Splash estatico y dinamico)
 
-<img width="260" alt="Pantalla Splash" src="https://github.com/user-attachments/assets/b001b282-7d89-46d6-9d70-8412568998fd" />
-
----
-
-###  Login e ingreso rápido
-
-<img width="260" alt="Login e ingreso rápido" src="https://github.com/user-attachments/assets/b6e2cdc9-6d91-49a4-8c14-e79be321c404" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/c4bd4112-ceae-4537-981a-13dafdf8b781" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/fae75fba-6eed-4478-bf39-e92802c17ce3" />
 
 ---
 
-###  pantalla - Agregar empleado
+###  Pantallas - Login e ingreso rápido
 
-<img width="260" alt="Agregar empleado" src="https://github.com/user-attachments/assets/8ca0bac5-8b94-43c6-9ddf-3a52fc541a6b" />
-
----
-
-### pantallas - Agregar plato / carta de platos
-
-<img width="260" alt="Agregar plato" src="https://github.com/user-attachments/assets/039cf26c-6c9f-4367-a0e1-1f149549d5d5"  />
-<img width="260" alt="carta de platos" src="https://github.com/user-attachments/assets/bb12c13e-b99c-48fb-b62a-3d9cc0d0f809" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/4460c08f-5db4-473c-9f3f-54e2997cc17c" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/fca89669-23d3-496c-ba3e-da513e60c860" />
 
 ---
 
-### pantallas - Agregar bebida / carta de bebidas
+###  Pantallas - dueño/supervisor
 
-<img width="260" alt="Agregar bebida" src="https://github.com/user-attachments/assets/ec6a90a2-5a39-4434-9a5e-f3a57361a747" />
-<img width="260" alt="carta de bebida" src="https://github.com/user-attachments/assets/11e64e7f-f464-4f14-beb6-c9d7e6a84188" />
-
----
-
-### pantallas - Agregar mesa
-
-<img width="260" alt="Agregar mesa" src="https://github.com/user-attachments/assets/10f89c90-19bc-493a-89aa-32af7df43be0" />
-&nbsp;&nbsp;&nbsp;
-<img width="260" alt="Listado de mesas" src="https://github.com/user-attachments/assets/a861ac04-1b7f-4ae2-93be-28f9f3e0e326" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/ef2d64bd-04f3-428c-b814-0838486bdae1" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/1d42a116-66c8-4638-a7ac-19af59b0abca" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/6513bd2f-d0e0-41e2-bc09-67863015c172" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/ea2d8fcf-bd51-4e65-b5d6-7dda0ec2e013" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/8790f76f-d3be-492b-b60b-c769468f0cdc" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/0573b382-2a64-4218-8edb-e1b17a83b8e6" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/22f78b96-5e1d-4b76-99fc-5c39f784ef37" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/86ee4cef-2f0d-42df-8a76-2d54f2bf77a8" />
 
 ---
 
-### 👥 Punto 5 - Registro de cliente
+### Pantallas - Cliente
 
-<!-- TODO: Agregar captura del registro de cliente -->
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/69577ad6-c907-4c41-85d3-4da4a4f46ed1" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/8b308099-ea2a-4bc1-a885-1fd5e21b7fc4" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/c2c8b3bc-252f-4fd9-85f5-47023a85e96f" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/5c205be7-1821-4200-9e22-486475e17119" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/1f08e53a-fd9b-4e0d-b821-f2854a2fb809" />
+
+---
+
+### Pantallas - Cantinero
+
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/89d5ba67-1ca2-4b8a-b562-1a9e7579637b" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/7ceafd84-d09c-45dd-9c8a-5126eb2a2746" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/587a56f4-487e-49e2-8e1a-e7f2f77be562" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/1bda987d-3056-4398-9350-8b9fa42d6f7b" />
+
+---
+
+### Pantallas - Cocinero 
+
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/706e5d63-e75f-4a1b-b17c-3dfb88dd9dc2" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/176b6ec4-6c8f-4e47-841a-9e45beb6612e" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/5826d82e-38ac-4ae7-8e58-b6c0a3870c29" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/f574c467-e78e-4102-94f5-3d2eeaa03a92" />
+
+---
+
+### Pamtallas - Mozo
+
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/7d97a88d-f8a0-4509-a52f-ca6fc6185efa" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/055f35c9-3d3a-4f7b-b2b6-2fc9b1efed98" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/5560f9f0-7f65-4834-be51-8cef99071231" />
+
+---
+### Pamtallas - Metre
+<img width="260"  alt="image"  src="https://github.com/user-attachments/assets/863689f9-2598-4575-8936-1605337a6ef0" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/a93c37c0-9d0b-4488-b694-740077f57b71" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/dba2e84b-717a-4fa5-9026-3440d9339706" />
 
 ---
 
