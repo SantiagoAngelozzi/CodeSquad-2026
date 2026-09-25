@@ -188,31 +188,74 @@ fun MenuDrinksListScreen(
                 }
 
                 else -> {
-                    LazyColumn(
+                    val paresBebidas = remember(bebidas) { bebidas.chunked(2) }
+                    val verticalPagerState = rememberPagerState(pageCount = { paresBebidas.size })
+
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .weight(1f),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                            .weight(1f)
                     ) {
-                        items(bebidas, key = { it.id }) { bebida ->
-                            BebidaCard(
-                                bebida = bebida,
-                                cantidad = cantidades[bebida.id] ?: 0,
-                                onIncrementar = {
-                                    val actual = cantidades[bebida.id] ?: 0
-                                    cantidades = cantidades + (bebida.id to actual + 1)
-                                },
-                                onDecrementar = {
-                                    val actual = cantidades[bebida.id] ?: 0
-                                    if (actual > 1) {
-                                        cantidades = cantidades + (bebida.id to actual - 1)
-                                    } else {
-                                        cantidades = cantidades - bebida.id
-                                    }
-                                },
-                                onFotoClick = { url -> expandedImageUrl = url }
-                            )
+                        VerticalPager(
+                            state = verticalPagerState,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                            pageSpacing = 10.dp
+                        ) { page ->
+                            val par = paresBebidas[page]
+                            Column(
+                                modifier = Modifier.fillMaxSize(),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                par.forEach { bebida ->
+                                    BebidaCard(
+                                        bebida = bebida,
+                                        cantidad = cantidades[bebida.id] ?: 0,
+                                        onIncrementar = {
+                                            val actual = cantidades[bebida.id] ?: 0
+                                            cantidades = cantidades + (bebida.id to actual + 1)
+                                        },
+                                        onDecrementar = {
+                                            val actual = cantidades[bebida.id] ?: 0
+                                            if (actual > 1) {
+                                                cantidades = cantidades + (bebida.id to actual - 1)
+                                            } else {
+                                                cantidades = cantidades - bebida.id
+                                            }
+                                        },
+                                        onFotoClick = { url -> expandedImageUrl = url }
+                                    )
+                                }
+                            }
+                        }
+
+                        // Indicador de página tipo reel sutil
+                        if (paresBebidas.size > 1) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 2.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = SuperficieCartaOscura.copy(alpha = 0.85f),
+                                    border = BorderStroke(1.dp, BeigeTostado.copy(alpha = 0.5f))
+                                ) {
+                                    val desde = verticalPagerState.currentPage * 2 + 1
+                                    val hasta = minOf((verticalPagerState.currentPage + 1) * 2, bebidas.size)
+                                    Text(
+                                        text = "$desde-$hasta de ${bebidas.size}",
+                                        color = MarronOscuro,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -300,12 +343,12 @@ private fun BebidaCard(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         color = SuperficieCarta,
         border = BorderStroke(1.dp, BeigeTostado.copy(alpha = 0.7f)),
-        shadowElevation = 4.dp
+        shadowElevation = 3.dp
     ) {
-        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
 
             // --- Carrusel de fotos (una a la vez) con indicador de puntos ---
             val fotosDisponibles = listOf(
@@ -318,7 +361,7 @@ private fun BebidaCard(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(150.dp)
+                        .height(130.dp)
                 ) {
                     HorizontalPager(
                         state = pagerState,
@@ -330,7 +373,7 @@ private fun BebidaCard(
                             contentDescription = "Foto ${page + 1} de ${bebida.nombre}",
                             modifier = Modifier
                                 .fillMaxSize()
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(RoundedCornerShape(10.dp))
                                 .clickable { onFotoClick(url) },
                             contentScale = ContentScale.Crop
                         )
@@ -341,17 +384,17 @@ private fun BebidaCard(
                         Row(
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
-                                .padding(bottom = 6.dp)
-                                .background(MarronOscuro.copy(alpha = 0.65f), RoundedCornerShape(10.dp))
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                .padding(bottom = 4.dp)
+                                .background(MarronOscuro.copy(alpha = 0.65f), RoundedCornerShape(8.dp))
+                                .padding(horizontal = 6.dp, vertical = 3.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             repeat(fotosDisponibles.size) { index ->
                                 val activo = pagerState.currentPage == index
                                 Box(
                                     modifier = Modifier
-                                        .size(if (activo) 7.dp else 5.dp)
+                                        .size(if (activo) 6.dp else 4.dp)
                                         .clip(CircleShape)
                                         .background(if (activo) NaranjaTermacota else CremaClaro.copy(alpha = 0.7f))
                                 )
@@ -359,28 +402,28 @@ private fun BebidaCard(
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(6.dp))
             }
 
             // --- Info de la bebida ---
             Text(
                 text = bebida.nombre,
                 color = MarronOscuro,
-                fontSize = 18.sp,
+                fontSize = 17.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = bebida.descripcion,
                 color = TextoSecundario,
-                fontSize = 13.sp,
-                lineHeight = 17.sp,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             // --- Fila inferior: Precio, Tiempo y Controles de Pedido ---
             Row(

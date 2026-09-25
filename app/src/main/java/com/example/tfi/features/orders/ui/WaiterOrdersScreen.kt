@@ -29,6 +29,7 @@ import com.example.tfi.shared.components.*
 @Composable
 fun WaiterOrdersScreen(
     onVolver: () -> Unit,
+    onAbrirChat: (mesaId: String, numeroMesa: Int) -> Unit = { _, _ -> },
     viewModel: OrdersViewModel = viewModel()
 ) {
     val context = LocalContext.current
@@ -44,8 +45,11 @@ fun WaiterOrdersScreen(
         onVolver()
     }
 
-    LaunchedEffect(Unit) {
-        viewModel.cargarPedidosPendientes()
+    DisposableEffect(Unit) {
+        viewModel.iniciarObservacionPedidosPendientes()
+        onDispose {
+            viewModel.detenerObservacionPedidosPendientes()
+        }
     }
 
     LaunchedEffect(uiState) {
@@ -224,7 +228,8 @@ fun WaiterOrdersScreen(
                             motivoRechazo = ""
                             errorMotivo = null
                             pedidoParaRechazar = pedido
-                        }
+                        },
+                        onAbrirChat = { onAbrirChat(pedido.mesaId, pedido.numeroMesa) }
                     )
                 }
             }
@@ -236,7 +241,8 @@ fun WaiterOrdersScreen(
 private fun CardPedidoPendiente(
     pedido: Pedido,
     onConfirmar: () -> Unit,
-    onRechazar: () -> Unit
+    onRechazar: () -> Unit,
+    onAbrirChat: () -> Unit
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -352,6 +358,18 @@ private fun CardPedidoPendiente(
                 ) {
                     Text("Confirmar", fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 }
+            }
+
+            OutlinedButton(
+                onClick = onAbrirChat,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(40.dp),
+                shape = RoundedCornerShape(10.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MarronOscuro),
+                border = androidx.compose.foundation.BorderStroke(1.dp, BeigeTostado)
+            ) {
+                Text("Chat con Mesa ${pedido.numeroMesa}", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
             }
         }
     }

@@ -8,9 +8,12 @@ import com.example.tfi.core.data.model.ItemPedido
 import com.example.tfi.core.data.model.Pedido
 import com.example.tfi.core.data.repository.PedidoRepository
 import com.example.tfi.shared.services.NotificationService
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 sealed class OrdersUiState {
@@ -71,6 +74,28 @@ class OrdersViewModel : ViewModel() {
         }
     }
 
+    private var jobPedidosPendientes: Job? = null
+
+    /** Punto 13 (Mozo): Observación periódica de comandas pendientes para sync multi-dispositivo */
+    fun iniciarObservacionPedidosPendientes() {
+        jobPedidosPendientes?.cancel()
+        jobPedidosPendientes = viewModelScope.launch {
+            while (isActive) {
+                try {
+                    _pedidosPendientes.value = PedidoRepository.getPedidosPendientes()
+                } catch (e: Exception) {
+                    // Silenciar fallos transitorios de conexión
+                }
+                delay(2500)
+            }
+        }
+    }
+
+    fun detenerObservacionPedidosPendientes() {
+        jobPedidosPendientes?.cancel()
+        jobPedidosPendientes = null
+    }
+
     /** Punto 13 (Mozo): Carga todos los pedidos pendientes */
     fun cargarPedidosPendientes() {
         viewModelScope.launch {
@@ -80,6 +105,28 @@ class OrdersViewModel : ViewModel() {
                 _uiState.value = OrdersUiState.Error("Error al cargar pedidos: ${e.message}")
             }
         }
+    }
+
+    private var jobPedidoMesa: Job? = null
+
+    /** Observación periódica del pedido de una mesa */
+    fun iniciarObservacionPedidoMesa(mesaId: String) {
+        jobPedidoMesa?.cancel()
+        jobPedidoMesa = viewModelScope.launch {
+            while (isActive) {
+                try {
+                    _pedidoActualMesa.value = PedidoRepository.getUltimoPedidoMesa(mesaId)
+                } catch (e: Exception) {
+                    // Silenciar
+                }
+                delay(2500)
+            }
+        }
+    }
+
+    fun detenerObservacionPedidoMesa() {
+        jobPedidoMesa?.cancel()
+        jobPedidoMesa = null
     }
 
     /** Carga el pedido activo de una mesa puntual */

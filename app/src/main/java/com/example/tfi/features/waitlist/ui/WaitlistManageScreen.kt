@@ -50,8 +50,11 @@ fun WaitlistManageScreen(
         onVolver()
     }
 
-    LaunchedEffect(Unit) {
-        viewModel.cargarListaEspera()
+    DisposableEffect(Unit) {
+        viewModel.iniciarObservacionListaEspera()
+        onDispose {
+            viewModel.detenerObservacion()
+        }
     }
 
     LaunchedEffect(uiState) {

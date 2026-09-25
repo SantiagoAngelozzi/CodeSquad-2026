@@ -75,32 +75,33 @@ fun LoginScreen(
         onDismissRequest = {}
     )
 
-    // — Pantalla scrollable —
+    // — Pantalla sin necesidad de scroll en pantallas estándar —
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(FondoApp)
+            .statusBarsPadding()
+            .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp)
-            .padding(top = 40.dp, bottom = 14.dp),
+            .padding(horizontal = 20.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
 
         // --- Logo + subtítulo ---
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Image(
                 painter = painterResource(id = R.drawable.logo),
                 contentDescription = "Logo Sabores",
-                modifier = Modifier.size(105.dp)
+                modifier = Modifier.size(72.dp)
             )
             Text(
                 text = "Sistema de gestión de restaurante",
                 color = TextoSecundario,
-                fontSize = 15.sp,
+                fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.Center
             )
@@ -108,24 +109,24 @@ fun LoginScreen(
 
         HorizontalDivider(
             color = BeigeTostado,
-            modifier = Modifier.padding(vertical = 2.dp)
+            modifier = Modifier.padding(vertical = 1.dp)
         )
 
         // --- Formulario de login ---
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(14.dp),
             color = SuperficieCarta,
-            shadowElevation = 4.dp
+            shadowElevation = 3.dp
         ) {
             Column(
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 22.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
                     text = "Iniciar sesión",
                     color = MarronOscuro,
-                    fontSize = 20.sp,
+                    fontSize = 18.sp,
                     fontWeight = FontWeight.Bold
                 )
 
@@ -133,26 +134,26 @@ fun LoginScreen(
                 if (errorCredenciales != null) {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(8.dp),
                         color = ErrorRojo.copy(alpha = 0.12f),
-                        border = androidx.compose.foundation.BorderStroke(1.5.dp, ErrorRojo)
+                        border = androidx.compose.foundation.BorderStroke(1.dp, ErrorRojo)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
                                 text = "⚠",
-                                fontSize = 22.sp,
+                                fontSize = 18.sp,
                                 color = ErrorRojo
                             )
                             Text(
                                 text = errorCredenciales ?: "Credenciales incorrectas. Verificá tu correo y contraseña.",
                                 color = ErrorRojo,
-                                fontSize = 14.sp,
+                                fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
-                                lineHeight = 18.sp
+                                lineHeight = 16.sp
                             )
                         }
                     }
@@ -208,28 +209,35 @@ fun LoginScreen(
                     }
                 )
 
-                TextButton(
-                    onClick = onIrARegistroCliente,
-                    modifier = Modifier.fillMaxWidth()
+                // Enlaces agrupados estrechamente sin espacio excesivo
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(0.dp)
                 ) {
-                    Text(
-                        text = "¿No tenés cuenta? Registrarme como cliente",
-                        color = NaranjaTermacota,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
+                    TextButton(
+                        onClick = onIrARegistroCliente,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = "¿No tenés cuenta? Registrarme como cliente",
+                            color = NaranjaTermacota,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
 
-                TextButton(
-                    onClick = onIrAClienteAnonimo,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = "Ingresar como cliente anónimo",
-                        color = TextoSecundario,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
+                    TextButton(
+                        onClick = onIrAClienteAnonimo,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = "Ingresar como cliente anónimo",
+                            color = TextoSecundario,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                 }
             }
         }
@@ -237,13 +245,13 @@ fun LoginScreen(
         // --- Speed Dial — centrado debajo del formulario ---
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.padding(top = 8.dp)
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.padding(top = 2.dp)
         ) {
             Text(
                 text = "Acceso rápido por perfil",
                 color = TextoSecundario,
-                fontSize = 15.sp,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.Bold
             )
             SpeedDialFab(
@@ -262,19 +270,19 @@ fun LoginScreen(
         // --- Pie y Bandera de Argentina ---
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.padding(bottom = 6.dp)
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.padding(bottom = 2.dp)
         ) {
             Text(
                 text = "CodeSquad · TFI 2026 · UTN Avellaneda",
                 color = TextoSecundario.copy(alpha = 0.75f),
-                fontSize = 13.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.Center
             )
             BanderaArgentina(
-                ancho = 32.dp,
-                alto = 20.dp
+                ancho = 28.dp,
+                alto = 18.dp
             )
         }
     }

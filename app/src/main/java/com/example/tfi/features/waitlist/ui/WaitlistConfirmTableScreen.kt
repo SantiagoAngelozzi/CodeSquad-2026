@@ -17,9 +17,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.tfi.core.data.model.ListaEspera
 import com.example.tfi.core.data.model.Mesa
 import com.example.tfi.core.data.repository.MesaRepository
+import com.example.tfi.core.data.repository.WaitlistRepository
 import com.example.tfi.core.theme.*
 import com.example.tfi.features.waitlist.WaitlistViewModel
 import com.example.tfi.shared.components.*
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
@@ -45,9 +48,18 @@ fun WaitlistConfirmTableScreen(
         onVolver()
     }
 
-    LaunchedEffect(miEntrada.mesaId) {
-        miEntrada.mesaId?.let { id ->
-            mesaAsignada = MesaRepository.getPorId(id)
+    LaunchedEffect(miEntrada.id) {
+        while (isActive) {
+            try {
+                val entradaActual = WaitlistRepository.getPorId(miEntrada.id)
+                val mId = entradaActual?.mesaId ?: miEntrada.mesaId
+                if (mId != null && (mesaAsignada == null || mesaAsignada?.id != mId)) {
+                    mesaAsignada = MesaRepository.getPorId(mId)
+                }
+            } catch (e: Exception) {
+                // Silenciar error momentáneo de red
+            }
+            delay(2000)
         }
     }
 

@@ -9,6 +9,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
@@ -23,6 +24,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.tfi.core.data.model.ListaEspera
@@ -153,7 +155,13 @@ private fun AppFlow() {
             is Pantalla.WaitlistManage -> pantalla = Pantalla.Home(p.perfil)
             is Pantalla.WaitlistConfirmTable -> pantalla = Pantalla.Home(p.perfil)
             is Pantalla.TableOrderMenu -> pantalla = Pantalla.Home(p.perfil)
-            is Pantalla.ChatMesa -> pantalla = Pantalla.TableOrderMenu(p.mesa, p.perfil)
+            is Pantalla.ChatMesa -> pantalla = if (p.perfil.rol == "cliente_registrado" || p.perfil.rol == "cliente_anonimo") {
+                Pantalla.TableOrderMenu(p.mesa, p.perfil)
+            } else if (p.perfil.rol == "mozo") {
+                Pantalla.WaiterOrders(p.perfil)
+            } else {
+                Pantalla.Home(p.perfil)
+            }
             is Pantalla.WaiterOrders -> pantalla = Pantalla.Home(p.perfil)
             is Pantalla.OrderEdit -> pantalla = Pantalla.Home(p.perfil)
             else -> Unit
@@ -269,11 +277,33 @@ private fun AppFlow() {
         is Pantalla.ChatMesa -> ChatScreen(
             mesa = p.mesa,
             perfil = p.perfil,
-            onVolver = { pantalla = Pantalla.TableOrderMenu(p.mesa, p.perfil) }
+            onVolver = {
+                pantalla = if (p.perfil.rol == "cliente_registrado" || p.perfil.rol == "cliente_anonimo") {
+                    Pantalla.TableOrderMenu(p.mesa, p.perfil)
+                } else if (p.perfil.rol == "mozo") {
+                    Pantalla.WaiterOrders(p.perfil)
+                } else {
+                    Pantalla.Home(p.perfil)
+                }
+            }
         )
 
         is Pantalla.WaiterOrders -> WaiterOrdersScreen(
-            onVolver = { pantalla = Pantalla.Home(p.perfil) }
+            onVolver = { pantalla = Pantalla.Home(p.perfil) },
+            onAbrirChat = { mesaId, numeroMesa ->
+                scope.launch {
+                    val mesaEncontrada = MesaRepository.getPorId(mesaId) ?: Mesa(
+                        id = mesaId,
+                        numero = numeroMesa,
+                        cantidadComensales = 4,
+                        tipo = "estandar",
+                        disponibilidad = com.example.tfi.core.data.model.EstadoMesa.OCUPADA.value,
+                        fotoUrl = null,
+                        codigoQr = "MESA-$numeroMesa"
+                    )
+                    pantalla = Pantalla.ChatMesa(mesaEncontrada, p.perfil)
+                }
+            }
         )
 
         is Pantalla.OrderEdit -> OrderEditScreen(
@@ -502,42 +532,77 @@ private fun HomePlaceholder(
             HorizontalDivider(color = BeigeTostado.copy(alpha = 0.5f))
 
             if (perfil.rol == "dueno" || perfil.rol == "supervisor") {
-                CustomButton(
-                    texto = "Agregar empleado",
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = onAgregarEmpleado
+                Text(
+                    text = "Acciones del Panel",
+                    color = MarronOscuro,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.fillMaxWidth()
                 )
-                Spacer(Modifier.height(8.dp))
-                CustomButton(
-                    texto = "Aprobar clientes",
+
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    onClick = onAprobarClientes
-                )
-                Spacer(Modifier.height(8.dp))
-                CustomButton(
-                    texto = "Dar de alta Mesa",
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = onAltaMesa
-                )
-                Spacer(Modifier.height(8.dp))
-                CustomButton(
-                    texto = "Ver Mesas",
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = onVerMesas
-                )
-                Spacer(Modifier.height(8.dp))
-                CustomButton(
-                    texto = "Gestionar Lista de Espera (Mètre)",
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = onVerListaEspera
-                )
-                Spacer(Modifier.height(8.dp))
-                CustomButton(
-                    texto = "Ver Comandas (Mozo)",
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = onVerComandasMozo
-                )
-                Spacer(Modifier.height(8.dp))
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        BotonAccionCuadrado(
+                            numero = 1,
+                            titulo = "Agregar\nEmpleado",
+                            iconoRes = R.drawable.supervisor,
+                            modifier = Modifier.weight(1f),
+                            onClick = onAgregarEmpleado
+                        )
+                        BotonAccionCuadrado(
+                            numero = 2,
+                            titulo = "Aprobar\nClientes",
+                            iconoRes = R.drawable.cliente,
+                            modifier = Modifier.weight(1f),
+                            onClick = onAprobarClientes
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        BotonAccionCuadrado(
+                            numero = 3,
+                            titulo = "Dar de Alta\nMesa",
+                            iconoRes = R.drawable.metre,
+                            modifier = Modifier.weight(1f),
+                            onClick = onAltaMesa
+                        )
+                        BotonAccionCuadrado(
+                            numero = 4,
+                            titulo = "Ver\nMesas",
+                            iconoRes = R.drawable.metre,
+                            modifier = Modifier.weight(1f),
+                            onClick = onVerMesas
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        BotonAccionCuadrado(
+                            numero = 5,
+                            titulo = "Lista de\nEspera",
+                            iconoRes = R.drawable.metre,
+                            modifier = Modifier.weight(1f),
+                            onClick = onVerListaEspera
+                        )
+                        BotonAccionCuadrado(
+                            numero = 6,
+                            titulo = "Ver\nComandas",
+                            iconoRes = R.drawable.mozo,
+                            modifier = Modifier.weight(1f),
+                            onClick = onVerComandasMozo
+                        )
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
             }
 
             CustomButton(
@@ -548,6 +613,69 @@ private fun HomePlaceholder(
                     onCerrarSesion()
                 }
             )
+        }
+    }
+}
+
+@Composable
+private fun BotonAccionCuadrado(
+    numero: Int,
+    titulo: String,
+    iconoRes: Int? = null,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier
+            .height(115.dp)
+            .fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = SuperficieCarta,
+        border = androidx.compose.foundation.BorderStroke(1.2.dp, BeigeTostado.copy(alpha = 0.8f)),
+        shadowElevation = 3.dp
+    ) {
+        Box(modifier = Modifier.fillMaxSize().padding(8.dp)) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .size(26.dp)
+                    .clip(CircleShape)
+                    .background(NaranjaTermacota),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "$numero",
+                    color = CremaClaro,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = 14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                if (iconoRes != null) {
+                    Icon(
+                        painter = painterResource(id = iconoRes),
+                        contentDescription = titulo,
+                        modifier = Modifier.size(28.dp),
+                        tint = MarronOscuro
+                    )
+                    Spacer(Modifier.height(4.dp))
+                }
+                Text(
+                    text = titulo,
+                    color = MarronOscuro,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    lineHeight = 16.sp
+                )
+            }
         }
     }
 }

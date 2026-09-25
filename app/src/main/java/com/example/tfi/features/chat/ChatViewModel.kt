@@ -6,9 +6,12 @@ import androidx.lifecycle.viewModelScope
 import com.example.tfi.core.data.model.MensajeChat
 import com.example.tfi.core.data.repository.ChatRepository
 import com.example.tfi.shared.services.NotificationService
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 class ChatViewModel : ViewModel() {
@@ -18,6 +21,28 @@ class ChatViewModel : ViewModel() {
 
     private val _cargando = MutableStateFlow(false)
     val cargando: StateFlow<Boolean> = _cargando.asStateFlow()
+
+    private var jobChat: Job? = null
+
+    /** Observación continua del chat de una mesa para interacción simultánea multi-dispositivo */
+    fun iniciarObservacionChat(mesaId: String) {
+        jobChat?.cancel()
+        jobChat = viewModelScope.launch {
+            while (isActive) {
+                try {
+                    _mensajes.value = ChatRepository.getMensajesPorMesa(mesaId)
+                } catch (e: Exception) {
+                    // Silenciar fallos de red transitorios
+                }
+                delay(1800)
+            }
+        }
+    }
+
+    fun detenerObservacionChat() {
+        jobChat?.cancel()
+        jobChat = null
+    }
 
     fun cargarMensajes(mesaId: String) {
         viewModelScope.launch {

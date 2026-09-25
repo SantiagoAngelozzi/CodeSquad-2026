@@ -9,9 +9,12 @@ import com.example.tfi.core.data.model.Mesa
 import com.example.tfi.core.data.repository.MesaRepository
 import com.example.tfi.core.data.repository.WaitlistRepository
 import com.example.tfi.shared.services.NotificationService
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 sealed class WaitlistUiState {
@@ -65,6 +68,28 @@ class WaitlistViewModel : ViewModel() {
                 _uiState.value = WaitlistUiState.Error("No se pudo unir a la lista de espera: ${e.message}")
             }
         }
+    }
+
+    private var jobObservacion: Job? = null
+
+    /** Punto 10: Inicia observación periódica de la lista de espera para sincronización multi-dispositivo. */
+    fun iniciarObservacionListaEspera() {
+        jobObservacion?.cancel()
+        jobObservacion = viewModelScope.launch {
+            while (isActive) {
+                try {
+                    _lista.value = WaitlistRepository.getEsperando()
+                } catch (e: Exception) {
+                    // Silenciar errores temporales de conexión en background polling
+                }
+                delay(2500)
+            }
+        }
+    }
+
+    fun detenerObservacion() {
+        jobObservacion?.cancel()
+        jobObservacion = null
     }
 
     /** Punto 10 (Mètre): Carga las personas esperando mesa. */

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -293,30 +294,72 @@ fun TableOrderMenuScreen(
                     Text("Cargando la carta...", color = TextoSecundario, fontSize = 15.sp)
                 }
             } else {
-                LazyColumn(
+                val paresItems = remember(itemsAMostrar) { itemsAMostrar.chunked(2) }
+                val verticalPagerState = rememberPagerState(pageCount = { paresItems.size })
+
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
-                        .padding(horizontal = 14.dp, vertical = 6.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(itemsAMostrar, key = { it.id }) { prod ->
-                        val cant = cantidades[prod.id] ?: 0
-                        CardProductoCompacta(
-                            producto = prod,
-                            cantidad = cant,
-                            onIncrementar = {
-                                cantidades = cantidades + (prod.id to cant + 1)
-                            },
-                            onDecrementar = {
-                                if (cant > 1) {
-                                    cantidades = cantidades + (prod.id to cant - 1)
-                                } else {
-                                    cantidades = cantidades - prod.id
-                                }
-                            },
-                            onFotoClick = { url -> expandedImageUrl = url }
-                        )
+                    VerticalPager(
+                        state = verticalPagerState,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                        pageSpacing = 10.dp
+                    ) { page ->
+                        val par = paresItems[page]
+                        Column(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            par.forEach { prod ->
+                                val cant = cantidades[prod.id] ?: 0
+                                CardProductoCompacta(
+                                    producto = prod,
+                                    cantidad = cant,
+                                    onIncrementar = {
+                                        cantidades = cantidades + (prod.id to cant + 1)
+                                    },
+                                    onDecrementar = {
+                                        if (cant > 1) {
+                                            cantidades = cantidades + (prod.id to cant - 1)
+                                        } else {
+                                            cantidades = cantidades - prod.id
+                                        }
+                                    },
+                                    onFotoClick = { url -> expandedImageUrl = url }
+                                )
+                            }
+                        }
+                    }
+
+                    if (paresItems.size > 1) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 2.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = SuperficieCartaOscura.copy(alpha = 0.85f),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, BeigeTostado.copy(alpha = 0.5f))
+                            ) {
+                                val desde = verticalPagerState.currentPage * 2 + 1
+                                val hasta = minOf((verticalPagerState.currentPage + 1) * 2, itemsAMostrar.size)
+                                Text(
+                                    text = "$desde-$hasta de ${itemsAMostrar.size}",
+                                    color = MarronOscuro,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -412,15 +455,15 @@ private fun CardProductoCompacta(
         border = androidx.compose.foundation.BorderStroke(1.dp, BeigeTostado.copy(alpha = 0.8f)),
         shadowElevation = 2.dp
     ) {
-        Column(modifier = Modifier.padding(10.dp)) {
-            // Carrusel compacto de fotos (~150dp para que quepan 2 tarjetas por scroll)
+        Column(modifier = Modifier.padding(8.dp)) {
+            // Carrusel compacto de fotos (~130dp para que quepan 2 tarjetas por página)
             val fotos = producto.fotos.filter { it.isNotBlank() }
             if (fotos.isNotEmpty()) {
                 val pagerState = rememberPagerState(pageCount = { fotos.size })
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(150.dp)
+                        .height(130.dp)
                 ) {
                     HorizontalPager(
                         state = pagerState,

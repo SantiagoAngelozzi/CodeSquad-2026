@@ -43,8 +43,11 @@ fun ChatScreen(
         onVolver()
     }
 
-    LaunchedEffect(mesa.id) {
-        viewModel.cargarMensajes(mesa.id)
+    DisposableEffect(mesa.id) {
+        viewModel.iniciarObservacionChat(mesa.id)
+        onDispose {
+            viewModel.detenerObservacionChat()
+        }
     }
 
     LaunchedEffect(mensajes.size) {
