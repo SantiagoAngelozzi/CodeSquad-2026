@@ -103,6 +103,7 @@ private fun AppFlow() {
     var cargandoAgregarEmpleado by remember { mutableStateOf(false) }
     var escaneandoQrMesaParaPerfil by remember { mutableStateOf<Perfil?>(null) }
     var dialogoErrorMesa by remember { mutableStateOf<String?>(null) }
+    var dialogoMesaConsulta by remember { mutableStateOf<Pair<Mesa, Pair<Perfil, String>>?>(null) }
     val scope = rememberCoroutineScope()
 
     CompanySpinner(
@@ -117,6 +118,23 @@ private fun AppFlow() {
         titulo = "Código QR de Mesa",
         mensaje = dialogoErrorMesa.orEmpty(),
         onAceptar = { dialogoErrorMesa = null }
+    )
+
+    CustomDialog(
+        visible = dialogoMesaConsulta != null,
+        tipo = TipoDialogo.INFORMACION,
+        titulo = "Mesa N° ${dialogoMesaConsulta?.first?.numero ?: ""}",
+        mensaje = dialogoMesaConsulta?.second?.second.orEmpty(),
+        textBotonOk = "Ver Carta",
+        textBotonCancel = "Volver",
+        onAceptar = {
+            val item = dialogoMesaConsulta
+            dialogoMesaConsulta = null
+            if (item != null) {
+                pantalla = Pantalla.TableOrderMenu(item.first, item.second.first)
+            }
+        },
+        onCancelar = { dialogoMesaConsulta = null }
     )
 
     // Modal de escaneo de QR de mesa para ingresar a la carta
@@ -142,16 +160,17 @@ private fun AppFlow() {
                                 nombre = perfilActual.nombreCompleto
                             )
                             if (entrada == null) {
-                                dialogoErrorMesa = "No podés tomar una mesa sin estar previamente en la lista de espera."
+                                dialogoMesaConsulta = mesa to (perfilActual to "Para realizar comanda y chatear con el mozo, debés estar en la lista de espera y tener mesa asignada por el Mètre.\n\n¿Querés explorar la carta de la mesa en modo consulta?")
                                 return@launch
                             }
                             if (entrada.estado == "esperando" || entrada.mesaId == null) {
-                                dialogoErrorMesa = "Estás en lista de espera. Debés aguardar a que el Mètre te asigne una mesa antes de sentarte."
+                                dialogoMesaConsulta = mesa to (perfilActual to "Estás en lista de espera pero el Mètre aún no te asignó mesa.\n\n¿Querés explorar la carta interactiva mientras esperás?")
                                 return@launch
                             }
                             if (entrada.mesaId != mesa.id) {
                                 val mesaAsignada = MesaRepository.getPorId(entrada.mesaId)
-                                dialogoErrorMesa = "Esta no es tu mesa. Te fue asignada la Mesa N° ${mesaAsignada?.numero ?: entrada.mesaId}."
+                                val numAsig = mesaAsignada?.numero ?: entrada.mesaId
+                                dialogoMesaConsulta = mesa to (perfilActual to "Esta no es tu mesa (te fue asignada la Mesa N° $numAsig).\n\n¿Querés ver la carta interactiva de todas formas?")
                                 return@launch
                             }
                             // Si coincide: marcar atendida y mesa ocupada
@@ -706,10 +725,30 @@ private fun HomePlaceholder(
                             )
                             BotonAccionCuadrado(
                                 numero = 2,
-                                titulo = "Escanear Mesa\n/ Ver Carta",
-                                iconoRes = R.drawable.cliente,
+                                titulo = "Ocupar Mesa\n(Escanear QR)",
+                                iconoRes = R.drawable.metre,
                                 modifier = Modifier.weight(1f),
                                 onClick = onEscanearMesa
+                            )
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            BotonAccionCuadrado(
+                                numero = 3,
+                                titulo = "Ver Carta\nde Platos",
+                                iconoRes = R.drawable.cocinero,
+                                modifier = Modifier.weight(1f),
+                                onClick = { onNavigateToLista("plato") }
+                            )
+                            BotonAccionCuadrado(
+                                numero = 4,
+                                titulo = "Ver Carta\nde Bebidas",
+                                iconoRes = R.drawable.cantinero,
+                                modifier = Modifier.weight(1f),
+                                onClick = { onNavigateToLista("bebida") }
                             )
                         }
                     }

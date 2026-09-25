@@ -46,15 +46,16 @@ object WaitlistRepository {
     suspend fun getEntradaActiva(perfilId: String?, nombre: String?): ListaEspera? {
         val local = listaLocal.firstOrNull {
             it.estado != "cancelada" && (
-                (perfilId != null && it.perfilId == perfilId) ||
-                (nombre != null && it.nombre.equals(nombre, ignoreCase = true))
+                (perfilId != null && (it.id == perfilId || it.perfilId == perfilId)) ||
+                (!nombre.isNullOrBlank() && it.nombre.equals(nombre.trim(), ignoreCase = true))
             )
         }
         if (local != null) return local
 
         return try {
+            var encontrada: ListaEspera? = null
             if (perfilId != null) {
-                db.from("lista_espera")
+                encontrada = db.from("lista_espera")
                     .select {
                         filter {
                             eq("perfil_id", perfilId)
@@ -64,20 +65,33 @@ object WaitlistRepository {
                     }
                     .decodeList<ListaEspera>()
                     .firstOrNull()
-            } else if (nombre != null) {
-                db.from("lista_espera")
+
+                if (encontrada == null) {
+                    encontrada = db.from("lista_espera")
+                        .select {
+                            filter {
+                                eq("id", perfilId)
+                                neq("estado", "cancelada")
+                            }
+                        }
+                        .decodeSingleOrNull()
+                }
+            }
+
+            if (encontrada == null && !nombre.isNullOrBlank()) {
+                encontrada = db.from("lista_espera")
                     .select {
                         filter {
-                            eq("nombre", nombre)
+                            eq("nombre", nombre.trim())
                             neq("estado", "cancelada")
                         }
                         order("creado_en", Order.DESCENDING)
                     }
                     .decodeList<ListaEspera>()
                     .firstOrNull()
-            } else {
-                null
             }
+
+            encontrada
         } catch (e: Exception) {
             null
         }
