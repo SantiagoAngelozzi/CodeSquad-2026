@@ -20,6 +20,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -457,153 +458,194 @@ private fun HomePlaceholder(
                 }
             }
 
-            HorizontalDivider(color = BeigeTostado)
-
-            // --- Acciones por rol ---
-            when (perfil.rol) {
-                "cocinero" -> {
-                    CustomButton(
-                        texto = "Ver carta de Platos",
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = { onNavigateToLista("plato") }
-                    )
-                    CustomButton(
-                        texto = "Dar de alta Plato",
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = { onNavigateToAlta("plato") }
-                    )
-                }
-                "cantinero" -> {
-                    CustomButton(
-                        texto = "Ver carta de Bebidas",
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = { onNavigateToLista("bebida") }
-                    )
-                    CustomButton(
-                        texto = "Dar de alta Bebida",
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = { onNavigateToAlta("bebida") }
-                    )
-                }
-                "metre" -> {
-                    CustomButton(
-                        texto = "Gestionar Lista de Espera",
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = onVerListaEspera
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    CustomButton(
-                        texto = "Ver Mesas",
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = onVerMesas
-                    )
-                }
-                "mozo" -> {
-                    CustomButton(
-                        texto = "Ver Comandas de Mesas",
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = onVerComandasMozo
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    CustomButton(
-                        texto = "Ver Mesas",
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = onVerMesas
-                    )
-                }
-                "cliente_registrado", "cliente_anonimo" -> {
-                    CustomButton(
-                        texto = "Anotarme en Lista de Espera",
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = onIngresoEspera
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    CustomButton(
-                        texto = "Escanear QR de Mesa / Ver Carta",
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = onEscanearMesa
-                    )
-                }
-                "dueno", "supervisor" -> {
-                    // Acciones principales debajo
-                }
-            }
-
             HorizontalDivider(color = BeigeTostado.copy(alpha = 0.5f))
 
-            if (perfil.rol == "dueno" || perfil.rol == "supervisor") {
-                Text(
-                    text = "Acciones del Panel",
-                    color = MarronOscuro,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.fillMaxWidth()
-                )
+            Text(
+                text = "Acciones del Panel",
+                color = MarronOscuro,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.fillMaxWidth()
+            )
 
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        BotonAccionCuadrado(
-                            numero = 1,
-                            titulo = "Agregar\nEmpleado",
-                            iconoRes = R.drawable.supervisor,
-                            modifier = Modifier.weight(1f),
-                            onClick = onAgregarEmpleado
-                        )
-                        BotonAccionCuadrado(
-                            numero = 2,
-                            titulo = "Aprobar\nClientes",
-                            iconoRes = R.drawable.cliente,
-                            modifier = Modifier.weight(1f),
-                            onClick = onAprobarClientes
-                        )
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                when (perfil.rol) {
+                    "dueno", "supervisor" -> {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            BotonAccionCuadrado(
+                                numero = 1,
+                                titulo = "Agregar\nEmpleado",
+                                iconoRes = R.drawable.supervisor,
+                                modifier = Modifier.weight(1f),
+                                onClick = onAgregarEmpleado
+                            )
+                            BotonAccionCuadrado(
+                                numero = 2,
+                                titulo = "Aprobar\nClientes",
+                                iconoRes = R.drawable.cliente,
+                                modifier = Modifier.weight(1f),
+                                onClick = onAprobarClientes
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            BotonAccionCuadrado(
+                                numero = 3,
+                                titulo = "Dar de Alta\nMesa",
+                                iconoRes = R.drawable.metre,
+                                modifier = Modifier.weight(1f),
+                                onClick = onAltaMesa
+                            )
+                            BotonAccionCuadrado(
+                                numero = 4,
+                                titulo = "Ver\nMesas",
+                                iconoRes = R.drawable.metre,
+                                modifier = Modifier.weight(1f),
+                                onClick = onVerMesas
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            BotonAccionCuadrado(
+                                numero = 5,
+                                titulo = "Lista de\nEspera",
+                                iconoRes = R.drawable.metre,
+                                modifier = Modifier.weight(1f),
+                                onClick = onVerListaEspera
+                            )
+                            BotonAccionCuadrado(
+                                numero = 6,
+                                titulo = "Ver\nComandas",
+                                iconoRes = R.drawable.mozo,
+                                modifier = Modifier.weight(1f),
+                                onClick = onVerComandasMozo
+                            )
+                        }
                     }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        BotonAccionCuadrado(
-                            numero = 3,
-                            titulo = "Dar de Alta\nMesa",
-                            iconoRes = R.drawable.metre,
-                            modifier = Modifier.weight(1f),
-                            onClick = onAltaMesa
-                        )
-                        BotonAccionCuadrado(
-                            numero = 4,
-                            titulo = "Ver\nMesas",
-                            iconoRes = R.drawable.metre,
-                            modifier = Modifier.weight(1f),
-                            onClick = onVerMesas
-                        )
+
+                    "metre" -> {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            BotonAccionCuadrado(
+                                numero = 1,
+                                titulo = "Lista de\nEspera",
+                                iconoRes = R.drawable.metre,
+                                modifier = Modifier.weight(1f),
+                                onClick = onVerListaEspera
+                            )
+                            BotonAccionCuadrado(
+                                numero = 2,
+                                titulo = "Ver\nMesas",
+                                iconoRes = R.drawable.metre,
+                                modifier = Modifier.weight(1f),
+                                onClick = onVerMesas
+                            )
+                        }
                     }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        BotonAccionCuadrado(
-                            numero = 5,
-                            titulo = "Lista de\nEspera",
-                            iconoRes = R.drawable.metre,
-                            modifier = Modifier.weight(1f),
-                            onClick = onVerListaEspera
-                        )
-                        BotonAccionCuadrado(
-                            numero = 6,
-                            titulo = "Ver\nComandas",
-                            iconoRes = R.drawable.mozo,
-                            modifier = Modifier.weight(1f),
-                            onClick = onVerComandasMozo
-                        )
+
+                    "mozo" -> {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            BotonAccionCuadrado(
+                                numero = 1,
+                                titulo = "Ver\nComandas",
+                                iconoRes = R.drawable.mozo,
+                                modifier = Modifier.weight(1f),
+                                onClick = onVerComandasMozo
+                            )
+                            BotonAccionCuadrado(
+                                numero = 2,
+                                titulo = "Ver\nMesas",
+                                iconoRes = R.drawable.metre,
+                                modifier = Modifier.weight(1f),
+                                onClick = onVerMesas
+                            )
+                        }
+                    }
+
+                    "cocinero" -> {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            BotonAccionCuadrado(
+                                numero = 1,
+                                titulo = "Ver Carta\nde Platos",
+                                iconoRes = R.drawable.cocinero,
+                                modifier = Modifier.weight(1f),
+                                onClick = { onNavigateToLista("plato") }
+                            )
+                            BotonAccionCuadrado(
+                                numero = 2,
+                                titulo = "Dar de Alta\nPlato",
+                                iconoRes = R.drawable.cocinero,
+                                modifier = Modifier.weight(1f),
+                                onClick = { onNavigateToAlta("plato") }
+                            )
+                        }
+                    }
+
+                    "cantinero" -> {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            BotonAccionCuadrado(
+                                numero = 1,
+                                titulo = "Ver Carta\nde Bebidas",
+                                iconoRes = R.drawable.cantinero,
+                                modifier = Modifier.weight(1f),
+                                onClick = { onNavigateToLista("bebida") }
+                            )
+                            BotonAccionCuadrado(
+                                numero = 2,
+                                titulo = "Dar de Alta\nBebida",
+                                iconoRes = R.drawable.cantinero,
+                                modifier = Modifier.weight(1f),
+                                onClick = { onNavigateToAlta("bebida") }
+                            )
+                        }
+                    }
+
+                    "cliente_registrado", "cliente_anonimo" -> {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            BotonAccionCuadrado(
+                                numero = 1,
+                                titulo = "Lista de\nEspera",
+                                iconoRes = R.drawable.cliente,
+                                modifier = Modifier.weight(1f),
+                                onClick = onIngresoEspera
+                            )
+                            BotonAccionCuadrado(
+                                numero = 2,
+                                titulo = "Escanear Mesa\n/ Ver Carta",
+                                iconoRes = R.drawable.cliente,
+                                modifier = Modifier.weight(1f),
+                                onClick = onEscanearMesa
+                            )
+                        }
                     }
                 }
-                Spacer(Modifier.height(4.dp))
             }
+
+            Spacer(Modifier.height(4.dp))
 
             CustomButton(
                 texto = "Cerrar sesión",
@@ -628,25 +670,28 @@ private fun BotonAccionCuadrado(
     Surface(
         onClick = onClick,
         modifier = modifier
-            .height(115.dp)
+            .height(120.dp)
             .fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(14.dp),
         color = NaranjaTermacota,
-        border = androidx.compose.foundation.BorderStroke(1.2.dp, MarronOscuro.copy(alpha = 0.25f)),
-        shadowElevation = 3.dp
+        shadowElevation = 2.dp
     ) {
-        Box(modifier = Modifier.fillMaxSize().padding(8.dp)) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(8.dp)
+        ) {
             Box(
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .size(26.dp)
                     .clip(CircleShape)
-                    .background(BeigeTostado),
+                    .background(Color.Black),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = "$numero",
-                    color = MarronOscuro,
+                    color = Color.White,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.ExtraBold
                 )
@@ -654,7 +699,7 @@ private fun BotonAccionCuadrado(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(top = 14.dp),
+                    .padding(horizontal = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
@@ -662,18 +707,18 @@ private fun BotonAccionCuadrado(
                     Icon(
                         painter = painterResource(id = iconoRes),
                         contentDescription = titulo,
-                        modifier = Modifier.size(28.dp),
+                        modifier = Modifier.size(36.dp),
                         tint = CremaClaro
                     )
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(6.dp))
                 }
                 Text(
                     text = titulo,
                     color = CremaClaro,
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
-                    lineHeight = 16.sp
+                    lineHeight = 17.sp
                 )
             }
         }
