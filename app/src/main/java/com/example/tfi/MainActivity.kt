@@ -177,7 +177,10 @@ private fun AppFlow() {
         is Pantalla.Login -> LoginScreen(
             onLoginExitoso = { perfil -> pantalla = Pantalla.Home(perfil) },
             onIrARegistroCliente = { pantalla = Pantalla.RegistroCliente },
-            onIrAClienteAnonimo = { pantalla = Pantalla.WaitlistJoin(null) }
+            onIrAClienteAnonimo = {
+                com.example.tfi.core.data.SessionManager.cerrarSesion()
+                pantalla = Pantalla.WaitlistJoin(null)
+            }
         )
 
         is Pantalla.RegistroCliente -> ClientRegisterScreen(
@@ -186,7 +189,10 @@ private fun AppFlow() {
 
         is Pantalla.Home -> HomePlaceholder(
             perfil = p.perfil,
-            onCerrarSesion = { pantalla = Pantalla.Login },
+            onCerrarSesion = {
+                com.example.tfi.core.data.SessionManager.cerrarSesion()
+                pantalla = Pantalla.Login
+            },
             onNavigateToAlta = { tipo -> pantalla = Pantalla.AltaProducto(tipo, p.perfil) },
             onNavigateToLista = { tipo -> pantalla = Pantalla.ListaProductos(tipo, p.perfil) },
             onAgregarEmpleado = {
@@ -239,6 +245,7 @@ private fun AppFlow() {
 
         // --- Nuevos flujos Sprint 3 ---
         is Pantalla.WaitlistJoin -> WaitlistJoinScreen(
+            perfil = p.perfil,
             onVolver = { pantalla = if (p.perfil != null) Pantalla.Home(p.perfil) else Pantalla.Login },
             onUnidoALista = { entrada ->
                 val perfilDestino = p.perfil ?: Perfil(
@@ -681,21 +688,15 @@ private fun BotonAccionCuadrado(
                 .fillMaxSize()
                 .padding(8.dp)
         ) {
-            Box(
+            Text(
+                text = "$numero",
+                color = Color.White,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.ExtraBold,
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .size(26.dp)
-                    .clip(CircleShape)
-                    .background(Color.Black),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "$numero",
-                    color = Color.White,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.ExtraBold
-                )
-            }
+                    .padding(start = 4.dp, top = 2.dp)
+            )
             Column(
                 modifier = Modifier
                     .fillMaxSize()

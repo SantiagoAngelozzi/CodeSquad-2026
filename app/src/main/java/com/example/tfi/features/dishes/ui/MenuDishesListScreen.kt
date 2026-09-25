@@ -196,37 +196,87 @@ fun MenuDishesListScreen(
                             .fillMaxWidth()
                             .weight(1f)
                     ) {
-                        VerticalPager(
-                            state = verticalPagerState,
+                        Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .weight(1f),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                            pageSpacing = 10.dp
-                        ) { page ->
-                            val par = paresPlatos[page]
-                            Column(
+                                .weight(1f)
+                        ) {
+                            VerticalPager(
+                                state = verticalPagerState,
                                 modifier = Modifier.fillMaxSize(),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                par.forEach { plato ->
-                                    PlatoCard(
-                                        plato = plato,
-                                        cantidad = cantidades[plato.id] ?: 0,
-                                        onIncrementar = {
-                                            val actual = cantidades[plato.id] ?: 0
-                                            cantidades = cantidades + (plato.id to actual + 1)
-                                        },
-                                        onDecrementar = {
-                                            val actual = cantidades[plato.id] ?: 0
-                                            if (actual > 1) {
-                                                cantidades = cantidades + (plato.id to actual - 1)
-                                            } else {
-                                                cantidades = cantidades - plato.id
-                                            }
-                                        },
-                                        onFotoClick = { url -> expandedImageUrl = url }
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                                pageSpacing = 10.dp
+                            ) { page ->
+                                val par = paresPlatos[page]
+                                Column(
+                                    modifier = Modifier.fillMaxSize(),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    par.forEach { plato ->
+                                        PlatoCard(
+                                            plato = plato,
+                                            cantidad = cantidades[plato.id] ?: 0,
+                                            onIncrementar = {
+                                                val actual = cantidades[plato.id] ?: 0
+                                                cantidades = cantidades + (plato.id to actual + 1)
+                                            },
+                                            onDecrementar = {
+                                                val actual = cantidades[plato.id] ?: 0
+                                                if (actual > 1) {
+                                                    cantidades = cantidades + (plato.id to actual - 1)
+                                                } else {
+                                                    cantidades = cantidades - plato.id
+                                                }
+                                            },
+                                            onFotoClick = { url -> expandedImageUrl = url }
+                                        )
+                                    }
+                                }
+                            }
+
+                            // Flechita arriba
+                            if (paresPlatos.size > 1 && verticalPagerState.currentPage > 0) {
+                                Surface(
+                                    onClick = {
+                                        coroutineScope.launch { verticalPagerState.animateScrollToPage(verticalPagerState.currentPage - 1) }
+                                    },
+                                    shape = CircleShape,
+                                    color = SuperficieCartaOscura.copy(alpha = 0.9f),
+                                    shadowElevation = 2.dp,
+                                    modifier = Modifier
+                                        .align(Alignment.TopCenter)
+                                        .padding(top = 4.dp)
+                                        .size(28.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.KeyboardArrowUp,
+                                        contentDescription = "Desplazar arriba",
+                                        tint = MarronOscuro,
+                                        modifier = Modifier.padding(2.dp)
+                                    )
+                                }
+                            }
+
+                            // Flechita abajo
+                            if (paresPlatos.size > 1 && verticalPagerState.currentPage < paresPlatos.size - 1) {
+                                Surface(
+                                    onClick = {
+                                        coroutineScope.launch { verticalPagerState.animateScrollToPage(verticalPagerState.currentPage + 1) }
+                                    },
+                                    shape = CircleShape,
+                                    color = SuperficieCartaOscura.copy(alpha = 0.9f),
+                                    shadowElevation = 2.dp,
+                                    modifier = Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .padding(bottom = 4.dp)
+                                        .size(28.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.KeyboardArrowDown,
+                                        contentDescription = "Desplazar abajo",
+                                        tint = MarronOscuro,
+                                        modifier = Modifier.padding(2.dp)
                                     )
                                 }
                             }

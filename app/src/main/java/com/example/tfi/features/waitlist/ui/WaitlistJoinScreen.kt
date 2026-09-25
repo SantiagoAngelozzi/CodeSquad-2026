@@ -39,6 +39,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.tfi.R
 import com.example.tfi.core.data.SessionManager
 import com.example.tfi.core.data.model.ListaEspera
+import com.example.tfi.core.data.model.Perfil
 import com.example.tfi.core.theme.*
 import com.example.tfi.features.waitlist.WaitlistUiState
 import com.example.tfi.features.waitlist.WaitlistViewModel
@@ -53,6 +54,7 @@ import com.example.tfi.shared.utils.VibrationHelper
  */
 @Composable
 fun WaitlistJoinScreen(
+    perfil: Perfil? = null,
     onVolver: () -> Unit,
     onUnidoALista: (ListaEspera) -> Unit,
     viewModel: WaitlistViewModel = viewModel()
@@ -62,6 +64,8 @@ fun WaitlistJoinScreen(
     val uiState by viewModel.uiState.collectAsState()
     val miEntrada by viewModel.miEntrada.collectAsState()
     val usuarioActual by SessionManager.usuarioActual.collectAsState()
+    val usuarioEfectivo = perfil ?: usuarioActual
+    val esRegistrado = perfil != null && usuarioEfectivo != null && usuarioEfectivo.rol != "cliente_anonimo"
 
     var nombreAnonimo by remember { mutableStateOf("") }
     var errorNombre by remember { mutableStateOf<String?>(null) }
@@ -281,7 +285,7 @@ fun WaitlistJoinScreen(
             Spacer(modifier = Modifier.height(20.dp))
 
             // Paso 2: Datos del comensal
-            if (usuarioActual != null && usuarioActual!!.rol != "cliente_anonimo") {
+            if (esRegistrado && usuarioEfectivo != null) {
                 // Comensal registrado
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
@@ -291,14 +295,14 @@ fun WaitlistJoinScreen(
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
-                            text = "¡Hola, ${usuarioActual!!.nombres}!",
+                            text = "¡Hola, ${usuarioEfectivo.nombres}!",
                             color = MarronOscuro,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = "Vas a ingresar como Cliente Registrado (${usuarioActual!!.email}).",
+                            text = "Vas a ingresar como Cliente Registrado (${usuarioEfectivo.email}).",
                             color = TextoSecundario,
                             fontSize = 14.sp
                         )
@@ -313,9 +317,9 @@ fun WaitlistJoinScreen(
                     onClick = {
                         viewModel.anunciarse(
                             context = context,
-                            nombre = usuarioActual!!.nombreCompleto,
+                            nombre = usuarioEfectivo.nombreCompleto,
                             esAnonimo = false,
-                            perfilId = usuarioActual!!.id
+                            perfilId = usuarioEfectivo.id
                         )
                     }
                 )

@@ -12,6 +12,9 @@ import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -302,36 +305,86 @@ fun TableOrderMenuScreen(
                         .fillMaxWidth()
                         .weight(1f)
                 ) {
-                    VerticalPager(
-                        state = verticalPagerState,
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .weight(1f),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                        pageSpacing = 10.dp
-                    ) { page ->
-                        val par = paresItems[page]
-                        Column(
+                            .weight(1f)
+                    ) {
+                        VerticalPager(
+                            state = verticalPagerState,
                             modifier = Modifier.fillMaxSize(),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            par.forEach { prod ->
-                                val cant = cantidades[prod.id] ?: 0
-                                CardProductoCompacta(
-                                    producto = prod,
-                                    cantidad = cant,
-                                    onIncrementar = {
-                                        cantidades = cantidades + (prod.id to cant + 1)
-                                    },
-                                    onDecrementar = {
-                                        if (cant > 1) {
-                                            cantidades = cantidades + (prod.id to cant - 1)
-                                        } else {
-                                            cantidades = cantidades - prod.id
-                                        }
-                                    },
-                                    onFotoClick = { url -> expandedImageUrl = url }
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                            pageSpacing = 10.dp
+                        ) { page ->
+                            val par = paresItems[page]
+                            Column(
+                                modifier = Modifier.fillMaxSize(),
+                                verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                par.forEach { prod ->
+                                    val cant = cantidades[prod.id] ?: 0
+                                    CardProductoCompacta(
+                                        producto = prod,
+                                        cantidad = cant,
+                                        onIncrementar = {
+                                            cantidades = cantidades + (prod.id to cant + 1)
+                                        },
+                                        onDecrementar = {
+                                            if (cant > 1) {
+                                                cantidades = cantidades + (prod.id to cant - 1)
+                                            } else {
+                                                cantidades = cantidades - prod.id
+                                            }
+                                        },
+                                        onFotoClick = { url -> expandedImageUrl = url }
+                                    )
+                                }
+                            }
+                        }
+
+                        // Flechita arriba
+                        if (paresItems.size > 1 && verticalPagerState.currentPage > 0) {
+                            Surface(
+                                onClick = {
+                                    scope.launch { verticalPagerState.animateScrollToPage(verticalPagerState.currentPage - 1) }
+                                },
+                                shape = CircleShape,
+                                color = SuperficieCartaOscura.copy(alpha = 0.9f),
+                                shadowElevation = 2.dp,
+                                modifier = Modifier
+                                    .align(Alignment.TopCenter)
+                                    .padding(top = 4.dp)
+                                    .size(28.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.KeyboardArrowUp,
+                                    contentDescription = "Desplazar arriba",
+                                    tint = MarronOscuro,
+                                    modifier = Modifier.padding(2.dp)
+                                )
+                            }
+                        }
+
+                        // Flechita abajo
+                        if (paresItems.size > 1 && verticalPagerState.currentPage < paresItems.size - 1) {
+                            Surface(
+                                onClick = {
+                                    scope.launch { verticalPagerState.animateScrollToPage(verticalPagerState.currentPage + 1) }
+                                },
+                                shape = CircleShape,
+                                color = SuperficieCartaOscura.copy(alpha = 0.9f),
+                                shadowElevation = 2.dp,
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .padding(bottom = 4.dp)
+                                    .size(28.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.KeyboardArrowDown,
+                                    contentDescription = "Desplazar abajo",
+                                    tint = MarronOscuro,
+                                    modifier = Modifier.padding(2.dp)
                                 )
                             }
                         }
