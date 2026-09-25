@@ -1,0 +1,251 @@
+package com.example.tfi.features.orders
+
+import android.content.Context
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.tfi.core.data.model.EstadoPedido
+import com.example.tfi.core.data.model.ItemPedido
+import com.example.tfi.core.data.model.Pedido
+import com.example.tfi.core.data.repository.PedidoRepository
+import com.example.tfi.shared.services.NotificationService
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+
+sealed class OrdersUiState {
+    object Idle : OrdersUiState()
+    object Loading : OrdersUiState()
+    data class Success(val pedido: Pedido? = null) : OrdersUiState()
+    data class Error(val mensaje: String) : OrdersUiState()
+}
+
+class OrdersViewModel : ViewModel() {
+
+    private val _uiState = MutableStateFlow<OrdersUiState>(OrdersUiState.Idle)
+    val uiState: StateFlow<OrdersUiState> = _uiState.asStateFlow()
+
+    private val _pedidosPendientes = MutableStateFlow<List<Pedido>>(emptyList())
+    val pedidosPendientes: StateFlow<List<Pedido>> = _pedidosPendientes.asStateFlow()
+
+    private val _pedidosSector = MutableStateFlow<List<Pedido>>(emptyList())
+    val pedidosSector: StateFlow<List<Pedido>> = _pedidosSector.asStateFlow()
+
+    private val _pedidoActualMesa = MutableStateFlow<Pedido?>(null)
+    val pedidoActualMesa: StateFlow<Pedido?> = _pedidoActualMesa.asStateFlow()
+
+    /** Punto 12: El cliente realiza el pedido con los productos y cantidades elegidas */
+    fun realizarPedido(
+        context: Context,
+        mesaId: String,
+        numeroMesa: Int,
+        clienteId: String?,
+        nombreCliente: String,
+        items: List<ItemPedido>,
+        tiempoEstimado: Int
+    ) {
+        if (items.isEmpty()) {
+            _uiState.value = OrdersUiState.Error("Debés seleccionar al menos un producto para realizar el pedido.")
+            return
+        }
+
+        _uiState.value = OrdersUiState.Loading
+        viewModelScope.launch {
+            try {
+                val total = items.sumOf { it.subtotal }
+                val nuevoPedido = Pedido(
+                    id = java.util.UUID.randomUUID().toString(),
+                    mesaId = mesaId,
+                    numeroMesa = numeroMesa,
+                    clienteId = clienteId,
+                    nombreCliente = nombreCliente,
+                    estado = EstadoPedido.PENDIENTE.value,
+                    total = total,
+                    tiempoEstimadoMin = tiempoEstimado,
+                    items = items
+                )
+                val creado = PedidoRepository.crearPedido(nuevoPedido)
+                _pedidoActualMesa.value = creado
+                NotificationService.notificarNuevoPedido(context, numeroMesa)
+                _uiState.value = OrdersUiState.Success(creado)
+            } catch (e: Exception) {
+                _uiState.value = OrdersUiState.Error("Error al registrar el pedido: ${e.message}")
+            }
+        }
+    }
+
+    private var jobPedidosPendientes: Job? = null
+
+    /** Punto 13 (Mozo): Observación periódica de comandas pendientes para sync multi-dispositivo */
+    fun iniciarObservacionPedidosPendientes() {
+        jobPedidosPendientes?.cancel()
+        jobPedidosPendientes = viewModelScope.launch {
+            while (isActive) {
+                try {
+                    _pedidosPendientes.value = PedidoRepository.getPedidosPendientes()
+                } catch (e: Exception) {
+                    // Silenciar fallos transitorios de conexión
+                }
+                delay(2500)
+            }
+        }
+    }
+
+    fun detenerObservacionPedidosPendientes() {
+        jobPedidosPendientes?.cancel()
+        jobPedidosPendientes = null
+    }
+
+    /** Punto 13 (Mozo): Carga todos los pedidos pendientes */
+    fun cargarPedidosPendientes() {
+        viewModelScope.launch {
+            try {
+                _pedidosPendientes.value = PedidoRepository.getPedidosPendientes()
+            } catch (e: Exception) {
+                _uiState.value = OrdersUiState.Error("Error al cargar pedidos: ${e.message}")
+            }
+        }
+    }
+
+    private var jobPedidoMesa: Job? = null
+
+    /** Observación periódica del pedido de una mesa */
+    fun iniciarObservacionPedidoMesa(mesaId: String) {
+        jobPedidoMesa?.cancel()
+        jobPedidoMesa = viewModelScope.launch {
+            while (isActive) {
+                try {
+                    _pedidoActualMesa.value = PedidoRepository.getUltimoPedidoMesa(mesaId)
+                } catch (e: Exception) {
+                    // Silenciar
+                }
+                delay(2500)
+            }
+        }
+    }
+
+    fun detenerObservacionPedidoMesa() {
+        jobPedidoMesa?.cancel()
+        jobPedidoMesa = null
+    }
+
+    /** Carga el pedido activo de una mesa puntual */
+    fun cargarPedidoMesa(mesaId: String) {
+        viewModelScope.launch {
+            try {
+                _pedidoActualMesa.value = PedidoRepository.getUltimoPedidoMesa(mesaId)
+            } catch (e: Exception) {
+                _pedidoActualMesa.value = null
+            }
+        }
+    }
+
+    /** Punto 13 (Mozo): Aprueba el pedido */
+    fun confirmarPedido(context: Context, pedido: Pedido) {
+        _uiState.value = OrdersUiState.Loading
+        viewModelScope.launch {
+            try {
+                PedidoRepository.actualizarEstado(pedido.id, EstadoPedido.CONFIRMADO.value)
+                NotificationService.notificarPedidoAprobado(context, pedido.numeroMesa)
+                cargarPedidosPendientes()
+                _uiState.value = OrdersUiState.Success()
+            } catch (e: Exception) {
+                _uiState.value = OrdersUiState.Error("Error al confirmar pedido: ${e.message}")
+            }
+        }
+    }
+
+    /** Punto 13 (Mozo): Rechaza el pedido con motivo */
+    fun rechazarPedido(context: Context, pedido: Pedido, motivo: String) {
+        _uiState.value = OrdersUiState.Loading
+        viewModelScope.launch {
+            try {
+                PedidoRepository.actualizarEstado(
+                    id = pedido.id,
+                    nuevoEstado = EstadoPedido.RECHAZADO.value,
+                    motivoRechazo = motivo
+                )
+                NotificationService.notificarPedidoRechazado(context, pedido.numeroMesa, motivo)
+                cargarPedidosPendientes()
+                _uiState.value = OrdersUiState.Success()
+            } catch (e: Exception) {
+                _uiState.value = OrdersUiState.Error("Error al rechazar pedido: ${e.message}")
+            }
+        }
+    }
+
+    /** Punto 13 (Cliente): Reenvía el pedido modificado tras haber sido rechazado */
+    fun reenviarPedidoModificado(
+        context: Context,
+        pedidoOriginal: Pedido,
+        itemsModificados: List<ItemPedido>
+    ) {
+        _uiState.value = OrdersUiState.Loading
+        viewModelScope.launch {
+            try {
+                val totalNuevo = itemsModificados.sumOf { it.subtotal }
+                val pedidoActualizado = pedidoOriginal.copy(
+                    estado = EstadoPedido.PENDIENTE.value,
+                    total = totalNuevo,
+                    motivoRechazo = null,
+                    items = itemsModificados
+                )
+                val guardado = PedidoRepository.actualizarPedido(pedidoActualizado)
+                _pedidoActualMesa.value = guardado
+                NotificationService.notificarNuevoPedido(context, pedidoOriginal.numeroMesa)
+                _uiState.value = OrdersUiState.Success(guardado)
+            } catch (e: Exception) {
+                _uiState.value = OrdersUiState.Error("Error al reenviar comanda: ${e.message}")
+            }
+        }
+    }
+
+    private var jobSector: Job? = null
+
+    /** Puntos 16 y 17 (Cocina y Bar): Observación continua de pedidos derivados */
+    fun iniciarObservacionSector(sector: String) {
+        jobSector?.cancel()
+        jobSector = viewModelScope.launch {
+            while (isActive) {
+                try {
+                    _pedidosSector.value = if (sector == "cocina") {
+                        PedidoRepository.getPedidosParaCocina()
+                    } else {
+                        PedidoRepository.getPedidosParaBar()
+                    }
+                } catch (e: Exception) {
+                    // Silenciar
+                }
+                delay(2500)
+            }
+        }
+    }
+
+    fun detenerObservacionSector() {
+        jobSector?.cancel()
+        jobSector = null
+    }
+
+    /** Marca el pedido como listo para que el mozo lo retire */
+    fun marcarPedidoListo(pedido: Pedido, sector: String) {
+        viewModelScope.launch {
+            try {
+                PedidoRepository.actualizarEstado(pedido.id, EstadoPedido.LISTO.value)
+                _pedidosSector.value = if (sector == "cocina") {
+                    PedidoRepository.getPedidosParaCocina()
+                } else {
+                    PedidoRepository.getPedidosParaBar()
+                }
+            } catch (e: Exception) {
+                _uiState.value = OrdersUiState.Error("Error al marcar pedido listo: ${e.message}")
+            }
+        }
+    }
+
+    fun resetearEstado() {
+        _uiState.value = OrdersUiState.Idle
+    }
+}

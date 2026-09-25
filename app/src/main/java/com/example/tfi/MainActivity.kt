@@ -9,8 +9,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -19,6 +20,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -26,30 +28,37 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.tfi.core.data.model.ListaEspera
+import com.example.tfi.core.data.model.Mesa
+import com.example.tfi.core.data.model.Pedido
 import com.example.tfi.core.data.model.Perfil
+import com.example.tfi.core.data.repository.MesaRepository
+import com.example.tfi.core.data.repository.WaitlistRepository
 import com.example.tfi.core.theme.*
 import com.example.tfi.features.auth.ui.LoginScreen
 import com.example.tfi.features.auth.ui.SplashScreen
+import com.example.tfi.features.chat.ui.ChatScreen
 import com.example.tfi.features.client_register.ui.ClientApprovalScreen
 import com.example.tfi.features.client_register.ui.ClientRegisterScreen
 import com.example.tfi.features.dishes.ui.MenuDishesListScreen
 import com.example.tfi.features.drinks.ui.MenuDrinksListScreen
 import com.example.tfi.features.employees.ui.AddEmployeeScreen
+import com.example.tfi.features.orders.ui.OrderEditScreen
+import com.example.tfi.features.orders.ui.SectorOrdersScreen
+import com.example.tfi.features.orders.ui.TableOrderMenuScreen
+import com.example.tfi.features.orders.ui.WaiterOrdersScreen
 import com.example.tfi.features.tables.ui.AddTableScreen
 import com.example.tfi.features.tables.ui.TablesListScreen
-import com.example.tfi.shared.components.CompanySpinner
+import com.example.tfi.features.waitlist.ui.WaitlistConfirmTableScreen
+import com.example.tfi.features.waitlist.ui.WaitlistJoinScreen
+import com.example.tfi.features.waitlist.ui.WaitlistManageScreen
 import com.example.tfi.services.audio.SoundPlayer
-import com.example.tfi.shared.components.CustomButton
+import com.example.tfi.shared.components.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 // =====================================================
-// Flow de la app (Sprint 1 — Correcciones):
-//   1. SplashScreen   (animada, identidad de marca)
-//   2. LoginScreen    (validaciones + acceso rápido)
-//   3. HomeScreen     (por rol, sin pantallas vacías)
-//   4. AltaProducto   (plato/bebida con 3 fotos oblig.)
-//   5. ListaProductos (listado de platos o bebidas)
+// Flow de la app (Sprint 3 — Puntos 5 al 13)
 // =====================================================
 
 class MainActivity : ComponentActivity() {
@@ -76,12 +85,25 @@ private sealed class Pantalla {
     data class AprobarClientes(val perfil: Perfil) : Pantalla()
     data class AltaMesa(val perfil: Perfil) : Pantalla()
     data class ListaMesas(val perfil: Perfil) : Pantalla()
+
+    // --- Nuevas pantallas Sprint 3 ---
+    data class WaitlistJoin(val perfil: Perfil? = null) : Pantalla()
+    data class WaitlistManage(val perfil: Perfil) : Pantalla()
+    data class WaitlistConfirmTable(val entrada: ListaEspera, val perfil: Perfil) : Pantalla()
+    data class TableOrderMenu(val mesa: Mesa, val perfil: Perfil) : Pantalla()
+    data class ChatMesa(val mesa: Mesa, val perfil: Perfil) : Pantalla()
+    data class WaiterOrders(val perfil: Perfil) : Pantalla()
+    data class OrderEdit(val pedido: Pedido, val perfil: Perfil) : Pantalla()
+    data class SectorOrders(val rol: String, val perfil: Perfil) : Pantalla()
 }
 
 @Composable
 private fun AppFlow() {
     var pantalla by remember { mutableStateOf<Pantalla>(Pantalla.Splash) }
     var cargandoAgregarEmpleado by remember { mutableStateOf(false) }
+    var escaneandoQrMesaParaPerfil by remember { mutableStateOf<Perfil?>(null) }
+    var dialogoErrorMesa by remember { mutableStateOf<String?>(null) }
+    var dialogoMesaConsulta by remember { mutableStateOf<Pair<Mesa, Pair<Perfil, String>>?>(null) }
     val scope = rememberCoroutineScope()
 
     CompanySpinner(
@@ -89,6 +111,82 @@ private fun AppFlow() {
         mensaje = "Abriendo agregar empleado...",
         onDismissRequest = {}
     )
+
+    CustomDialog(
+        visible = dialogoErrorMesa != null,
+        tipo = TipoDialogo.ERROR,
+        titulo = "Código QR de Mesa",
+        mensaje = dialogoErrorMesa.orEmpty(),
+        onAceptar = { dialogoErrorMesa = null }
+    )
+
+    CustomDialog(
+        visible = dialogoMesaConsulta != null,
+        tipo = TipoDialogo.INFORMACION,
+        titulo = "Mesa N° ${dialogoMesaConsulta?.first?.numero ?: ""}",
+        mensaje = dialogoMesaConsulta?.second?.second.orEmpty(),
+        textBotonOk = "Ver Carta",
+        textBotonCancel = "Volver",
+        onAceptar = {
+            val item = dialogoMesaConsulta
+            dialogoMesaConsulta = null
+            if (item != null) {
+                pantalla = Pantalla.TableOrderMenu(item.first, item.second.first)
+            }
+        },
+        onCancelar = { dialogoMesaConsulta = null }
+    )
+
+    // Modal de escaneo de QR de mesa para ingresar a la carta
+    if (escaneandoQrMesaParaPerfil != null) {
+        val perfilActual = escaneandoQrMesaParaPerfil!!
+        DniQrScannerModal(
+            mode = ScanMode.QR,
+            onResult = { resultado ->
+                escaneandoQrMesaParaPerfil = null
+                if (resultado is ScanResult.QrText) {
+                    scope.launch {
+                        val mesa = MesaRepository.getPorQr(resultado.content)
+                        if (mesa == null) {
+                            dialogoErrorMesa = "No se encontró una mesa correspondiente a ese código QR."
+                            return@launch
+                        }
+
+                        // Validación requerida (Puntos 9 y 10): el cliente no puede tomar mesa sin estar en lista de espera
+                        val esCliente = perfilActual.rol == "cliente_registrado" || perfilActual.rol == "cliente_anonimo"
+                        if (esCliente) {
+                            val entrada = WaitlistRepository.getEntradaActiva(
+                                perfilId = perfilActual.id,
+                                nombre = perfilActual.nombreCompleto
+                            )
+                            if (entrada == null) {
+                                dialogoMesaConsulta = mesa to (perfilActual to "Para realizar comanda y chatear con el mozo, debés estar en la lista de espera y tener mesa asignada por el Mètre.\n\n¿Querés explorar la carta de la mesa en modo consulta?")
+                                return@launch
+                            }
+                            if (entrada.estado == "esperando" || entrada.mesaId == null) {
+                                dialogoMesaConsulta = mesa to (perfilActual to "Estás en lista de espera pero el Mètre aún no te asignó mesa.\n\n¿Querés explorar la carta interactiva mientras esperás?")
+                                return@launch
+                            }
+                            if (entrada.mesaId != mesa.id) {
+                                val mesaAsignada = MesaRepository.getPorId(entrada.mesaId)
+                                val numAsig = mesaAsignada?.numero ?: entrada.mesaId
+                                dialogoMesaConsulta = mesa to (perfilActual to "Esta no es tu mesa (te fue asignada la Mesa N° $numAsig).\n\n¿Querés ver la carta interactiva de todas formas?")
+                                return@launch
+                            }
+                            // Si coincide: marcar atendida y mesa ocupada
+                            WaitlistRepository.marcarAtendida(entrada.id)
+                            MesaRepository.actualizarDisponibilidad(mesa.id, com.example.tfi.core.data.model.EstadoMesa.OCUPADA.value)
+                        }
+
+                        pantalla = Pantalla.TableOrderMenu(mesa, perfilActual)
+                    }
+                } else {
+                    dialogoErrorMesa = "No se reconoció el código QR escaneado."
+                }
+            },
+            onDismiss = { escaneandoQrMesaParaPerfil = null }
+        )
+    }
 
     val puedeVolverAtras = pantalla !is Pantalla.Splash && pantalla !is Pantalla.Login
     BackHandler(enabled = puedeVolverAtras) {
@@ -101,6 +199,20 @@ private fun AppFlow() {
             is Pantalla.AprobarClientes -> pantalla = Pantalla.Home(p.perfil)
             is Pantalla.AltaMesa -> pantalla = Pantalla.Home(p.perfil)
             is Pantalla.ListaMesas -> pantalla = Pantalla.Home(p.perfil)
+            is Pantalla.WaitlistJoin -> pantalla = if (p.perfil != null) Pantalla.Home(p.perfil) else Pantalla.Login
+            is Pantalla.WaitlistManage -> pantalla = Pantalla.Home(p.perfil)
+            is Pantalla.WaitlistConfirmTable -> pantalla = Pantalla.Home(p.perfil)
+            is Pantalla.TableOrderMenu -> pantalla = Pantalla.Home(p.perfil)
+            is Pantalla.ChatMesa -> pantalla = if (p.perfil.rol == "cliente_registrado" || p.perfil.rol == "cliente_anonimo") {
+                Pantalla.TableOrderMenu(p.mesa, p.perfil)
+            } else if (p.perfil.rol == "mozo") {
+                Pantalla.WaiterOrders(p.perfil)
+            } else {
+                Pantalla.Home(p.perfil)
+            }
+            is Pantalla.WaiterOrders -> pantalla = Pantalla.Home(p.perfil)
+            is Pantalla.OrderEdit -> pantalla = Pantalla.Home(p.perfil)
+            is Pantalla.SectorOrders -> pantalla = Pantalla.Home(p.perfil)
             else -> Unit
         }
     }
@@ -112,7 +224,11 @@ private fun AppFlow() {
 
         is Pantalla.Login -> LoginScreen(
             onLoginExitoso = { perfil -> pantalla = Pantalla.Home(perfil) },
-            onIrARegistroCliente = { pantalla = Pantalla.RegistroCliente }
+            onIrARegistroCliente = { pantalla = Pantalla.RegistroCliente },
+            onIrAClienteAnonimo = {
+                com.example.tfi.core.data.SessionManager.cerrarSesion()
+                pantalla = Pantalla.WaitlistJoin(null)
+            }
         )
 
         is Pantalla.RegistroCliente -> ClientRegisterScreen(
@@ -121,7 +237,10 @@ private fun AppFlow() {
 
         is Pantalla.Home -> HomePlaceholder(
             perfil = p.perfil,
-            onCerrarSesion = { pantalla = Pantalla.Login },
+            onCerrarSesion = {
+                com.example.tfi.core.data.SessionManager.cerrarSesion()
+                pantalla = Pantalla.Login
+            },
             onNavigateToAlta = { tipo -> pantalla = Pantalla.AltaProducto(tipo, p.perfil) },
             onNavigateToLista = { tipo -> pantalla = Pantalla.ListaProductos(tipo, p.perfil) },
             onAgregarEmpleado = {
@@ -134,7 +253,12 @@ private fun AppFlow() {
             },
             onAprobarClientes = { pantalla = Pantalla.AprobarClientes(p.perfil) },
             onAltaMesa = { pantalla = Pantalla.AltaMesa(p.perfil) },
-            onVerMesas = { pantalla = Pantalla.ListaMesas(p.perfil) }
+            onVerMesas = { pantalla = Pantalla.ListaMesas(p.perfil) },
+            onVerListaEspera = { pantalla = Pantalla.WaitlistManage(p.perfil) },
+            onVerComandasMozo = { pantalla = Pantalla.WaiterOrders(p.perfil) },
+            onIngresoEspera = { pantalla = Pantalla.WaitlistJoin(p.perfil) },
+            onEscanearMesa = { escaneandoQrMesaParaPerfil = p.perfil },
+            onVerComandasSector = { rol -> pantalla = Pantalla.SectorOrders(rol, p.perfil) }
         )
 
         is Pantalla.AltaProducto -> com.example.tfi.features.product_register.ui.ProductFormScreen(
@@ -167,12 +291,93 @@ private fun AppFlow() {
         is Pantalla.ListaMesas -> TablesListScreen(
             onVolver = { pantalla = Pantalla.Home(p.perfil) }
         )
+
+        // --- Nuevos flujos Sprint 3 ---
+        is Pantalla.WaitlistJoin -> WaitlistJoinScreen(
+            perfil = p.perfil,
+            onVolver = { pantalla = if (p.perfil != null) Pantalla.Home(p.perfil) else Pantalla.Login },
+            onUnidoALista = { entrada ->
+                val perfilDestino = p.perfil ?: Perfil(
+                    id = entrada.id,
+                    nombres = entrada.nombre,
+                    apellidos = "",
+                    email = "anonimo@tfi.com",
+                    rol = "cliente_anonimo",
+                    estado = "aprobado"
+                )
+                pantalla = Pantalla.WaitlistConfirmTable(entrada, perfilDestino)
+            }
+        )
+
+        is Pantalla.WaitlistManage -> WaitlistManageScreen(
+            onVolver = { pantalla = Pantalla.Home(p.perfil) }
+        )
+
+        is Pantalla.WaitlistConfirmTable -> WaitlistConfirmTableScreen(
+            miEntrada = p.entrada,
+            onMesaConfirmada = { mesa ->
+                pantalla = Pantalla.TableOrderMenu(mesa, p.perfil)
+            },
+            onVolver = { pantalla = Pantalla.Home(p.perfil) }
+        )
+
+        is Pantalla.TableOrderMenu -> TableOrderMenuScreen(
+            mesa = p.mesa,
+            perfil = p.perfil,
+            onVolver = { pantalla = Pantalla.Home(p.perfil) },
+            onAbrirChat = { pantalla = Pantalla.ChatMesa(p.mesa, p.perfil) },
+            onPedidoConfirmado = {
+                // Sigue en la carta pero puede volver al Home o consultar estado
+            }
+        )
+
+        is Pantalla.ChatMesa -> ChatScreen(
+            mesa = p.mesa,
+            perfil = p.perfil,
+            onVolver = {
+                pantalla = if (p.perfil.rol == "cliente_registrado" || p.perfil.rol == "cliente_anonimo") {
+                    Pantalla.TableOrderMenu(p.mesa, p.perfil)
+                } else if (p.perfil.rol == "mozo") {
+                    Pantalla.WaiterOrders(p.perfil)
+                } else {
+                    Pantalla.Home(p.perfil)
+                }
+            }
+        )
+
+        is Pantalla.WaiterOrders -> WaiterOrdersScreen(
+            onVolver = { pantalla = Pantalla.Home(p.perfil) },
+            onAbrirChat = { mesaId, numeroMesa ->
+                scope.launch {
+                    val mesaEncontrada = MesaRepository.getPorId(mesaId) ?: Mesa(
+                        id = mesaId,
+                        numero = numeroMesa,
+                        cantidadComensales = 4,
+                        tipo = "estandar",
+                        disponibilidad = com.example.tfi.core.data.model.EstadoMesa.OCUPADA.value,
+                        fotoUrl = null,
+                        codigoQr = "MESA-$numeroMesa"
+                    )
+                    pantalla = Pantalla.ChatMesa(mesaEncontrada, p.perfil)
+                }
+            }
+        )
+
+        is Pantalla.OrderEdit -> OrderEditScreen(
+            pedido = p.pedido,
+            onVolver = { pantalla = Pantalla.Home(p.perfil) },
+            onReenvioExitoso = { pantalla = Pantalla.Home(p.perfil) }
+        )
+
+        is Pantalla.SectorOrders -> SectorOrdersScreen(
+            rol = p.rol,
+            onVolver = { pantalla = Pantalla.Home(p.perfil) }
+        )
     }
 }
 
 /**
- * Pantalla de bienvenida provisional por rol.
- * Muestra logo, info compacta del perfil y acciones disponibles.
+ * Pantalla principal por rol. Muestra logo, datos de sesión y módulos disponibles.
  */
 @Composable
 private fun HomePlaceholder(
@@ -183,7 +388,12 @@ private fun HomePlaceholder(
     onAgregarEmpleado: () -> Unit,
     onAprobarClientes: () -> Unit,
     onAltaMesa: () -> Unit,
-    onVerMesas: () -> Unit
+    onVerMesas: () -> Unit,
+    onVerListaEspera: () -> Unit = {},
+    onVerComandasMozo: () -> Unit = {},
+    onIngresoEspera: () -> Unit = {},
+    onEscanearMesa: () -> Unit = {},
+    onVerComandasSector: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
 
@@ -191,11 +401,11 @@ private fun HomePlaceholder(
         "dueno"              -> R.drawable.dueno to "Podés gestionar empleados, mesas, ver reportes y aprobar clientes."
         "supervisor"         -> R.drawable.supervisor to "Podés supervisar operaciones, aprobar clientes y gestionar mesas."
         "metre"              -> R.drawable.metre to "Gestionás la lista de espera y asignás mesas a los clientes."
-        "mozo"               -> R.drawable.mozo to "Confirmás y entregás pedidos, respondés consultas de clientes."
+        "mozo"               -> R.drawable.mozo to "Confirmás y entregás comandas de mesas, respondés consultas en el chat."
         "cocinero"           -> R.drawable.cocinero to "Gestionás el alta de platos y recibís pedidos de cocina."
         "cantinero"          -> R.drawable.cantinero to "Gestionás el alta de bebidas y recibís pedidos de bar."
-        "cliente_registrado" -> R.drawable.cliente to "Podés ver el menú, hacer pedidos y acceder a los juegos."
-        "cliente_anonimo"    -> R.drawable.cliente to "Podés ver el menú y acceder a encuestas previas."
+        "cliente_registrado" -> R.drawable.cliente to "Podés ver la carta, armar tu comanda con tiempo y total, y chatear con tu mozo."
+        "cliente_anonimo"    -> R.drawable.cliente to "Ingreso temporal: podés ver la carta y chatear con el mozo asignado."
         else                 -> R.drawable.cliente to "Perfil no reconocido."
     }
 
@@ -216,209 +426,405 @@ private fun HomePlaceholder(
                 .verticalScroll(rememberScrollState())
                 .padding(vertical = 12.dp)
         ) {
-        // --- Cabecera: logo + bienvenida ---
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Image(
-                painter = painterResource(id = R.drawable.logo),
-                contentDescription = "Logo Sabores",
-                modifier = Modifier
-                    .size(52.dp)
-                    .clip(RoundedCornerShape(10.dp)),
-                contentScale = ContentScale.Crop
-            )
-            Column {
-                Text(
-                    text = "¡Bienvenido/a!",
-                    color = NaranjaTermacota,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.ExtraBold
-                )
-                Text(
-                    text = perfil.nombreCompleto,
-                    color = MarronOscuro,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-        }
-
-        // --- Card de perfil compacta ---
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp),
-            color = SuperficieCartaOscura,
-            shadowElevation = 4.dp
-        ) {
+            // Cabecera: logo + bienvenida
             Row(
-                modifier = Modifier.padding(14.dp),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Icon(
-                    painter = painterResource(id = iconoRes),
-                    contentDescription = "Icono de rol",
-                    modifier = Modifier.size(48.dp),
-                    tint = MarronOscuro
+                Image(
+                    painter = painterResource(id = R.drawable.logo),
+                    contentDescription = "Logo Sabores",
+                    modifier = Modifier
+                        .size(52.dp)
+                        .clip(RoundedCornerShape(10.dp)),
+                    contentScale = ContentScale.Crop
                 )
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column {
                     Text(
-                        text = perfil.rolDisplayUppercase,
+                        text = "¡Bienvenido/a!",
                         color = NaranjaTermacota,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.ExtraBold
                     )
                     Text(
-                        text = perfil.email,
-                        color = TextoSecundario,
-                        fontSize = 14.sp
+                        text = perfil.nombreCompleto,
+                        color = MarronOscuro,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.SemiBold
                     )
-                    if (perfil.dni != null) {
+                }
+            }
+
+            // Card de perfil compacta
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                color = SuperficieCartaOscura,
+                shadowElevation = 4.dp
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(id = iconoRes),
+                        contentDescription = "Icono de rol",
+                        modifier = Modifier.size(48.dp),
+                        tint = MarronOscuro
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            text = "DNI: ${perfil.dni}",
+                            text = perfil.rolDisplayUppercase,
+                            color = NaranjaTermacota,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = perfil.email,
                             color = TextoSecundario,
                             fontSize = 14.sp
                         )
+                        if (perfil.dni != null) {
+                            Text(
+                                text = "DNI: ${perfil.dni}",
+                                color = TextoSecundario,
+                                fontSize = 14.sp
+                            )
+                        }
                     }
                 }
             }
-        }
 
-        // --- Descripción de módulo disponible ---
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp),
-            color = SuperficieCarta,
-            shadowElevation = 2.dp
-        ) {
-            Column(modifier = Modifier.padding(14.dp)) {
-                Text(
-                    text = "Módulo disponible",
-                    color = TextoSecundario,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = descripcion,
-                    color = MarronOscuro,
-                    fontSize = 15.sp
-                )
-            }
-        }
-
-        HorizontalDivider(color = BeigeTostado)
-
-        // --- Acciones por rol ---
-        when (perfil.rol) {
-            "cocinero" -> {
-                CustomButton(
-                    texto = "Ver carta de Platos",
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = { onNavigateToLista("plato") }
-                )
-                CustomButton(
-                    texto = "Dar de alta Plato",
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = { onNavigateToAlta("plato") }
-                )
-            }
-            "cantinero" -> {
-                CustomButton(
-                    texto = "Ver carta de Bebidas",
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = { onNavigateToLista("bebida") }
-                )
-                CustomButton(
-                    texto = "Dar de alta Bebida",
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = { onNavigateToAlta("bebida") }
-                )
-            }
-            "dueno", "supervisor" -> {
-                // Tienen sus acciones principales directamente debajo
-            }
-            else -> {
-                // Para otros roles: placeholder visual sin pantalla vacía
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
-                    color = SuperficieCarta,
-                    shadowElevation = 1.dp
-                ) {
+            // Descripción de módulo disponible
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                color = SuperficieCarta,
+                shadowElevation = 2.dp
+            ) {
+                Column(modifier = Modifier.padding(14.dp)) {
                     Text(
-                        text = "⚙ Pantallas de este rol en construcción (Sprint 2)",
-                        color = TextoSecundario.copy(alpha = 0.7f),
-                        fontSize = 12.sp,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(16.dp)
+                        text = "Módulo disponible",
+                        color = TextoSecundario,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = descripcion,
+                        color = MarronOscuro,
+                        fontSize = 15.sp
                     )
                 }
             }
-        }
 
-        HorizontalDivider(color = BeigeTostado.copy(alpha = 0.5f))
+            HorizontalDivider(color = BeigeTostado.copy(alpha = 0.5f))
 
-        if (perfil.rol == "dueno" || perfil.rol == "supervisor") {
-            CustomButton(
-                texto = "Agregar empleado",
-                modifier = Modifier.fillMaxWidth(),
-                onClick = onAgregarEmpleado
+            Text(
+                text = "Acciones del Panel",
+                color = MarronOscuro,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.fillMaxWidth()
             )
-            Spacer(Modifier.height(8.dp))
-            CustomButton(
-                texto = "Aprobar clientes",
-                modifier = Modifier.fillMaxWidth(),
-                onClick = onAprobarClientes
-            )
-            Spacer(Modifier.height(8.dp))
-            CustomButton(
-                texto = "Dar de alta Mesa",
-                modifier = Modifier.fillMaxWidth(),
-                onClick = onAltaMesa
-            )
-            Spacer(Modifier.height(8.dp))
-            CustomButton(
-                texto = "Ver Mesas",
-                modifier = Modifier.fillMaxWidth(),
-                onClick = onVerMesas
-            )
-            Spacer(Modifier.height(8.dp))
-        }
 
-        CustomButton(
-            texto = "Cerrar sesión",
-            modifier = Modifier.fillMaxWidth(),
-            onClick = {
-                SoundPlayer.playLogoutSound(context)
-                onCerrarSesion()
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                when (perfil.rol) {
+                    "dueno", "supervisor" -> {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            BotonAccionCuadrado(
+                                numero = 1,
+                                titulo = "Agregar\nEmpleado",
+                                iconoRes = R.drawable.supervisor,
+                                modifier = Modifier.weight(1f),
+                                onClick = onAgregarEmpleado
+                            )
+                            BotonAccionCuadrado(
+                                numero = 2,
+                                titulo = "Aprobar\nClientes",
+                                iconoRes = R.drawable.cliente,
+                                modifier = Modifier.weight(1f),
+                                onClick = onAprobarClientes
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            BotonAccionCuadrado(
+                                numero = 3,
+                                titulo = "Dar de Alta\nMesa",
+                                iconoRes = R.drawable.metre,
+                                modifier = Modifier.weight(1f),
+                                onClick = onAltaMesa
+                            )
+                            BotonAccionCuadrado(
+                                numero = 4,
+                                titulo = "Ver\nMesas",
+                                iconoRes = R.drawable.metre,
+                                modifier = Modifier.weight(1f),
+                                onClick = onVerMesas
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            BotonAccionCuadrado(
+                                numero = 5,
+                                titulo = "Lista de\nEspera",
+                                iconoRes = R.drawable.metre,
+                                modifier = Modifier.weight(1f),
+                                onClick = onVerListaEspera
+                            )
+                            BotonAccionCuadrado(
+                                numero = 6,
+                                titulo = "Ver\nComandas",
+                                iconoRes = R.drawable.mozo,
+                                modifier = Modifier.weight(1f),
+                                onClick = onVerComandasMozo
+                            )
+                        }
+                    }
+
+                    "metre" -> {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            BotonAccionCuadrado(
+                                numero = 1,
+                                titulo = "Lista de\nEspera",
+                                iconoRes = R.drawable.metre,
+                                modifier = Modifier.weight(1f),
+                                onClick = onVerListaEspera
+                            )
+                            BotonAccionCuadrado(
+                                numero = 2,
+                                titulo = "Ver\nMesas",
+                                iconoRes = R.drawable.metre,
+                                modifier = Modifier.weight(1f),
+                                onClick = onVerMesas
+                            )
+                        }
+                    }
+
+                    "mozo" -> {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            BotonAccionCuadrado(
+                                numero = 1,
+                                titulo = "Ver\nComandas",
+                                iconoRes = R.drawable.mozo,
+                                modifier = Modifier.weight(1f),
+                                onClick = onVerComandasMozo
+                            )
+                            BotonAccionCuadrado(
+                                numero = 2,
+                                titulo = "Ver\nMesas",
+                                iconoRes = R.drawable.metre,
+                                modifier = Modifier.weight(1f),
+                                onClick = onVerMesas
+                            )
+                        }
+                    }
+
+                    "cocinero" -> {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            BotonAccionCuadrado(
+                                numero = 1,
+                                titulo = "Comandas\nCocina",
+                                iconoRes = R.drawable.cocinero,
+                                modifier = Modifier.weight(1f),
+                                onClick = { onVerComandasSector("cocinero") }
+                            )
+                            BotonAccionCuadrado(
+                                numero = 2,
+                                titulo = "Ver Carta\nde Platos",
+                                iconoRes = R.drawable.cocinero,
+                                modifier = Modifier.weight(1f),
+                                onClick = { onNavigateToLista("plato") }
+                            )
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            BotonAccionCuadrado(
+                                numero = 3,
+                                titulo = "Dar de Alta\nPlato",
+                                iconoRes = R.drawable.cocinero,
+                                modifier = Modifier.weight(1f),
+                                onClick = { onNavigateToAlta("plato") }
+                            )
+                            Spacer(Modifier.weight(1f))
+                        }
+                    }
+
+                    "cantinero" -> {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            BotonAccionCuadrado(
+                                numero = 1,
+                                titulo = "Comandas\nBar",
+                                iconoRes = R.drawable.cantinero,
+                                modifier = Modifier.weight(1f),
+                                onClick = { onVerComandasSector("cantinero") }
+                            )
+                            BotonAccionCuadrado(
+                                numero = 2,
+                                titulo = "Ver Carta\nde Bebidas",
+                                iconoRes = R.drawable.cantinero,
+                                modifier = Modifier.weight(1f),
+                                onClick = { onNavigateToLista("bebida") }
+                            )
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            BotonAccionCuadrado(
+                                numero = 3,
+                                titulo = "Dar de Alta\nBebida",
+                                iconoRes = R.drawable.cantinero,
+                                modifier = Modifier.weight(1f),
+                                onClick = { onNavigateToAlta("bebida") }
+                            )
+                            Spacer(Modifier.weight(1f))
+                        }
+                    }
+
+                    "cliente_registrado", "cliente_anonimo" -> {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            BotonAccionCuadrado(
+                                numero = 1,
+                                titulo = "Lista de\nEspera",
+                                iconoRes = R.drawable.cliente,
+                                modifier = Modifier.weight(1f),
+                                onClick = onIngresoEspera
+                            )
+                            BotonAccionCuadrado(
+                                numero = 2,
+                                titulo = "Ocupar Mesa\n(Escanear QR)",
+                                iconoRes = R.drawable.metre,
+                                modifier = Modifier.weight(1f),
+                                onClick = onEscanearMesa
+                            )
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            BotonAccionCuadrado(
+                                numero = 3,
+                                titulo = "Ver Carta\nde Platos",
+                                iconoRes = R.drawable.cocinero,
+                                modifier = Modifier.weight(1f),
+                                onClick = { onNavigateToLista("plato") }
+                            )
+                            BotonAccionCuadrado(
+                                numero = 4,
+                                titulo = "Ver Carta\nde Bebidas",
+                                iconoRes = R.drawable.cantinero,
+                                modifier = Modifier.weight(1f),
+                                onClick = { onNavigateToLista("bebida") }
+                            )
+                        }
+                    }
+                }
             }
-        )
-        } // fin Column interna
+
+            Spacer(Modifier.height(4.dp))
+
+            CustomButton(
+                texto = "Cerrar sesión",
+                modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    SoundPlayer.playLogoutSound(context)
+                    onCerrarSesion()
+                }
+            )
+        }
     }
 }
 
 @Composable
-private fun EtiquetaDato(clave: String, valor: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+private fun BotonAccionCuadrado(
+    numero: Int,
+    titulo: String,
+    iconoRes: Int? = null,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier
+            .height(120.dp)
+            .fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = NaranjaTermacota,
+        shadowElevation = 2.dp
     ) {
-        Text(
-            text = clave,
-            color = TextoSecundario,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Medium
-        )
-        Text(
-            text = valor,
-            color = MarronOscuro,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold
-        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(8.dp)
+        ) {
+            Text(
+                text = "$numero",
+                color = Color.White,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(start = 4.dp, top = 2.dp)
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                if (iconoRes != null) {
+                    Icon(
+                        painter = painterResource(id = iconoRes),
+                        contentDescription = titulo,
+                        modifier = Modifier.size(36.dp),
+                        tint = CremaClaro
+                    )
+                    Spacer(Modifier.height(6.dp))
+                }
+                Text(
+                    text = titulo,
+                    color = CremaClaro,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    lineHeight = 17.sp
+                )
+            }
+        }
     }
 }

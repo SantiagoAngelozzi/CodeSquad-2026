@@ -189,93 +189,118 @@ fun MenuDishesListScreen(
 
                 else -> {
                     val verticalPagerState = rememberPagerState(pageCount = { platos.size })
-                    VerticalPager(
-                        state = verticalPagerState,
+
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .weight(1f),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
-                        pageSpacing = 16.dp
-                    ) { page ->
-                        val plato = platos[page]
-                        Column(
-                            modifier = Modifier.fillMaxSize(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
+                            .weight(1f)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
                         ) {
-                            // Flechita orientativa sutil hacia arriba
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(18.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (page > 0) {
-                                    Icon(
-                                        imageVector = Icons.Default.KeyboardArrowUp,
-                                        contentDescription = "Deslizar hacia arriba",
-                                        tint = MarronOscuro.copy(alpha = 0.5f),
-                                        modifier = Modifier.size(24.dp)
+                            VerticalPager(
+                                state = verticalPagerState,
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 28.dp, bottom = 28.dp),
+                                pageSpacing = 12.dp
+                            ) { page ->
+                                val plato = platos[page]
+                                Box(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    PlatoCard(
+                                        plato = plato,
+                                        cantidad = cantidades[plato.id] ?: 0,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .fillMaxHeight(0.96f),
+                                        onIncrementar = {
+                                            val actual = cantidades[plato.id] ?: 0
+                                            cantidades = cantidades + (plato.id to actual + 1)
+                                        },
+                                        onDecrementar = {
+                                            val actual = cantidades[plato.id] ?: 0
+                                            if (actual > 1) {
+                                                cantidades = cantidades + (plato.id to actual - 1)
+                                            } else {
+                                                cantidades = cantidades - plato.id
+                                            }
+                                        },
+                                        onFotoClick = { url -> expandedImageUrl = url }
                                     )
                                 }
                             }
 
-                            Spacer(modifier = Modifier.height(2.dp))
+                            // Flechita arriba
+                            if (platos.size > 1 && verticalPagerState.currentPage > 0) {
+                                Surface(
+                                    onClick = {
+                                        coroutineScope.launch { verticalPagerState.animateScrollToPage(verticalPagerState.currentPage - 1) }
+                                    },
+                                    shape = CircleShape,
+                                    color = SuperficieCartaOscura.copy(alpha = 0.92f),
+                                    shadowElevation = 3.dp,
+                                    modifier = Modifier
+                                        .align(Alignment.TopCenter)
+                                        .padding(top = 2.dp)
+                                        .size(30.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.KeyboardArrowUp,
+                                        contentDescription = "Desplazar arriba",
+                                        tint = MarronOscuro,
+                                        modifier = Modifier.padding(3.dp)
+                                    )
+                                }
+                            }
 
-                            PlatoCard(
-                                plato = plato,
-                                cantidad = cantidades[plato.id] ?: 0,
-                                onIncrementar = {
-                                    val actual = cantidades[plato.id] ?: 0
-                                    cantidades = cantidades + (plato.id to actual + 1)
-                                },
-                                onDecrementar = {
-                                    val actual = cantidades[plato.id] ?: 0
-                                    if (actual > 1) {
-                                        cantidades = cantidades + (plato.id to actual - 1)
-                                    } else {
-                                        cantidades = cantidades - plato.id
-                                    }
-                                },
-                                onFotoClick = { url -> expandedImageUrl = url }
-                            )
+                            // Flechita abajo
+                            if (platos.size > 1 && verticalPagerState.currentPage < platos.size - 1) {
+                                Surface(
+                                    onClick = {
+                                        coroutineScope.launch { verticalPagerState.animateScrollToPage(verticalPagerState.currentPage + 1) }
+                                    },
+                                    shape = CircleShape,
+                                    color = SuperficieCartaOscura.copy(alpha = 0.92f),
+                                    shadowElevation = 3.dp,
+                                    modifier = Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .padding(bottom = 2.dp)
+                                        .size(30.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.KeyboardArrowDown,
+                                        contentDescription = "Desplazar abajo",
+                                        tint = MarronOscuro,
+                                        modifier = Modifier.padding(3.dp)
+                                    )
+                                }
+                            }
+                        }
 
-                            // Separación cómoda con el indicador de posición
-                            Spacer(modifier = Modifier.height(12.dp))
-
-                            // Indicador numérico de posición (ej. 1 / 25) y flechita sutil hacia abajo
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                        // Indicador de página tipo reel sutil
+                        if (platos.size > 1) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 2.dp),
+                                contentAlignment = Alignment.Center
                             ) {
                                 Surface(
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(8.dp),
                                     color = SuperficieCartaOscura.copy(alpha = 0.9f),
-                                    border = BorderStroke(1.dp, BeigeTostado.copy(alpha = 0.6f))
+                                    border = BorderStroke(1.dp, BeigeTostado.copy(alpha = 0.5f))
                                 ) {
                                     Text(
-                                        text = "${page + 1} / ${platos.size}",
+                                        text = "${verticalPagerState.currentPage + 1} de ${platos.size}",
                                         color = MarronOscuro,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 3.dp)
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp)
                                     )
-                                }
-
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(18.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    if (page < platos.size - 1) {
-                                        Icon(
-                                            imageVector = Icons.Default.KeyboardArrowDown,
-                                            contentDescription = "Deslizar hacia abajo",
-                                            tint = MarronOscuro.copy(alpha = 0.5f),
-                                            modifier = Modifier.size(24.dp)
-                                        )
-                                    }
                                 }
                             }
                         }
@@ -359,18 +384,23 @@ fun MenuDishesListScreen(
 private fun PlatoCard(
     plato: Plato,
     cantidad: Int,
+    modifier: Modifier = Modifier,
     onIncrementar: () -> Unit,
     onDecrementar: () -> Unit,
     onFotoClick: (String) -> Unit
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
         color = SuperficieCarta,
         border = BorderStroke(1.dp, BeigeTostado.copy(alpha = 0.7f)),
         shadowElevation = 4.dp
     ) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 20.dp)) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 16.dp, vertical = 14.dp)
+        ) {
 
             // --- Carrusel de fotos (una a la vez) con indicador de puntos ---
             val fotosDisponibles = listOf(
@@ -383,7 +413,7 @@ private fun PlatoCard(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(260.dp)
+                        .weight(1f)
                 ) {
                     HorizontalPager(
                         state = pagerState,
@@ -395,7 +425,7 @@ private fun PlatoCard(
                             contentDescription = "Foto ${page + 1} de ${plato.nombre}",
                             modifier = Modifier
                                 .fillMaxSize()
-                                .clip(RoundedCornerShape(14.dp))
+                                .clip(RoundedCornerShape(12.dp))
                                 .clickable { onFotoClick(url) },
                             contentScale = ContentScale.Crop
                         )
@@ -406,17 +436,17 @@ private fun PlatoCard(
                         Row(
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
-                                .padding(bottom = 10.dp)
-                                .background(MarronOscuro.copy(alpha = 0.65f), RoundedCornerShape(12.dp))
-                                .padding(horizontal = 10.dp, vertical = 5.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                .padding(bottom = 6.dp)
+                                .background(MarronOscuro.copy(alpha = 0.65f), RoundedCornerShape(8.dp))
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             repeat(fotosDisponibles.size) { index ->
                                 val activo = pagerState.currentPage == index
                                 Box(
                                     modifier = Modifier
-                                        .size(if (activo) 8.dp else 6.dp)
+                                        .size(if (activo) 7.dp else 5.dp)
                                         .clip(CircleShape)
                                         .background(if (activo) NaranjaTermacota else CremaClaro.copy(alpha = 0.7f))
                                 )
@@ -424,7 +454,7 @@ private fun PlatoCard(
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(10.dp))
             }
 
             // --- Info del plato ---
@@ -436,16 +466,16 @@ private fun PlatoCard(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Spacer(modifier = Modifier.height(5.dp))
+            Spacer(modifier = Modifier.height(3.dp))
             Text(
                 text = plato.descripcion,
                 color = TextoSecundario,
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
-                maxLines = 3,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             // --- Fila inferior: Precio, Tiempo y Controles de Pedido ---
             Row(

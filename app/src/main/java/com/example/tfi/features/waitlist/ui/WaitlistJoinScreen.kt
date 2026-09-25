@@ -1,0 +1,495 @@
+package com.example.tfi.features.waitlist.ui
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.core.ImageCapture
+import androidx.camera.view.PreviewView
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.tfi.R
+import com.example.tfi.core.data.SessionManager
+import com.example.tfi.core.data.model.ListaEspera
+import com.example.tfi.core.data.model.Perfil
+import com.example.tfi.core.theme.*
+import com.example.tfi.features.waitlist.WaitlistUiState
+import com.example.tfi.features.waitlist.WaitlistViewModel
+import com.example.tfi.services.camera.CameraHelper
+import com.example.tfi.shared.components.*
+import com.example.tfi.shared.utils.VibrationHelper
+
+/**
+ * Pantalla para unirse a la lista de espera (Punto 9).
+ * Permite ingreso a comensales anónimos (nombre + foto) y registrados.
+ * Aplica el patrón estandarizado de ProductFormScreen.
+ */
+@Composable
+fun WaitlistJoinScreen(
+    perfil: Perfil? = null,
+    onVolver: () -> Unit,
+    onUnidoALista: (ListaEspera) -> Unit,
+    viewModel: WaitlistViewModel = viewModel()
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val uiState by viewModel.uiState.collectAsState()
+    val miEntrada by viewModel.miEntrada.collectAsState()
+    val usuarioActual by SessionManager.usuarioActual.collectAsState()
+    val usuarioEfectivo = perfil ?: usuarioActual
+    val esRegistrado = perfil != null && usuarioEfectivo != null && usuarioEfectivo.rol != "cliente_anonimo"
+
+    var nombreAnonimo by remember { mutableStateOf("") }
+    var errorNombre by remember { mutableStateOf<String?>(null) }
+    var fotoUri by remember { mutableStateOf<Uri?>(null) }
+    var errorFoto by remember { mutableStateOf<String?>(null) }
+    var qrEscaneado by remember { mutableStateOf(false) }
+
+    var mostrarCamara by remember { mutableStateOf(false) }
+    var mostrarScanner by remember { mutableStateOf(false) }
+    var mostrarEncuestas by remember { mutableStateOf(false) }
+    var captura by remember { mutableStateOf<ImageCapture?>(null) }
+    var dialogo by remember { mutableStateOf<Pair<TipoDialogo, String>?>(null) }
+
+    if (mostrarEncuestas) {
+        SurveyResultsScreen(onVolver = { mostrarEncuestas = false })
+        return
+    }
+
+    BackHandler {
+        onVolver()
+    }
+
+    val permisoCamara = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { concedido ->
+        if (concedido) mostrarCamara = true
+        else dialogo = TipoDialogo.ERROR to "Se requiere permiso de cámara para tomar la fotografía."
+    }
+
+    LaunchedEffect(uiState) {
+        when (val estado = uiState) {
+            is WaitlistUiState.Success -> {
+                dialogo = TipoDialogo.EXITO to "¡Te anotaste en la lista de espera! El Mètre te asignará una mesa a la brevedad."
+            }
+            is WaitlistUiState.Error -> {
+                dialogo = TipoDialogo.ERROR to estado.mensaje
+                viewModel.resetearEstado()
+            }
+            else -> Unit
+        }
+    }
+
+    CustomDialog(
+        visible = dialogo != null,
+        tipo = dialogo?.first ?: TipoDialogo.INFORMACION,
+        titulo = if (dialogo?.first == TipoDialogo.EXITO) "Lista de espera" else "Atención",
+        mensaje = dialogo?.second.orEmpty(),
+        onAceptar = {
+            val fueExito = dialogo?.first == TipoDialogo.EXITO
+            dialogo = null
+            if (fueExito) {
+                viewModel.resetearEstado()
+                miEntrada?.let { onUnidoALista(it) } ?: onVolver()
+            }
+        }
+    )
+
+    if (mostrarScanner) {
+        DniQrScannerModal(
+            mode = ScanMode.QR,
+            onResult = { resultado ->
+                mostrarScanner = false
+                when (resultado) {
+                    is ScanResult.QrText -> {
+                        if (resultado.content.contains("INGRESO", ignoreCase = true) ||
+                            resultado.content.contains("LOCAL", ignoreCase = true) ||
+                            resultado.content.isNotBlank()
+                        ) {
+                            qrEscaneado = true
+                            VibrationHelper.vibrarExito(context)
+                        } else {
+                            dialogo = TipoDialogo.ERROR to "El código escaneado no corresponde al ingreso del local."
+                        }
+                    }
+                    else -> {
+                        dialogo = TipoDialogo.ERROR to "No se pudo leer el código QR."
+                    }
+                }
+            },
+            onDismiss = { mostrarScanner = false }
+        )
+    }
+
+    if (mostrarCamara) {
+        Dialog(
+            onDismissRequest = { mostrarCamara = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Box(Modifier.fillMaxSize().background(MarronOscuro)) {
+                AndroidView(
+                    modifier = Modifier.fillMaxSize(),
+                    factory = { viewContext ->
+                        PreviewView(viewContext).also { preview ->
+                            CameraHelper.bindCamera(
+                                context = viewContext,
+                                lifecycleOwner = lifecycleOwner,
+                                previewView = preview,
+                                onImageCaptureReady = { captura = it }
+                            )
+                        }
+                    }
+                )
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(24.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = { mostrarCamara = false },
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = CremaClaro),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, CremaClaro)
+                    ) {
+                        Text("Cancelar")
+                    }
+                    CustomButton(
+                        texto = "Tomar foto",
+                        modifier = Modifier.width(180.dp),
+                        habilitado = captura != null,
+                        onClick = {
+                            captura?.let { imageCapture ->
+                                CameraHelper.takePhoto(
+                                    context = context,
+                                    imageCapture = imageCapture,
+                                    onSaved = { uri ->
+                                        fotoUri = uri
+                                        errorFoto = null
+                                        mostrarCamara = false
+                                    },
+                                    onError = {
+                                        dialogo = TipoDialogo.ERROR to "No se pudo capturar la foto. Intentá nuevamente."
+                                    }
+                                )
+                            }
+                        }
+                    )
+                }
+            }
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(FondoApp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 24.dp)
+                .verticalScroll(rememberScrollState())
+        ) {
+            Spacer(
+                modifier = Modifier
+                    .statusBarsPadding()
+                    .height(8.dp)
+            )
+
+            // Cabecera uniforme
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                BotonVolverAtras(onVolver = onVolver)
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "Ingreso al Restaurante",
+                    color = MarronOscuro,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            Spacer(modifier = Modifier.height(18.dp))
+
+            // Paso 1: Escaneo QR de ingreso al local
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                color = SuperficieCarta,
+                shadowElevation = 2.dp
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = if (qrEscaneado) "✓" else "1",
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (qrEscaneado) ExitoVerde else NaranjaTermacota
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = if (qrEscaneado) "QR de ingreso verificado" else "Escanear QR de ingreso",
+                            color = MarronOscuro,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = if (qrEscaneado) "Local Sabores reconocido" else "Escaneá el código QR ubicado en la entrada",
+                            color = TextoSecundario,
+                            fontSize = 13.sp
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = { mostrarScanner = true },
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = if (qrEscaneado) ExitoVerde else NaranjaTermacota
+                        ),
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp,
+                            if (qrEscaneado) ExitoVerde else NaranjaTermacota
+                        )
+                    ) {
+                        Text(if (qrEscaneado) "Reescanear" else "Escanear")
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Botón para acceder a resultados de encuestas previas (Punto 9)
+            OutlinedButton(
+                onClick = { mostrarEncuestas = true },
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MarronOscuro),
+                border = androidx.compose.foundation.BorderStroke(1.dp, BeigeTostado),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(46.dp)
+            ) {
+                Text(
+                    text = "📊 Ver resultados de encuestas previas",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MarronOscuro
+                )
+            }
+
+            Spacer(modifier = Modifier.height(18.dp))
+
+            // Paso 2: Datos del comensal
+            if (esRegistrado && usuarioEfectivo != null) {
+                // Comensal registrado
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    color = SuperficieCartaOscura,
+                    shadowElevation = 2.dp
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = "¡Hola, ${usuarioEfectivo.nombres}!",
+                            color = MarronOscuro,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = "Vas a ingresar como Cliente Registrado (${usuarioEfectivo.email}).",
+                            color = TextoSecundario,
+                            fontSize = 14.sp
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                CustomButton(
+                    texto = "Unirme a la lista de espera",
+                    habilitado = uiState !is WaitlistUiState.Loading,
+                    onClick = {
+                        viewModel.anunciarse(
+                            context = context,
+                            nombre = usuarioEfectivo.nombreCompleto,
+                            esAnonimo = false,
+                            perfilId = usuarioEfectivo.id
+                        )
+                    }
+                )
+            } else {
+                // Comensal anónimo: Formulario con Nombre + Foto
+                Text(
+                    text = "Datos del comensal anónimo",
+                    color = MarronOscuro,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // Foto obligatoria centrada
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(130.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(SuperficieCarta)
+                            .border(
+                                2.dp,
+                                if (errorFoto != null) ErrorRojo else BeigeTostado,
+                                RoundedCornerShape(16.dp)
+                            )
+                            .clickable {
+                                if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                                    mostrarCamara = true
+                                } else {
+                                    permisoCamara.launch(Manifest.permission.CAMERA)
+                                }
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (fotoUri != null) {
+                            val bitmap = remember(fotoUri) {
+                                context.contentResolver.openInputStream(fotoUri!!)?.use(BitmapFactory::decodeStream)
+                            }
+                            if (bitmap != null) {
+                                Image(
+                                    bitmap = bitmap.asImageBitmap(),
+                                    contentDescription = "Foto comensal anónimo",
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentScale = ContentScale.Crop
+                                )
+                            }
+                        } else {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.cliente),
+                                    contentDescription = "Tomar foto",
+                                    modifier = Modifier.size(42.dp),
+                                    tint = NaranjaTermacota
+                                )
+                                Text(
+                                    text = "Foto obligatoria",
+                                    color = MarronOscuro,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+                    }
+
+                    if (errorFoto != null) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = errorFoto!!,
+                            color = ErrorRojo,
+                            fontSize = 12.sp
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    CustomButton(
+                        texto = if (fotoUri == null) "Tomar fotografía" else "Cambiar fotografía",
+                        onClick = {
+                            if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                                mostrarCamara = true
+                            } else {
+                                permisoCamara.launch(Manifest.permission.CAMERA)
+                            }
+                        }
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(18.dp))
+
+                CustomTextField(
+                    valor = nombreAnonimo,
+                    onValorCambia = {
+                        nombreAnonimo = it
+                        errorNombre = null
+                    },
+                    etiqueta = "Tu nombre o apodo",
+                    mensajeError = errorNombre,
+                    accionTeclado = ImeAction.Done,
+                    longitudMaxima = 40
+                )
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                CustomButton(
+                    texto = "Unirme a la lista de espera",
+                    habilitado = uiState !is WaitlistUiState.Loading,
+                    onClick = {
+                        var valido = true
+                        if (nombreAnonimo.trim().isBlank()) {
+                            errorNombre = "El nombre es obligatorio."
+                            valido = false
+                        }
+                        if (fotoUri == null) {
+                            errorFoto = "La foto personal es obligatoria."
+                            valido = false
+                        }
+                        if (!valido) {
+                            VibrationHelper.vibrarError(context)
+                            return@CustomButton
+                        }
+
+                        viewModel.anunciarse(
+                            context = context,
+                            nombre = nombreAnonimo.trim(),
+                            esAnonimo = true,
+                            fotoUrl = null
+                        )
+                    }
+                )
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+        }
+
+        CompanySpinner(
+            visible = uiState is WaitlistUiState.Loading,
+            mensaje = "Anotando en lista de espera..."
+        )
+    }
+}

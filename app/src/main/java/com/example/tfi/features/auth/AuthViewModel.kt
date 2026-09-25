@@ -97,12 +97,18 @@ class AuthViewModel : ViewModel() {
                 }
 
                 // 3. Verificar que el cliente esté aprobado
-                if ((perfil.rol == "cliente_registrado" || perfil.rol == "cliente_anonimo")
-                    && perfil.estado != "aprobado") {
-                    _uiState.value = AuthUiState.Error(
-                        "Tu cuenta está pendiente de aprobación. Contactá al encargado."
-                    )
-                    return@launch
+                if (perfil.rol == "cliente_registrado" || perfil.rol == "cliente_anonimo") {
+                    if (perfil.estado == "rechazado") {
+                        _uiState.value = AuthUiState.Error(
+                            "Tu solicitud de registro ha sido rechazada por la administración."
+                        )
+                        return@launch
+                    } else if (perfil.estado != "aprobado") {
+                        _uiState.value = AuthUiState.Error(
+                            "Tu cuenta está pendiente de aprobación. Contactá al encargado."
+                        )
+                        return@launch
+                    }
                 }
 
                 SessionManager.iniciarSesion(perfil)

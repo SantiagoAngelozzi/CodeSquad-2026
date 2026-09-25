@@ -4,14 +4,18 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.ImageCapture
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -20,8 +24,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -37,8 +43,13 @@ import com.example.tfi.features.client_register.ClientRegisterUiState
 import com.example.tfi.features.client_register.ClientRegisterViewModel
 import com.example.tfi.services.camera.CameraHelper
 import com.example.tfi.shared.components.*
+import com.example.tfi.shared.services.NotificationService
 import com.example.tfi.shared.utils.VibrationHelper
 
+/**
+ * Pantalla de registro de cliente registrado (Punto 5).
+ * Sigue el patrón visual estandarizado de ProductFormScreen.
+ */
 @Composable
 fun ClientRegisterScreen(
     onVolver: () -> Unit,
@@ -59,6 +70,10 @@ fun ClientRegisterScreen(
     var captura by remember { mutableStateOf<ImageCapture?>(null) }
     var errores by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var dialogo by remember { mutableStateOf<Pair<TipoDialogo, String>?>(null) }
+
+    BackHandler {
+        onVolver()
+    }
 
     val permisoCamara = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -103,8 +118,9 @@ fun ClientRegisterScreen(
     LaunchedEffect(uiState) {
         when (val estado = uiState) {
             is ClientRegisterUiState.Success -> {
+                NotificationService.notificarNuevoCliente(context, "$nombres $apellidos".trim())
                 dialogo = TipoDialogo.EXITO to
-                    "Tu registro quedó pendiente de aprobación. Un encargado va a revisar tus datos."
+                    "Tu registro quedó pendiente de aprobación. Un encargado revisará tus datos."
                 viewModel.resetearEstado()
             }
             is ClientRegisterUiState.Error -> {
@@ -114,8 +130,6 @@ fun ClientRegisterScreen(
             else -> Unit
         }
     }
-
-    CompanySpinner(visible = uiState is ClientRegisterUiState.Loading, mensaje = "Registrando...")
 
     CustomDialog(
         visible = dialogo != null,
@@ -172,10 +186,19 @@ fun ClientRegisterScreen(
                     }
                 )
                 Row(
-                    modifier = Modifier.align(Alignment.BottomCenter).padding(24.dp),
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(24.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    TextButton(onClick = { mostrarCamara = false }) { Text("Cancelar") }
+                    OutlinedButton(
+                        onClick = { mostrarCamara = false },
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = CremaClaro),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, CremaClaro)
+                    ) {
+                        Text("Cancelar")
+                    }
                     CustomButton(
                         texto = "Tomar foto",
                         modifier = Modifier.width(180.dp),
@@ -196,93 +219,214 @@ fun ClientRegisterScreen(
         }
     }
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(FondoApp)
-            .statusBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            BotonVolverAtras(onVolver = onVolver)
-            Spacer(Modifier.width(4.dp))
-            Text("Registrarme como cliente", color = MarronOscuro, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        }
-        Text("Tu cuenta va a quedar pendiente de aprobación.", color = TextoSecundario, fontSize = 12.sp)
-
-        Surface(
-            modifier = Modifier.fillMaxWidth().weight(1f),
-            shape = RoundedCornerShape(14.dp),
-            color = SuperficieCarta,
-            shadowElevation = 2.dp
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 24.dp)
+                .verticalScroll(rememberScrollState())
         ) {
-            Column(
+            Spacer(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .statusBarsPadding()
+                    .height(8.dp)
+            )
+
+            // Cabecera estándar (patrón ProductFormScreen)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                BotonVolverAtras(onVolver = onVolver)
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "Registro de Cliente",
+                    color = MarronOscuro,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            Spacer(modifier = Modifier.height(18.dp))
+
+            // --- Foto personal destacada con preview ---
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CustomTextField(nombres, { nombres = it; errores = errores - "nombres" }, "Nombres", errores["nombres"], longitudMaxima = 60, modifier = Modifier.weight(1f))
-                    CustomTextField(apellidos, { apellidos = it; errores = errores - "apellidos" }, "Apellidos", errores["apellidos"], longitudMaxima = 60, modifier = Modifier.weight(1f))
-                }
-                CustomTextField(dni, { dni = it; errores = errores - "dni" }, "Número de DNI", errores["dni"], soloNumeros = true, longitudMaxima = 8)
-
-                CustomButton("Leer DNI con cámara", modifier = Modifier.height(44.dp), onClick = { mostrarScanner = true })
-
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    CustomTextField(email, { email = it; errores = errores - "email" }, "Correo electrónico", errores["email"], R.drawable.mail, modifier = Modifier.fillMaxWidth().height(76.dp))
-                    CustomTextField(contrasenia, { contrasenia = it; errores = errores - "contrasenia" }, "Contraseña", errores["contrasenia"], R.drawable.lock, esContrasenia = true, accionTeclado = ImeAction.Done, modifier = Modifier.fillMaxWidth().height(76.dp))
-                }
-
-                Row(
-                    modifier = Modifier.heightIn(min = 82.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        CustomButton(
-                            texto = if (fotoUri == null) "Tomar foto personal" else "Cambiar foto",
-                            modifier = Modifier.height(44.dp),
-                            onClick = {
-                                if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) mostrarCamara = true
-                                else permisoCamara.launch(Manifest.permission.CAMERA)
+                Box(
+                    modifier = Modifier
+                        .size(130.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(SuperficieCarta)
+                        .border(2.dp, if (errores["foto"] != null) ErrorRojo else BeigeTostado, RoundedCornerShape(16.dp))
+                        .clickable {
+                            if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                                mostrarCamara = true
+                            } else {
+                                permisoCamara.launch(Manifest.permission.CAMERA)
                             }
-                        )
-                        errores["foto"]?.let { Text(it, color = ErrorRojo, fontSize = 11.sp) }
-                    }
-                    fotoUri?.let { uri ->
-                        val bitmap = remember(uri) { context.contentResolver.openInputStream(uri)?.use(BitmapFactory::decodeStream) }
-                        bitmap?.let {
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (fotoUri != null) {
+                        val bitmap = remember(fotoUri) {
+                            context.contentResolver.openInputStream(fotoUri!!)?.use(BitmapFactory::decodeStream)
+                        }
+                        if (bitmap != null) {
                             Image(
-                                bitmap = it.asImageBitmap(),
-                                contentDescription = "Vista previa de la foto personal",
-                                modifier = Modifier.size(72.dp).clip(RoundedCornerShape(10.dp))
+                                bitmap = bitmap.asImageBitmap(),
+                                contentDescription = "Foto personal",
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
+                            )
+                        }
+                    } else {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.cliente),
+                                contentDescription = "Icono cámara",
+                                modifier = Modifier.size(42.dp),
+                                tint = NaranjaTermacota
+                            )
+                            Text(
+                                text = "Tomar foto",
+                                color = MarronOscuro,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
                             )
                         }
                     }
                 }
 
+                if (errores["foto"] != null) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = errores["foto"]!!,
+                        color = ErrorRojo,
+                        fontSize = 12.sp
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
                 CustomButton(
-                    texto = "Registrarme",
-                    modifier = Modifier.height(44.dp),
-                    habilitado = uiState !is ClientRegisterUiState.Loading,
+                    texto = if (fotoUri == null) "Capturar foto personal" else "Cambiar foto personal",
                     onClick = {
-                        if (validar()) {
-                            viewModel.registrarCliente(
-                                nombres = nombres,
-                                apellidos = apellidos,
-                                email = email,
-                                contrasenia = contrasenia,
-                                dni = dni,
-                                fotoUrl = null // TODO: subir fotoUri a Supabase Storage y pasar la URL real cuando ese flujo esté listo
-                            )
+                        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                            mostrarCamara = true
+                        } else {
+                            permisoCamara.launch(Manifest.permission.CAMERA)
                         }
                     }
                 )
             }
+
+            Spacer(modifier = Modifier.height(18.dp))
+
+            // --- Botón Escaneo QR DNI ---
+            OutlinedButton(
+                onClick = { mostrarScanner = true },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(46.dp),
+                shape = RoundedCornerShape(10.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = NaranjaTermacota),
+                border = androidx.compose.foundation.BorderStroke(1.5.dp, NaranjaTermacota)
+            ) {
+                Text(
+                    text = "📷 Escanear DNI con cámara (autocompletar)",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp
+                )
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // -- Campos del formulario --
+            CustomTextField(
+                valor = nombres,
+                onValorCambia = { nombres = it; errores = errores - "nombres" },
+                etiqueta = "Nombres",
+                mensajeError = errores["nombres"],
+                accionTeclado = ImeAction.Next
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            CustomTextField(
+                valor = apellidos,
+                onValorCambia = { apellidos = it; errores = errores - "apellidos" },
+                etiqueta = "Apellidos",
+                mensajeError = errores["apellidos"],
+                accionTeclado = ImeAction.Next
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            CustomTextField(
+                valor = dni,
+                onValorCambia = { dni = it; errores = errores - "dni" },
+                etiqueta = "Número de DNI",
+                mensajeError = errores["dni"],
+                soloNumeros = true,
+                longitudMaxima = 8,
+                accionTeclado = ImeAction.Next
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            CustomTextField(
+                valor = email,
+                onValorCambia = { email = it; errores = errores - "email" },
+                etiqueta = "Correo electrónico",
+                iconoRes = R.drawable.mail,
+                mensajeError = errores["email"],
+                accionTeclado = ImeAction.Next
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            CustomTextField(
+                valor = contrasenia,
+                onValorCambia = { contrasenia = it; errores = errores - "contrasenia" },
+                etiqueta = "Contraseña",
+                iconoRes = R.drawable.lock,
+                esContrasenia = true,
+                mensajeError = errores["contrasenia"],
+                accionTeclado = ImeAction.Done
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // -- Botón Guardar / Registrarme --
+            CustomButton(
+                texto = "Registrarme",
+                habilitado = uiState !is ClientRegisterUiState.Loading,
+                onClick = {
+                    if (validar()) {
+                        viewModel.registrarCliente(
+                            nombres = nombres,
+                            apellidos = apellidos,
+                            email = email,
+                            contrasenia = contrasenia,
+                            dni = dni,
+                            fotoUrl = null
+                        )
+                    }
+                }
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
         }
+
+        CompanySpinner(
+            visible = uiState is ClientRegisterUiState.Loading,
+            mensaje = "Registrando solicitud..."
+        )
     }
 }

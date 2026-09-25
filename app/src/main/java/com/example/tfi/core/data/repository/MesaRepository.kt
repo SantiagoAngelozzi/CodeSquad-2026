@@ -15,21 +15,15 @@ object MesaRepository {
     // Caché local para reflejar cambios inmediatamente aun si la base no tiene aún los permisos RLS otorgados
     private val mesasLocales = mutableListOf<Mesa>()
 
-    private fun sincronizarLocal(remotas: List<Mesa>): List<Mesa> {
-        val mapa = remotas.associateBy { it.id }.toMutableMap()
-        for (local in mesasLocales) {
-            mapa[local.id] = local
-        }
-        return mapa.values.sortedBy { it.numero }
-    }
-
     /** Obtiene todas las mesas ordenadas por número. */
     suspend fun getTodas(): List<Mesa> {
         return try {
             val remotas = db.from("mesas")
                 .select { order("numero", Order.ASCENDING) }
                 .decodeList<Mesa>()
-            sincronizarLocal(remotas)
+            mesasLocales.clear()
+            mesasLocales.addAll(remotas)
+            remotas.sortedBy { it.numero }
         } catch (e: Exception) {
             mesasLocales.sortedBy { it.numero }
         }
@@ -40,14 +34,47 @@ object MesaRepository {
         return getTodas().filter { it.estaLibre }
     }
 
-    /** Obtiene una mesa por su código QR. */
+    /** Obtiene una mesa por su código QR o variantes ("MESA:1", "1", "QR_MESA_1"). */
     suspend fun getPorQr(codigoQr: String): Mesa? {
-        val local = mesasLocales.firstOrNull { it.codigoQr == codigoQr }
+        val trimmed = codigoQr.trim()
+        val todas = getTodas()
+
+        // 1. Coincidencia directa exacta de código QR (insensible a mayúsculas)
+        val exacta = todas.firstOrNull { it.codigoQr.equals(trimmed, ignoreCase = true) }
+        if (exacta != null) return exacta
+
+        // 2. Extraer número si viene como "MESA:1", "MESA-1", "QR_MESA_1", "Mesa 1" o simplemente "1"
+        val numeroExtraido = trimmed
+            .replace("MESA", "", ignoreCase = true)
+            .replace("QR", "", ignoreCase = true)
+            .replace(":", "")
+            .replace("-", "")
+            .replace("_", "")
+            .trim()
+            .toIntOrNull()
+
+        if (numeroExtraido != null) {
+            val porNumero = todas.firstOrNull { it.numero == numeroExtraido }
+            if (porNumero != null) return porNumero
+        }
+
+        return try {
+            db.from("mesas")
+                .select { filter { eq("codigo_qr", trimmed) } }
+                .decodeSingleOrNull()
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /** Obtiene una mesa por su ID. */
+    suspend fun getPorId(id: String): Mesa? {
+        val local = mesasLocales.firstOrNull { it.id == id }
         if (local != null) return local
 
         return try {
             db.from("mesas")
-                .select { filter { eq("codigo_qr", codigoQr) } }
+                .select { filter { eq("id", id) } }
                 .decodeSingleOrNull()
         } catch (e: Exception) {
             null
