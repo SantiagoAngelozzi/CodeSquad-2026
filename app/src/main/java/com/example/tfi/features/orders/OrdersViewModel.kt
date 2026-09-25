@@ -31,6 +31,9 @@ class OrdersViewModel : ViewModel() {
     private val _pedidosPendientes = MutableStateFlow<List<Pedido>>(emptyList())
     val pedidosPendientes: StateFlow<List<Pedido>> = _pedidosPendientes.asStateFlow()
 
+    private val _pedidosSector = MutableStateFlow<List<Pedido>>(emptyList())
+    val pedidosSector: StateFlow<List<Pedido>> = _pedidosSector.asStateFlow()
+
     private val _pedidoActualMesa = MutableStateFlow<Pedido?>(null)
     val pedidoActualMesa: StateFlow<Pedido?> = _pedidoActualMesa.asStateFlow()
 
@@ -196,6 +199,48 @@ class OrdersViewModel : ViewModel() {
                 _uiState.value = OrdersUiState.Success(guardado)
             } catch (e: Exception) {
                 _uiState.value = OrdersUiState.Error("Error al reenviar comanda: ${e.message}")
+            }
+        }
+    }
+
+    private var jobSector: Job? = null
+
+    /** Puntos 16 y 17 (Cocina y Bar): Observación continua de pedidos derivados */
+    fun iniciarObservacionSector(sector: String) {
+        jobSector?.cancel()
+        jobSector = viewModelScope.launch {
+            while (isActive) {
+                try {
+                    _pedidosSector.value = if (sector == "cocina") {
+                        PedidoRepository.getPedidosParaCocina()
+                    } else {
+                        PedidoRepository.getPedidosParaBar()
+                    }
+                } catch (e: Exception) {
+                    // Silenciar
+                }
+                delay(2500)
+            }
+        }
+    }
+
+    fun detenerObservacionSector() {
+        jobSector?.cancel()
+        jobSector = null
+    }
+
+    /** Marca el pedido como listo para que el mozo lo retire */
+    fun marcarPedidoListo(pedido: Pedido, sector: String) {
+        viewModelScope.launch {
+            try {
+                PedidoRepository.actualizarEstado(pedido.id, EstadoPedido.LISTO.value)
+                _pedidosSector.value = if (sector == "cocina") {
+                    PedidoRepository.getPedidosParaCocina()
+                } else {
+                    PedidoRepository.getPedidosParaBar()
+                }
+            } catch (e: Exception) {
+                _uiState.value = OrdersUiState.Error("Error al marcar pedido listo: ${e.message}")
             }
         }
     }

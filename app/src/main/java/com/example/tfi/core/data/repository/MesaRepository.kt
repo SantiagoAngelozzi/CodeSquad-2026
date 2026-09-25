@@ -15,21 +15,15 @@ object MesaRepository {
     // Caché local para reflejar cambios inmediatamente aun si la base no tiene aún los permisos RLS otorgados
     private val mesasLocales = mutableListOf<Mesa>()
 
-    private fun sincronizarLocal(remotas: List<Mesa>): List<Mesa> {
-        val mapa = remotas.associateBy { it.id }.toMutableMap()
-        for (local in mesasLocales) {
-            mapa[local.id] = local
-        }
-        return mapa.values.sortedBy { it.numero }
-    }
-
     /** Obtiene todas las mesas ordenadas por número. */
     suspend fun getTodas(): List<Mesa> {
         return try {
             val remotas = db.from("mesas")
                 .select { order("numero", Order.ASCENDING) }
                 .decodeList<Mesa>()
-            sincronizarLocal(remotas)
+            mesasLocales.clear()
+            mesasLocales.addAll(remotas)
+            remotas.sortedBy { it.numero }
         } catch (e: Exception) {
             mesasLocales.sortedBy { it.numero }
         }

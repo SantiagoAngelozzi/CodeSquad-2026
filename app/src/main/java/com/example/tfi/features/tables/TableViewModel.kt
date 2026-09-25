@@ -91,6 +91,17 @@ class TableViewModel : ViewModel() {
         }
     }
 
+    /** Carga silenciosa periódica para sincronización en tiempo real sin spinner intrusivo */
+    fun cargarMesasSilencioso() {
+        viewModelScope.launch {
+            try {
+                _mesas.value = MesaRepository.getTodas()
+            } catch (e: Exception) {
+                // Silenciar error transitorio
+            }
+        }
+    }
+
     /**
      * Marca una mesa como ocupada.
      * Llamar cuando el metre/mozo asigna un cliente a una mesa.

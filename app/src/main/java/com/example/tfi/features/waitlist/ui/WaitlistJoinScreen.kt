@@ -75,8 +75,14 @@ fun WaitlistJoinScreen(
 
     var mostrarCamara by remember { mutableStateOf(false) }
     var mostrarScanner by remember { mutableStateOf(false) }
+    var mostrarEncuestas by remember { mutableStateOf(false) }
     var captura by remember { mutableStateOf<ImageCapture?>(null) }
     var dialogo by remember { mutableStateOf<Pair<TipoDialogo, String>?>(null) }
+
+    if (mostrarEncuestas) {
+        SurveyResultsScreen(onVolver = { mostrarEncuestas = false })
+        return
+    }
 
     BackHandler {
         onVolver()
@@ -282,7 +288,27 @@ fun WaitlistJoinScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Botón para acceder a resultados de encuestas previas (Punto 9)
+            OutlinedButton(
+                onClick = { mostrarEncuestas = true },
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MarronOscuro),
+                border = androidx.compose.foundation.BorderStroke(1.dp, BeigeTostado),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(46.dp)
+            ) {
+                Text(
+                    text = "📊 Ver resultados de encuestas previas",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MarronOscuro
+                )
+            }
+
+            Spacer(modifier = Modifier.height(18.dp))
 
             // Paso 2: Datos del comensal
             if (esRegistrado && usuarioEfectivo != null) {

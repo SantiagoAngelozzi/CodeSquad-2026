@@ -26,6 +26,7 @@ import com.example.tfi.core.theme.*
 import com.example.tfi.features.waitlist.WaitlistUiState
 import com.example.tfi.features.waitlist.WaitlistViewModel
 import com.example.tfi.shared.components.*
+import com.example.tfi.shared.services.NotificationService
 import kotlinx.coroutines.launch
 
 /**
@@ -48,6 +49,20 @@ fun WaitlistManageScreen(
 
     BackHandler {
         onVolver()
+    }
+
+    var clientesNotificados by remember { mutableStateOf<Set<String>>(emptySet()) }
+
+    LaunchedEffect(lista) {
+        if (lista.isNotEmpty()) {
+            val nuevos = lista.filter { it.id !in clientesNotificados }
+            if (clientesNotificados.isNotEmpty() && nuevos.isNotEmpty()) {
+                nuevos.forEach { nuevo ->
+                    NotificationService.notificarClienteEnEspera(context, nuevo.nombre)
+                }
+            }
+            clientesNotificados = lista.map { it.id }.toSet()
+        }
     }
 
     DisposableEffect(Unit) {

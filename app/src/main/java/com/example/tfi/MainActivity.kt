@@ -33,6 +33,7 @@ import com.example.tfi.core.data.model.Mesa
 import com.example.tfi.core.data.model.Pedido
 import com.example.tfi.core.data.model.Perfil
 import com.example.tfi.core.data.repository.MesaRepository
+import com.example.tfi.core.data.repository.WaitlistRepository
 import com.example.tfi.core.theme.*
 import com.example.tfi.features.auth.ui.LoginScreen
 import com.example.tfi.features.auth.ui.SplashScreen
@@ -43,6 +44,7 @@ import com.example.tfi.features.dishes.ui.MenuDishesListScreen
 import com.example.tfi.features.drinks.ui.MenuDrinksListScreen
 import com.example.tfi.features.employees.ui.AddEmployeeScreen
 import com.example.tfi.features.orders.ui.OrderEditScreen
+import com.example.tfi.features.orders.ui.SectorOrdersScreen
 import com.example.tfi.features.orders.ui.TableOrderMenuScreen
 import com.example.tfi.features.orders.ui.WaiterOrdersScreen
 import com.example.tfi.features.tables.ui.AddTableScreen
@@ -92,6 +94,7 @@ private sealed class Pantalla {
     data class ChatMesa(val mesa: Mesa, val perfil: Perfil) : Pantalla()
     data class WaiterOrders(val perfil: Perfil) : Pantalla()
     data class OrderEdit(val pedido: Pedido, val perfil: Perfil) : Pantalla()
+    data class SectorOrders(val rol: String, val perfil: Perfil) : Pantalla()
 }
 
 @Composable
@@ -126,12 +129,37 @@ private fun AppFlow() {
                 if (resultado is ScanResult.QrText) {
                     scope.launch {
                         val mesa = MesaRepository.getPorQr(resultado.content)
-                            ?: MesaRepository.getTodas().firstOrNull() // fallback de conveniencia
-                        if (mesa != null) {
-                            pantalla = Pantalla.TableOrderMenu(mesa, perfilActual)
-                        } else {
+                        if (mesa == null) {
                             dialogoErrorMesa = "No se encontró una mesa correspondiente a ese código QR."
+                            return@launch
                         }
+
+                        // Validación requerida (Puntos 9 y 10): el cliente no puede tomar mesa sin estar en lista de espera
+                        val esCliente = perfilActual.rol == "cliente_registrado" || perfilActual.rol == "cliente_anonimo"
+                        if (esCliente) {
+                            val entrada = WaitlistRepository.getEntradaActiva(
+                                perfilId = perfilActual.id,
+                                nombre = perfilActual.nombreCompleto
+                            )
+                            if (entrada == null) {
+                                dialogoErrorMesa = "No podés tomar una mesa sin estar previamente en la lista de espera."
+                                return@launch
+                            }
+                            if (entrada.estado == "esperando" || entrada.mesaId == null) {
+                                dialogoErrorMesa = "Estás en lista de espera. Debés aguardar a que el Mètre te asigne una mesa antes de sentarte."
+                                return@launch
+                            }
+                            if (entrada.mesaId != mesa.id) {
+                                val mesaAsignada = MesaRepository.getPorId(entrada.mesaId)
+                                dialogoErrorMesa = "Esta no es tu mesa. Te fue asignada la Mesa N° ${mesaAsignada?.numero ?: entrada.mesaId}."
+                                return@launch
+                            }
+                            // Si coincide: marcar atendida y mesa ocupada
+                            WaitlistRepository.marcarAtendida(entrada.id)
+                            MesaRepository.actualizarDisponibilidad(mesa.id, com.example.tfi.core.data.model.EstadoMesa.OCUPADA.value)
+                        }
+
+                        pantalla = Pantalla.TableOrderMenu(mesa, perfilActual)
                     }
                 } else {
                     dialogoErrorMesa = "No se reconoció el código QR escaneado."
@@ -165,6 +193,7 @@ private fun AppFlow() {
             }
             is Pantalla.WaiterOrders -> pantalla = Pantalla.Home(p.perfil)
             is Pantalla.OrderEdit -> pantalla = Pantalla.Home(p.perfil)
+            is Pantalla.SectorOrders -> pantalla = Pantalla.Home(p.perfil)
             else -> Unit
         }
     }
@@ -209,7 +238,8 @@ private fun AppFlow() {
             onVerListaEspera = { pantalla = Pantalla.WaitlistManage(p.perfil) },
             onVerComandasMozo = { pantalla = Pantalla.WaiterOrders(p.perfil) },
             onIngresoEspera = { pantalla = Pantalla.WaitlistJoin(p.perfil) },
-            onEscanearMesa = { escaneandoQrMesaParaPerfil = p.perfil }
+            onEscanearMesa = { escaneandoQrMesaParaPerfil = p.perfil },
+            onVerComandasSector = { rol -> pantalla = Pantalla.SectorOrders(rol, p.perfil) }
         )
 
         is Pantalla.AltaProducto -> com.example.tfi.features.product_register.ui.ProductFormScreen(
@@ -319,6 +349,11 @@ private fun AppFlow() {
             onVolver = { pantalla = Pantalla.Home(p.perfil) },
             onReenvioExitoso = { pantalla = Pantalla.Home(p.perfil) }
         )
+
+        is Pantalla.SectorOrders -> SectorOrdersScreen(
+            rol = p.rol,
+            onVolver = { pantalla = Pantalla.Home(p.perfil) }
+        )
     }
 }
 
@@ -338,7 +373,8 @@ private fun HomePlaceholder(
     onVerListaEspera: () -> Unit = {},
     onVerComandasMozo: () -> Unit = {},
     onIngresoEspera: () -> Unit = {},
-    onEscanearMesa: () -> Unit = {}
+    onEscanearMesa: () -> Unit = {},
+    onVerComandasSector: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
 
@@ -591,18 +627,32 @@ private fun HomePlaceholder(
                         ) {
                             BotonAccionCuadrado(
                                 numero = 1,
+                                titulo = "Comandas\nCocina",
+                                iconoRes = R.drawable.cocinero,
+                                modifier = Modifier.weight(1f),
+                                onClick = { onVerComandasSector("cocinero") }
+                            )
+                            BotonAccionCuadrado(
+                                numero = 2,
                                 titulo = "Ver Carta\nde Platos",
                                 iconoRes = R.drawable.cocinero,
                                 modifier = Modifier.weight(1f),
                                 onClick = { onNavigateToLista("plato") }
                             )
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
                             BotonAccionCuadrado(
-                                numero = 2,
+                                numero = 3,
                                 titulo = "Dar de Alta\nPlato",
                                 iconoRes = R.drawable.cocinero,
                                 modifier = Modifier.weight(1f),
                                 onClick = { onNavigateToAlta("plato") }
                             )
+                            Spacer(Modifier.weight(1f))
                         }
                     }
 
@@ -613,18 +663,32 @@ private fun HomePlaceholder(
                         ) {
                             BotonAccionCuadrado(
                                 numero = 1,
+                                titulo = "Comandas\nBar",
+                                iconoRes = R.drawable.cantinero,
+                                modifier = Modifier.weight(1f),
+                                onClick = { onVerComandasSector("cantinero") }
+                            )
+                            BotonAccionCuadrado(
+                                numero = 2,
                                 titulo = "Ver Carta\nde Bebidas",
                                 iconoRes = R.drawable.cantinero,
                                 modifier = Modifier.weight(1f),
                                 onClick = { onNavigateToLista("bebida") }
                             )
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
                             BotonAccionCuadrado(
-                                numero = 2,
+                                numero = 3,
                                 titulo = "Dar de Alta\nBebida",
                                 iconoRes = R.drawable.cantinero,
                                 modifier = Modifier.weight(1f),
                                 onClick = { onNavigateToAlta("bebida") }
                             )
+                            Spacer(Modifier.weight(1f))
                         }
                     }
 

@@ -133,5 +133,56 @@ class ValidatorsTest {
         assertNotNull(mesa.id)
         assertTrue(mesa.id.isNotEmpty())
         assertEquals(36, mesa.id.length) // UUID estándar
+        assertTrue(mesa.estaLibre)
+
+        val mesaOcupada = mesa.copy(disponibilidad = "ocupada")
+        assertFalse(mesaOcupada.estaLibre)
+    }
+
+    @Test
+    fun testListaEsperaEstados() {
+        val entrada = com.example.tfi.core.data.model.ListaEspera(
+            nombre = "Carlos Anonimo",
+            esAnonimo = true
+        )
+        assertEquals("esperando", entrada.estado)
+        assertEquals(com.example.tfi.core.data.model.EstadoEspera.ESPERANDO, entrada.estadoEnum)
+
+        val asignada = entrada.copy(estado = "asignada", mesaId = "mesa-123")
+        assertEquals(com.example.tfi.core.data.model.EstadoEspera.ASIGNADA, asignada.estadoEnum)
+    }
+
+    @Test
+    fun testPedidoDerivacionCocinaYBar() {
+        val platoItem = com.example.tfi.core.data.model.ItemPedido(
+            productoId = "p1",
+            tipoProducto = "plato",
+            nombre = "Bife de Chorizo",
+            precioUnitario = 1500.0,
+            cantidad = 2,
+            subtotal = 3000.0
+        )
+        val bebidaItem = com.example.tfi.core.data.model.ItemPedido(
+            productoId = "b1",
+            tipoProducto = "bebida",
+            nombre = "Vino Malbec",
+            precioUnitario = 800.0,
+            cantidad = 1,
+            subtotal = 800.0
+        )
+        val pedido = com.example.tfi.core.data.model.Pedido(
+            mesaId = "mesa-1",
+            numeroMesa = 1,
+            nombreCliente = "Juan",
+            items = listOf(platoItem, bebidaItem)
+        )
+
+        val platosCocina = pedido.items.filter { it.tipoProducto == "plato" }
+        val bebidasBar = pedido.items.filter { it.tipoProducto == "bebida" }
+
+        assertEquals(1, platosCocina.size)
+        assertEquals("Bife de Chorizo", platosCocina.first().nombre)
+        assertEquals(1, bebidasBar.size)
+        assertEquals("Vino Malbec", bebidasBar.first().nombre)
     }
 }

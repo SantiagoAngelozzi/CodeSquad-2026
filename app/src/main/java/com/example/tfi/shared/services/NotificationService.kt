@@ -98,6 +98,16 @@ object NotificationService {
         )
     }
 
+    /** Punto 9: Aviso al Mètre de un nuevo comensal en lista de espera */
+    fun notificarClienteEnEspera(context: Context, nombreCliente: String) {
+        mostrarNotificacion(
+            context = context,
+            id = 2002,
+            titulo = "Cliente en lista de espera",
+            mensaje = "$nombreCliente se anotó en la lista de espera solicitando mesa."
+        )
+    }
+
     /** Punto 12: Aviso al Mozo de nuevo pedido realizado por un cliente */
     fun notificarNuevoPedido(context: Context, numeroMesa: Int) {
         mostrarNotificacion(

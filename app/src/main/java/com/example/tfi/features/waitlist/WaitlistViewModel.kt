@@ -128,7 +128,7 @@ class WaitlistViewModel : ViewModel() {
         viewModelScope.launch {
             try {
                 WaitlistRepository.asignarMesa(entradaId, mesa.id)
-                MesaRepository.actualizarDisponibilidad(mesa.id, EstadoMesa.RESERVADA.value)
+                MesaRepository.actualizarDisponibilidad(mesa.id, EstadoMesa.OCUPADA.value)
                 NotificationService.notificarMesaAsignada(context, mesa.numero)
                 cargarListaEspera()
                 _uiState.value = WaitlistUiState.Success

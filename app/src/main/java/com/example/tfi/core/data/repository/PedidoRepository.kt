@@ -19,7 +19,9 @@ object PedidoRepository {
     private fun sincronizarLocal(remotos: List<Pedido>): List<Pedido> {
         val mapa = remotos.associateBy { it.id }.toMutableMap()
         for (local in pedidosLocales) {
-            mapa[local.id] = local
+            if (!remotos.any { it.id == local.id }) {
+                mapa[local.id] = local
+            }
         }
         return mapa.values.sortedByDescending { it.creadoEn }
     }
@@ -37,6 +39,56 @@ object PedidoRepository {
             sincronizarLocal(pedidosConItems).filter { it.esPendiente }
         } catch (e: Exception) {
             pedidosLocales.filter { it.esPendiente }
+        }
+    }
+
+    /** Puntos 14 y 16: Pedidos confirmados derivados a cocina con platos a preparar */
+    suspend fun getPedidosParaCocina(): List<Pedido> {
+        return try {
+            val remotos = db.from("pedidos")
+                .select {
+                    filter {
+                        isIn("estado", listOf("confirmado", "en_preparacion"))
+                    }
+                    order("creado_en", Order.ASCENDING)
+                }
+                .decodeList<Pedido>()
+            val pedidosConItems = remotos.map { cargarItems(it) }
+            val sincronizados = sincronizarLocal(pedidosConItems)
+            sincronizados.filter { p ->
+                (p.estado == "confirmado" || p.estado == "en_preparacion") &&
+                p.items.any { it.tipoProducto == "plato" }
+            }
+        } catch (e: Exception) {
+            pedidosLocales.filter { p ->
+                (p.estado == "confirmado" || p.estado == "en_preparacion") &&
+                p.items.any { it.tipoProducto == "plato" }
+            }
+        }
+    }
+
+    /** Puntos 14 y 17: Pedidos confirmados derivados a bar con bebidas a preparar */
+    suspend fun getPedidosParaBar(): List<Pedido> {
+        return try {
+            val remotos = db.from("pedidos")
+                .select {
+                    filter {
+                        isIn("estado", listOf("confirmado", "en_preparacion"))
+                    }
+                    order("creado_en", Order.ASCENDING)
+                }
+                .decodeList<Pedido>()
+            val pedidosConItems = remotos.map { cargarItems(it) }
+            val sincronizados = sincronizarLocal(pedidosConItems)
+            sincronizados.filter { p ->
+                (p.estado == "confirmado" || p.estado == "en_preparacion") &&
+                p.items.any { it.tipoProducto == "bebida" }
+            }
+        } catch (e: Exception) {
+            pedidosLocales.filter { p ->
+                (p.estado == "confirmado" || p.estado == "en_preparacion") &&
+                p.items.any { it.tipoProducto == "bebida" }
+            }
         }
     }
 

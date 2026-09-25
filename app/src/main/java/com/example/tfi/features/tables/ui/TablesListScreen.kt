@@ -20,6 +20,9 @@ import com.example.tfi.features.tables.TableUiState
 import com.example.tfi.features.tables.TableViewModel
 import com.example.tfi.shared.components.BotonVolverAtras
 import com.example.tfi.shared.components.CustomButton
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
 @Composable
 fun TablesListScreen(
@@ -28,6 +31,18 @@ fun TablesListScreen(
 ) {
     val mesas by viewModel.mesas.collectAsState()
     val uiState by viewModel.uiState.collectAsState()
+    val scope = rememberCoroutineScope()
+
+    // Sincronización en tiempo real con otros dispositivos cada 2.5 segundos
+    DisposableEffect(Unit) {
+        val job = scope.launch {
+            while (isActive) {
+                delay(2500)
+                viewModel.cargarMesasSilencioso()
+            }
+        }
+        onDispose { job.cancel() }
+    }
 
     Column(
         modifier = Modifier

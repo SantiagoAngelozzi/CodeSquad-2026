@@ -204,19 +204,22 @@ fun MenuDrinksListScreen(
                             VerticalPager(
                                 state = verticalPagerState,
                                 modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-                                pageSpacing = 10.dp
+                                contentPadding = PaddingValues(start = 14.dp, end = 26.dp, top = 34.dp, bottom = 34.dp),
+                                pageSpacing = 8.dp
                             ) { page ->
                                 val par = paresBebidas[page]
                                 Column(
                                     modifier = Modifier.fillMaxSize(),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
                                     par.forEach { bebida ->
                                         BebidaCard(
                                             bebida = bebida,
                                             cantidad = cantidades[bebida.id] ?: 0,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .weight(1f),
                                             onIncrementar = {
                                                 val actual = cantidades[bebida.id] ?: 0
                                                 cantidades = cantidades + (bebida.id to actual + 1)
@@ -387,12 +390,13 @@ fun MenuDrinksListScreen(
 private fun BebidaCard(
     bebida: Bebida,
     cantidad: Int,
+    modifier: Modifier = Modifier,
     onIncrementar: () -> Unit,
     onDecrementar: () -> Unit,
     onFotoClick: (String) -> Unit
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         color = SuperficieCarta,
         border = BorderStroke(1.dp, BeigeTostado.copy(alpha = 0.7f)),
@@ -411,7 +415,7 @@ private fun BebidaCard(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(130.dp)
+                        .weight(1f)
                 ) {
                     HorizontalPager(
                         state = pagerState,

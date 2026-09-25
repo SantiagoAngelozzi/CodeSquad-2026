@@ -18,7 +18,9 @@ object WaitlistRepository {
     private fun sincronizarLocal(remotas: List<ListaEspera>): List<ListaEspera> {
         val mapa = remotas.associateBy { it.id }.toMutableMap()
         for (local in listaLocal) {
-            mapa[local.id] = local
+            if (!remotas.any { it.id == local.id } && local.estado != "esperando") {
+                mapa[local.id] = local
+            }
         }
         return mapa.values.toList()
     }
@@ -32,9 +34,52 @@ object WaitlistRepository {
                     order("creado_en", Order.ASCENDING)
                 }
                 .decodeList<ListaEspera>()
-            sincronizarLocal(remotas).filter { it.estado == "esperando" }
+            listaLocal.removeAll { it.estado == "esperando" }
+            listaLocal.addAll(remotas)
+            remotas
         } catch (e: Exception) {
             listaLocal.filter { it.estado == "esperando" }
+        }
+    }
+
+    /** Obtiene la entrada activa de un comensal (esperando, asignada o atendida). */
+    suspend fun getEntradaActiva(perfilId: String?, nombre: String?): ListaEspera? {
+        val local = listaLocal.firstOrNull {
+            it.estado != "cancelada" && (
+                (perfilId != null && it.perfilId == perfilId) ||
+                (nombre != null && it.nombre.equals(nombre, ignoreCase = true))
+            )
+        }
+        if (local != null) return local
+
+        return try {
+            if (perfilId != null) {
+                db.from("lista_espera")
+                    .select {
+                        filter {
+                            eq("perfil_id", perfilId)
+                            neq("estado", "cancelada")
+                        }
+                        order("creado_en", Order.DESCENDING)
+                    }
+                    .decodeList<ListaEspera>()
+                    .firstOrNull()
+            } else if (nombre != null) {
+                db.from("lista_espera")
+                    .select {
+                        filter {
+                            eq("nombre", nombre)
+                            neq("estado", "cancelada")
+                        }
+                        order("creado_en", Order.DESCENDING)
+                    }
+                    .decodeList<ListaEspera>()
+                    .firstOrNull()
+            } else {
+                null
+            }
+        } catch (e: Exception) {
+            null
         }
     }
 
