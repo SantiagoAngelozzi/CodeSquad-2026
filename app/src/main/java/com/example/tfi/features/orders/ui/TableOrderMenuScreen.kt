@@ -297,8 +297,7 @@ fun TableOrderMenuScreen(
                     Text("Cargando la carta...", color = TextoSecundario, fontSize = 15.sp)
                 }
             } else {
-                val paresItems = remember(itemsAMostrar) { itemsAMostrar.chunked(2) }
-                val verticalPagerState = rememberPagerState(pageCount = { paresItems.size })
+                val verticalPagerState = rememberPagerState(pageCount = { itemsAMostrar.size })
 
                 Column(
                     modifier = Modifier
@@ -313,41 +312,38 @@ fun TableOrderMenuScreen(
                         VerticalPager(
                             state = verticalPagerState,
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(start = 14.dp, end = 26.dp, top = 34.dp, bottom = 34.dp),
-                            pageSpacing = 8.dp
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 28.dp, bottom = 28.dp),
+                            pageSpacing = 12.dp
                         ) { page ->
-                            val par = paresItems[page]
-                            Column(
+                            val prod = itemsAMostrar[page]
+                            val cant = cantidades[prod.id] ?: 0
+                            Box(
                                 modifier = Modifier.fillMaxSize(),
-                                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
-                                horizontalAlignment = Alignment.CenterHorizontally
+                                contentAlignment = Alignment.Center
                             ) {
-                                par.forEach { prod ->
-                                    val cant = cantidades[prod.id] ?: 0
-                                    CardProductoCompacta(
-                                        producto = prod,
-                                        cantidad = cant,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .weight(1f),
-                                        onIncrementar = {
-                                            cantidades = cantidades + (prod.id to cant + 1)
-                                        },
-                                        onDecrementar = {
-                                            if (cant > 1) {
-                                                cantidades = cantidades + (prod.id to cant - 1)
-                                            } else {
-                                                cantidades = cantidades - prod.id
-                                            }
-                                        },
-                                        onFotoClick = { url -> expandedImageUrl = url }
-                                    )
-                                }
+                                CardProductoCompacta(
+                                    producto = prod,
+                                    cantidad = cant,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .fillMaxHeight(0.96f),
+                                    onIncrementar = {
+                                        cantidades = cantidades + (prod.id to cant + 1)
+                                    },
+                                    onDecrementar = {
+                                        if (cant > 1) {
+                                            cantidades = cantidades + (prod.id to cant - 1)
+                                        } else {
+                                            cantidades = cantidades - prod.id
+                                        }
+                                    },
+                                    onFotoClick = { url -> expandedImageUrl = url }
+                                )
                             }
                         }
 
                         // Flechita arriba
-                        if (paresItems.size > 1 && verticalPagerState.currentPage > 0) {
+                        if (itemsAMostrar.size > 1 && verticalPagerState.currentPage > 0) {
                             Surface(
                                 onClick = {
                                     scope.launch { verticalPagerState.animateScrollToPage(verticalPagerState.currentPage - 1) }
@@ -370,30 +366,30 @@ fun TableOrderMenuScreen(
                         }
 
                         // Flechita abajo
-                        if (paresItems.size > 1 && verticalPagerState.currentPage < paresItems.size - 1) {
+                        if (itemsAMostrar.size > 1 && verticalPagerState.currentPage < itemsAMostrar.size - 1) {
                             Surface(
                                 onClick = {
                                     scope.launch { verticalPagerState.animateScrollToPage(verticalPagerState.currentPage + 1) }
                                 },
                                 shape = CircleShape,
-                                color = SuperficieCartaOscura.copy(alpha = 0.9f),
-                                shadowElevation = 2.dp,
+                                color = SuperficieCartaOscura.copy(alpha = 0.92f),
+                                shadowElevation = 3.dp,
                                 modifier = Modifier
                                     .align(Alignment.BottomCenter)
-                                    .padding(bottom = 4.dp)
-                                    .size(28.dp)
+                                    .padding(bottom = 2.dp)
+                                    .size(30.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.KeyboardArrowDown,
                                     contentDescription = "Desplazar abajo",
                                     tint = MarronOscuro,
-                                    modifier = Modifier.padding(2.dp)
+                                    modifier = Modifier.padding(3.dp)
                                 )
                             }
                         }
                     }
 
-                    if (paresItems.size > 1) {
+                    if (itemsAMostrar.size > 1) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -402,17 +398,15 @@ fun TableOrderMenuScreen(
                         ) {
                             Surface(
                                 shape = RoundedCornerShape(8.dp),
-                                color = SuperficieCartaOscura.copy(alpha = 0.85f),
+                                color = SuperficieCartaOscura.copy(alpha = 0.9f),
                                 border = androidx.compose.foundation.BorderStroke(1.dp, BeigeTostado.copy(alpha = 0.5f))
                             ) {
-                                val desde = verticalPagerState.currentPage * 2 + 1
-                                val hasta = minOf((verticalPagerState.currentPage + 1) * 2, itemsAMostrar.size)
                                 Text(
-                                    text = "$desde-$hasta de ${itemsAMostrar.size}",
+                                    text = "${verticalPagerState.currentPage + 1} de ${itemsAMostrar.size}",
                                     color = MarronOscuro,
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp)
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp)
                                 )
                             }
                         }
@@ -507,13 +501,17 @@ private fun CardProductoCompacta(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(18.dp),
         color = SuperficieCarta,
-        border = androidx.compose.foundation.BorderStroke(1.dp, BeigeTostado.copy(alpha = 0.8f)),
-        shadowElevation = 2.dp
+        border = androidx.compose.foundation.BorderStroke(1.dp, BeigeTostado.copy(alpha = 0.7f)),
+        shadowElevation = 4.dp
     ) {
-        Column(modifier = Modifier.padding(8.dp)) {
-            // Carrusel compacto de fotos
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 16.dp, vertical = 14.dp)
+        ) {
+            // Carrusel de fotos
             val fotos = producto.fotos.filter { it.isNotBlank() }
             if (fotos.isNotEmpty()) {
                 val pagerState = rememberPagerState(pageCount = { fotos.size })
@@ -532,7 +530,7 @@ private fun CardProductoCompacta(
                             contentDescription = producto.nombre,
                             modifier = Modifier
                                 .fillMaxSize()
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(RoundedCornerShape(12.dp))
                                 .clickable { onFotoClick(url) },
                             contentScale = ContentScale.Crop
                         )
@@ -544,15 +542,15 @@ private fun CardProductoCompacta(
                                 .align(Alignment.BottomCenter)
                                 .padding(bottom = 6.dp)
                                 .background(MarronOscuro.copy(alpha = 0.65f), RoundedCornerShape(8.dp))
-                                .padding(horizontal = 6.dp, vertical = 3.dp),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             repeat(fotos.size) { index ->
                                 val activo = pagerState.currentPage == index
                                 Box(
                                     modifier = Modifier
-                                        .size(if (activo) 6.dp else 4.dp)
+                                        .size(if (activo) 7.dp else 5.dp)
                                         .clip(CircleShape)
                                         .background(if (activo) NaranjaTermacota else CremaClaro.copy(alpha = 0.7f))
                                 )
@@ -560,7 +558,7 @@ private fun CardProductoCompacta(
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(10.dp))
             }
 
             // Datos del producto
@@ -572,7 +570,7 @@ private fun CardProductoCompacta(
                 Text(
                     text = producto.nombre,
                     color = MarronOscuro,
-                    fontSize = 16.sp,
+                    fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -581,23 +579,23 @@ private fun CardProductoCompacta(
                 Text(
                     text = "$${String.format("%.2f", producto.precio)}",
                     color = NaranjaTermacota,
-                    fontSize = 16.sp,
+                    fontSize = 22.sp,
                     fontWeight = FontWeight.ExtraBold
                 )
             }
 
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(3.dp))
 
             Text(
                 text = producto.descripcion,
                 color = TextoSecundario,
-                fontSize = 12.sp,
+                fontSize = 13.sp,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                lineHeight = 16.sp
+                lineHeight = 18.sp
             )
 
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             // Fila inferior: tiempo estimado y selector de cantidad
             Row(
