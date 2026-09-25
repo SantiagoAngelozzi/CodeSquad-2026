@@ -631,8 +631,8 @@ private fun BotonAccionCuadrado(
             .height(115.dp)
             .fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        color = SuperficieCarta,
-        border = androidx.compose.foundation.BorderStroke(1.2.dp, BeigeTostado.copy(alpha = 0.8f)),
+        color = NaranjaTermacota,
+        border = androidx.compose.foundation.BorderStroke(1.2.dp, MarronOscuro.copy(alpha = 0.25f)),
         shadowElevation = 3.dp
     ) {
         Box(modifier = Modifier.fillMaxSize().padding(8.dp)) {
@@ -641,14 +641,14 @@ private fun BotonAccionCuadrado(
                     .align(Alignment.TopStart)
                     .size(26.dp)
                     .clip(CircleShape)
-                    .background(NaranjaTermacota),
+                    .background(BeigeTostado),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = "$numero",
-                    color = CremaClaro,
+                    color = MarronOscuro,
                     fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.ExtraBold
                 )
             }
             Column(
@@ -663,13 +663,13 @@ private fun BotonAccionCuadrado(
                         painter = painterResource(id = iconoRes),
                         contentDescription = titulo,
                         modifier = Modifier.size(28.dp),
-                        tint = MarronOscuro
+                        tint = CremaClaro
                     )
                     Spacer(Modifier.height(4.dp))
                 }
                 Text(
                     text = titulo,
-                    color = MarronOscuro,
+                    color = CremaClaro,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
