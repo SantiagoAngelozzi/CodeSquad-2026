@@ -1,9 +1,14 @@
 package com.example.tfi.core.data.repository
 
+import android.util.Log
 import com.example.tfi.core.data.SupabaseClient
 import com.example.tfi.core.data.model.ListaEspera
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.query.Order
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 
 /**
  * Repositorio para operaciones sobre la tabla `lista_espera`.
@@ -12,6 +17,7 @@ import io.github.jan.supabase.postgrest.query.Order
  */
 object WaitlistRepository {
 
+    private const val TAG = "WaitlistRepository"
     private val db get() = SupabaseClient.client
     private val listaLocal = mutableListOf<ListaEspera>()
 
@@ -38,6 +44,7 @@ object WaitlistRepository {
             listaLocal.addAll(remotas)
             remotas
         } catch (e: Exception) {
+            Log.e(TAG, "Error al consultar lista_espera en Supabase: ${e.message}", e)
             listaLocal.filter { it.estado == "esperando" }
         }
     }
@@ -113,15 +120,29 @@ object WaitlistRepository {
 
     /** Anuncia a un cliente (anónimo o registrado) en la lista de espera. */
     suspend fun insertar(entrada: ListaEspera): ListaEspera {
-        listaLocal.removeAll { it.id == entrada.id }
-        listaLocal.add(entrada)
+        val entradaConTimestamp = if (entrada.creadoEn.isNullOrBlank()) {
+            val isoFecha = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply {
+                timeZone = TimeZone.getTimeZone("UTC")
+            }.format(Date())
+            entrada.copy(creadoEn = isoFecha)
+        } else {
+            entrada
+        }
+
+        listaLocal.removeAll { it.id == entradaConTimestamp.id }
+        listaLocal.add(entradaConTimestamp)
 
         return try {
-            db.from("lista_espera")
-                .insert(entrada) { select() }
-                .decodeSingle()
+            val res = db.from("lista_espera")
+                .insert(entradaConTimestamp) { select() }
+                .decodeSingle<ListaEspera>()
+            val idx = listaLocal.indexOfFirst { it.id == entradaConTimestamp.id }
+            if (idx != -1) listaLocal[idx] = res
+            Log.d(TAG, "Insertado exitosamente en Supabase lista_espera: id=${res.id} nombre=${res.nombre}")
+            res
         } catch (e: Exception) {
-            entrada
+            Log.e(TAG, "Error al insertar en Supabase lista_espera: ${e.message}", e)
+            entradaConTimestamp
         }
     }
 
@@ -145,8 +166,9 @@ object WaitlistRepository {
                 }) {
                     filter { eq("id", id) }
                 }
+            Log.d(TAG, "Mesa asignada en Supabase para cliente id=$id -> mesa=$mesaId")
         } catch (e: Exception) {
-            // Estado actualizado localmente
+            Log.e(TAG, "Error al actualizar asignacion en Supabase para id=$id: ${e.message}", e)
         }
     }
 
@@ -162,8 +184,9 @@ object WaitlistRepository {
                 .update({ set("estado", "atendida") }) {
                     filter { eq("id", id) }
                 }
+            Log.d(TAG, "Cliente marcado como atendido en Supabase: id=$id")
         } catch (e: Exception) {
-            // Estado actualizado localmente
+            Log.e(TAG, "Error al marcar atendido en Supabase para id=$id: ${e.message}", e)
         }
     }
 
@@ -173,8 +196,9 @@ object WaitlistRepository {
         try {
             db.from("lista_espera")
                 .delete { filter { eq("id", id) } }
+            Log.d(TAG, "Cliente eliminado de lista_espera en Supabase: id=$id")
         } catch (e: Exception) {
-            // Eliminado localmente
+            Log.e(TAG, "Error al eliminar de Supabase lista_espera para id=$id: ${e.message}", e)
         }
     }
 }

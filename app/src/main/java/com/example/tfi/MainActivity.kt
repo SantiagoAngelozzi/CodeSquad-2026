@@ -8,6 +8,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -91,7 +94,7 @@ private sealed class Pantalla {
     data class WaitlistManage(val perfil: Perfil) : Pantalla()
     data class WaitlistConfirmTable(val entrada: ListaEspera, val perfil: Perfil) : Pantalla()
     data class TableOrderMenu(val mesa: Mesa, val perfil: Perfil) : Pantalla()
-    data class ChatMesa(val mesa: Mesa, val perfil: Perfil) : Pantalla()
+    data class ChatMesa(val mesa: Mesa, val perfil: Perfil, val desdeHome: Boolean = false) : Pantalla()
     data class WaiterOrders(val perfil: Perfil) : Pantalla()
     data class OrderEdit(val pedido: Pedido, val perfil: Perfil) : Pantalla()
     data class SectorOrders(val rol: String, val perfil: Perfil) : Pantalla()
@@ -203,7 +206,9 @@ private fun AppFlow() {
             is Pantalla.WaitlistManage -> pantalla = Pantalla.Home(p.perfil)
             is Pantalla.WaitlistConfirmTable -> pantalla = Pantalla.Home(p.perfil)
             is Pantalla.TableOrderMenu -> pantalla = Pantalla.Home(p.perfil)
-            is Pantalla.ChatMesa -> pantalla = if (p.perfil.rol == "cliente_registrado" || p.perfil.rol == "cliente_anonimo") {
+            is Pantalla.ChatMesa -> pantalla = if (p.desdeHome) {
+                Pantalla.Home(p.perfil)
+            } else if (p.perfil.rol == "cliente_registrado" || p.perfil.rol == "cliente_anonimo") {
                 Pantalla.TableOrderMenu(p.mesa, p.perfil)
             } else if (p.perfil.rol == "mozo") {
                 Pantalla.WaiterOrders(p.perfil)
@@ -258,7 +263,8 @@ private fun AppFlow() {
             onVerComandasMozo = { pantalla = Pantalla.WaiterOrders(p.perfil) },
             onIngresoEspera = { pantalla = Pantalla.WaitlistJoin(p.perfil) },
             onEscanearMesa = { escaneandoQrMesaParaPerfil = p.perfil },
-            onVerComandasSector = { rol -> pantalla = Pantalla.SectorOrders(rol, p.perfil) }
+            onVerComandasSector = { rol -> pantalla = Pantalla.SectorOrders(rol, p.perfil) },
+            onAbrirChatMozo = { mesa -> pantalla = Pantalla.ChatMesa(mesa, p.perfil, desdeHome = true) }
         )
 
         is Pantalla.AltaProducto -> com.example.tfi.features.product_register.ui.ProductFormScreen(
@@ -335,7 +341,9 @@ private fun AppFlow() {
             mesa = p.mesa,
             perfil = p.perfil,
             onVolver = {
-                pantalla = if (p.perfil.rol == "cliente_registrado" || p.perfil.rol == "cliente_anonimo") {
+                pantalla = if (p.desdeHome) {
+                    Pantalla.Home(p.perfil)
+                } else if (p.perfil.rol == "cliente_registrado" || p.perfil.rol == "cliente_anonimo") {
                     Pantalla.TableOrderMenu(p.mesa, p.perfil)
                 } else if (p.perfil.rol == "mozo") {
                     Pantalla.WaiterOrders(p.perfil)
@@ -393,9 +401,14 @@ private fun HomePlaceholder(
     onVerComandasMozo: () -> Unit = {},
     onIngresoEspera: () -> Unit = {},
     onEscanearMesa: () -> Unit = {},
-    onVerComandasSector: (String) -> Unit = {}
+    onVerComandasSector: (String) -> Unit = {},
+    onAbrirChatMozo: (Mesa) -> Unit = {}
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var mostrarDialogoMesaChat by remember { mutableStateOf(false) }
+    var listaMesasChat by remember { mutableStateOf<List<Mesa>>(emptyList()) }
+    var cargandoMesasChat by remember { mutableStateOf(false) }
 
     val (iconoRes, descripcion) = when (perfil.rol) {
         "dueno"              -> R.drawable.dueno to "Podés gestionar empleados, mesas, ver reportes y aprobar clientes."
@@ -637,6 +650,42 @@ private fun HomePlaceholder(
                                 onClick = onVerMesas
                             )
                         }
+                        Spacer(Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            BotonAccionCuadrado(
+                                numero = 3,
+                                titulo = "Chat con\nMesas",
+                                iconoRes = R.drawable.mail,
+                                modifier = Modifier.weight(1f),
+                                onClick = {
+                                    cargandoMesasChat = true
+                                    scope.launch {
+                                        val remotas = MesaRepository.getTodas()
+                                        listaMesasChat = if (remotas.isNotEmpty()) {
+                                            remotas.sortedBy { it.numero }
+                                        } else {
+                                            (1..5).map { num ->
+                                                Mesa(
+                                                    id = "mesa-$num",
+                                                    numero = num,
+                                                    cantidadComensales = 4,
+                                                    tipo = "estandar",
+                                                    disponibilidad = "ocupada",
+                                                    fotoUrl = null,
+                                                    codigoQr = "MESA-$num"
+                                                )
+                                            }
+                                        }
+                                        cargandoMesasChat = false
+                                        mostrarDialogoMesaChat = true
+                                    }
+                                }
+                            )
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
                     }
 
                     "cocinero" -> {
@@ -765,6 +814,108 @@ private fun HomePlaceholder(
                     onCerrarSesion()
                 }
             )
+        }
+
+        if (mostrarDialogoMesaChat) {
+            Dialog(onDismissRequest = { mostrarDialogoMesaChat = false }) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = FondoApp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(8.dp),
+                    shadowElevation = 8.dp
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = "Chat con Mesas",
+                            color = NaranjaTermacota,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = "Seleccioná la mesa para ver o responder consultas:",
+                            color = MarronOscuro,
+                            fontSize = 14.sp,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(Modifier.height(16.dp))
+
+                        if (listaMesasChat.isEmpty()) {
+                            Text(
+                                text = "No hay mesas registradas actualmente.",
+                                color = MarronOscuro,
+                                fontSize = 14.sp
+                            )
+                        } else {
+                            LazyColumn(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(max = 300.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                items(listaMesasChat) { mesa ->
+                                    val esOcupada = mesa.disponibilidad.equals("ocupada", ignoreCase = true)
+                                    Surface(
+                                        onClick = {
+                                            mostrarDialogoMesaChat = false
+                                            onAbrirChatMozo(mesa)
+                                        },
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = if (esOcupada) NaranjaTermacota else CremaClaro,
+                                        shadowElevation = 2.dp,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                Icon(
+                                                    painter = painterResource(id = R.drawable.mail),
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(20.dp),
+                                                    tint = if (esOcupada) Color.White else MarronOscuro
+                                                )
+                                                Text(
+                                                    text = "Mesa #${mesa.numero}",
+                                                    color = if (esOcupada) Color.White else MarronOscuro,
+                                                    fontSize = 16.sp,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                            }
+                                            Text(
+                                                text = if (esOcupada) "Ocupada" else "Libre",
+                                                color = if (esOcupada) Color.White.copy(alpha = 0.9f) else Color.Gray,
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Spacer(Modifier.height(16.dp))
+                        CustomButton(
+                            texto = "Cerrar",
+                            onClick = { mostrarDialogoMesaChat = false }
+                        )
+                    }
+                }
+            }
         }
     }
 }
