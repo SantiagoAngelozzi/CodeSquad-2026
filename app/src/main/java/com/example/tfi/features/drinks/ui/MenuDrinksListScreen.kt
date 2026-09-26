@@ -38,6 +38,7 @@ import com.example.tfi.core.theme.*
 import com.example.tfi.shared.components.BotonVolverAtras
 import com.example.tfi.shared.components.ZoomableImageDialog
 import com.example.tfi.shared.utils.obtenerFotosDisponibles
+import com.example.tfi.shared.utils.obtenerModeloImagen
 import kotlinx.coroutines.launch
 
 // =====================================================
@@ -424,7 +425,7 @@ private fun BebidaCard(
                     ) { page ->
                         val url = fotosDisponibles[page]
                         AsyncImage(
-                            model = url,
+                            model = obtenerModeloImagen(url),
                             contentDescription = "Foto ${page + 1} de ${bebida.nombre}",
                             placeholder = painterResource(id = R.drawable.logo),
                             error = painterResource(id = R.drawable.logo),

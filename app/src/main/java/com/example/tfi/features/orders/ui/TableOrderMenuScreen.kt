@@ -42,6 +42,7 @@ import com.example.tfi.features.orders.OrdersUiState
 import com.example.tfi.features.orders.OrdersViewModel
 import com.example.tfi.shared.components.*
 import com.example.tfi.shared.utils.obtenerFotosDisponibles
+import com.example.tfi.shared.utils.obtenerModeloImagen
 import kotlinx.coroutines.launch
 
 /**
@@ -533,7 +534,7 @@ private fun CardProductoCompacta(
                     ) { page ->
                         val url = fotos[page]
                         AsyncImage(
-                            model = url,
+                            model = obtenerModeloImagen(url),
                             contentDescription = producto.nombre,
                             placeholder = painterResource(id = R.drawable.logo),
                             error = painterResource(id = R.drawable.logo),

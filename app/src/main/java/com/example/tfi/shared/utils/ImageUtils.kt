@@ -1,21 +1,26 @@
 package com.example.tfi.shared.utils
 
+import android.graphics.BitmapFactory
+import android.util.Base64
+
 /**
  * Normaliza y sanea las URLs de fotos para asegurar que siempre se visualicen correctamente en Coil:
- * - Si es una foto real subida por el usuario (en Supabase Storage o URL externa válida), la respeta y la entrega intacta.
+ * - Si es una foto real subida por el usuario (en Supabase Storage, URL externa válida o Base64 Data URI),
+ *   la respeta y la entrega intacta.
  * - Si la URL es nula, vacía, o un placeholder antiguo ("placehold.co", "via.placeholder.com"), provee fotos
  *   gastronómicas reales en alta definición según el tipo de plato o bebida en lugar de carteles con texto del nombre.
  */
 fun sanitizarUrlFoto(url: String?, nombreProducto: String = "Producto"): String {
     val limpia = url?.trim().orEmpty()
 
-    // 1. Si es una foto real válida subida a Supabase o a un servidor de imágenes real, conservarla tal cual
+    val esDataUri = limpia.startsWith("data:image", ignoreCase = true)
     val esPlaceholder = limpia.isBlank() ||
             limpia.contains("placehold.co", ignoreCase = true) ||
             limpia.contains("via.placeholder.com", ignoreCase = true) ||
             limpia.contains("placeholder", ignoreCase = true)
 
-    if (!esPlaceholder) {
+    // 1. Si es foto real subida (Storage, Data URI o URL externa), conservarla tal cual
+    if (esDataUri || !esPlaceholder) {
         return limpia
     }
 
@@ -63,4 +68,22 @@ fun obtenerFotosDisponibles(
     } else {
         crudas.map { sanitizarUrlFoto(it, nombreProducto) }
     }
+}
+
+/**
+ * Convierte una URL a un modelo compatible con Coil:
+ * - Si es Data URI (Base64), lo decodifica a ByteArray para que Coil lo renderice al instante sin errores de red.
+ * - Si es una URL HTTP/HTTPS, la entrega limpia.
+ */
+fun obtenerModeloImagen(url: String): Any {
+    val limpia = url.trim()
+    if (limpia.startsWith("data:image", ignoreCase = true) && limpia.contains("base64,")) {
+        return try {
+            val base64Data = limpia.substringAfter("base64,")
+            Base64.decode(base64Data, Base64.DEFAULT)
+        } catch (e: Exception) {
+            limpia
+        }
+    }
+    return limpia
 }

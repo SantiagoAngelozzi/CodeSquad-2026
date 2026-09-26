@@ -18,6 +18,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import com.example.tfi.core.theme.BeigeTostado
+import com.example.tfi.shared.utils.obtenerModeloImagen
 
 // =====================================================
 // ZoomableImageDialog — Componente compartido
@@ -47,7 +48,7 @@ fun ZoomableImageDialog(
         ) {
             // Imagen a pantalla completa
             AsyncImage(
-                model = imageUrl,
+                model = if (imageUrl is String) obtenerModeloImagen(imageUrl) else imageUrl,
                 contentDescription = "Imagen expandida",
                 modifier = Modifier
                     .fillMaxWidth()
