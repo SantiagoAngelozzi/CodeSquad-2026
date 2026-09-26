@@ -52,7 +52,7 @@ fun ChatScreen(
 
     LaunchedEffect(mensajes.size) {
         if (mensajes.isNotEmpty()) {
-            listState.animateScrollToItem(mensajes.size - 1)
+            listState.scrollToItem(mensajes.size - 1)
         }
     }
 
@@ -123,7 +123,7 @@ fun ChatScreen(
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.Bottom)
                 ) {
                     items(mensajes, key = { it.id }) { msg ->
                         val esMio = msg.remitenteId == perfil.id || msg.remitenteNombre == perfil.nombreCompleto

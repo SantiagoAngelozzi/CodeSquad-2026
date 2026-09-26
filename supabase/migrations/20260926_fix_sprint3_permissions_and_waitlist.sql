@@ -98,3 +98,37 @@ GRANT ALL ON TABLE public.pedido_items TO anon, authenticated, service_role;
 GRANT ALL ON TABLE public.mensajes_chat TO anon, authenticated, service_role;
 
 GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated, service_role;
+
+-- 9. CONFIGURACIÓN DE STORAGE PARA SUBIDA DE FOTOS (productos_fotos)
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES (
+    'productos_fotos',
+    'productos_fotos',
+    true,
+    52428800,
+    ARRAY['image/jpeg', 'image/png', 'image/webp', 'image/jpg']
+)
+ON CONFLICT (id) DO UPDATE SET public = true;
+
+ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Permitir subida publica productos_fotos" ON storage.objects;
+CREATE POLICY "Permitir subida publica productos_fotos" ON storage.objects
+    FOR INSERT TO public
+    WITH CHECK (bucket_id = 'productos_fotos');
+
+DROP POLICY IF EXISTS "Permitir lectura publica productos_fotos" ON storage.objects;
+CREATE POLICY "Permitir lectura publica productos_fotos" ON storage.objects
+    FOR SELECT TO public
+    USING (bucket_id = 'productos_fotos');
+
+DROP POLICY IF EXISTS "Permitir update publico productos_fotos" ON storage.objects;
+CREATE POLICY "Permitir update publico productos_fotos" ON storage.objects
+    FOR UPDATE TO public
+    USING (bucket_id = 'productos_fotos');
+
+DROP POLICY IF EXISTS "Permitir delete publico productos_fotos" ON storage.objects;
+CREATE POLICY "Permitir delete publico productos_fotos" ON storage.objects
+    FOR DELETE TO public
+    USING (bucket_id = 'productos_fotos');
+
