@@ -203,6 +203,20 @@ class OrdersViewModel : ViewModel() {
         }
     }
 
+    /** Permite al cliente cancelar definitivamente una comanda rechazada */
+    fun cancelarPedido(pedidoId: String) {
+        _uiState.value = OrdersUiState.Loading
+        viewModelScope.launch {
+            try {
+                PedidoRepository.actualizarEstado(pedidoId, EstadoPedido.CANCELADO.value)
+                _pedidoActualMesa.value = null
+                _uiState.value = OrdersUiState.Success(null)
+            } catch (e: Exception) {
+                _uiState.value = OrdersUiState.Error("Error al cancelar la comanda: ${e.message}")
+            }
+        }
+    }
+
     private var jobSector: Job? = null
 
     /** Puntos 16 y 17 (Cocina y Bar): Observación continua de pedidos derivados */

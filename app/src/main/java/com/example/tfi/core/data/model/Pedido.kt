@@ -13,7 +13,8 @@ enum class EstadoPedido(val value: String) {
     LISTO("listo"),
     ENTREGADO("entregado"),
     RECHAZADO("rechazado"),
-    MODIFICADO("modificado");
+    MODIFICADO("modificado"),
+    CANCELADO("cancelado");
 
     companion object {
         fun fromValue(value: String): EstadoPedido =

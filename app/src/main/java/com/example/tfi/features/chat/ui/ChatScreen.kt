@@ -215,7 +215,7 @@ private fun BurbujaMensaje(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = if (esMio) "Vos" else msg.remitenteNombre,
+                        text = if (msg.esMozo) "Mozo" else if (esMio) "Vos" else msg.remitenteNombre,
                         color = if (msg.esMozo) NaranjaTermacota else MarronOscuro,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold

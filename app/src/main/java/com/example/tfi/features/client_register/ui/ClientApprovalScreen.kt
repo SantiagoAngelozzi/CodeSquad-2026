@@ -1,7 +1,8 @@
 package com.example.tfi.features.client_register.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -15,17 +16,24 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.AsyncImage
 import com.example.tfi.core.data.model.Perfil
 import com.example.tfi.core.theme.*
 import com.example.tfi.features.client_register.ClientRegisterUiState
 import com.example.tfi.features.client_register.ClientRegisterViewModel
-import com.example.tfi.shared.components.BotonVolverAtras
-import com.example.tfi.shared.components.CompanySpinner
-import com.example.tfi.shared.components.CustomButton
-import com.example.tfi.shared.components.CustomDialog
-import com.example.tfi.shared.components.TipoDialogo
+import com.example.tfi.shared.components.*
+import com.example.tfi.shared.utils.obtenerModeloImagen
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
+/**
+ * Pantalla para Dueño / Supervisor: Aprobación y Rechazo de Clientes Registrados.
+ * Permite visualizar la foto en alta nitidez con zoom al tocar, emitir correos corporativos
+ * y definir el motivo explícito al rechazar una solicitud.
+ */
 @Composable
 fun ClientApprovalScreen(
     onVolver: () -> Unit,
@@ -36,10 +44,26 @@ fun ClientApprovalScreen(
 
     var clienteSeleccionadoParaAprobar by remember { mutableStateOf<Perfil?>(null) }
     var clienteSeleccionadoParaRechazar by remember { mutableStateOf<Perfil?>(null) }
+    var motivoRechazoTexto by remember { mutableStateOf("") }
+    var errorMotivo by remember { mutableStateOf<String?>(null) }
+
+    var fotoParaAmpliar by remember { mutableStateOf<String?>(null) }
     var dialogoError by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(Unit) {
+    val scope = rememberCoroutineScope()
+
+    // Polling en tiempo real para reflejar nuevas solicitudes al instante
+    DisposableEffect(Unit) {
         viewModel.cargarClientesPendientes()
+        val job = scope.launch {
+            while (isActive) {
+                delay(3000)
+                viewModel.cargarClientesPendientes()
+            }
+        }
+        onDispose {
+            job.cancel()
+        }
     }
 
     LaunchedEffect(uiState) {
@@ -55,13 +79,19 @@ fun ClientApprovalScreen(
         onDismissRequest = {}
     )
 
+    // Modal para ampliar y validar nitidez de la foto del cliente
+    ZoomableImageDialog(
+        imageUrl = fotoParaAmpliar,
+        onDismiss = { fotoParaAmpliar = null }
+    )
+
     // Diálogo de confirmación para Aprobar
     clienteSeleccionadoParaAprobar?.let { cliente ->
         CustomDialog(
             visible = true,
             tipo = TipoDialogo.CONFIRMACION,
             titulo = "¿Aprobar cliente?",
-            mensaje = "¿Deseás aprobar a ${cliente.nombreCompleto}? Se le enviará un correo de notificación.",
+            mensaje = "¿Deseás aprobar la cuenta de ${cliente.nombreCompleto}? Se le enviará el correo corporativo de bienvenida.",
             textBotonOk = "Aprobar",
             textBotonCancel = "Cancelar",
             onAceptar = {
@@ -75,24 +105,90 @@ fun ClientApprovalScreen(
         )
     }
 
-    // Diálogo de confirmación para Rechazar
+    // Modal con motivo obligatorio para Rechazar cliente
     clienteSeleccionadoParaRechazar?.let { cliente ->
-        CustomDialog(
-            visible = true,
-            tipo = TipoDialogo.CONFIRMACION,
-            titulo = "¿Rechazar cliente?",
-            mensaje = "¿Deseás rechazar la solicitud de ${cliente.nombreCompleto}? Se le enviará un correo informativo.",
-            textBotonOk = "Rechazar",
-            textBotonCancel = "Cancelar",
-            onAceptar = {
-                val c = clienteSeleccionadoParaRechazar
-                clienteSeleccionadoParaRechazar = null
-                if (c != null) {
-                    viewModel.rechazarCliente(c.id, c.email, c.nombreCompleto)
+        Dialog(onDismissRequest = { clienteSeleccionadoParaRechazar = null }) {
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = SuperficieCarta,
+                shadowElevation = 8.dp
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Text(
+                        text = "Rechazar solicitud",
+                        color = ErrorRojo,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Text(
+                        text = "Especificá el motivo por el cual no se activa la cuenta de ${cliente.nombreCompleto}. Este texto se incluirá en el correo institucional que recibirá el cliente.",
+                        color = MarronOscuro,
+                        fontSize = 14.sp,
+                        lineHeight = 19.sp
+                    )
+
+                    CustomTextField(
+                        valor = motivoRechazoTexto,
+                        onValorCambia = {
+                            motivoRechazoTexto = it
+                            errorMotivo = null
+                        },
+                        etiqueta = "Motivo de rechazo *",
+                        mensajeError = errorMotivo,
+                        singleLine = false
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = {
+                                clienteSeleccionadoParaRechazar = null
+                                motivoRechazoTexto = ""
+                                errorMotivo = null
+                            },
+                            modifier = Modifier.weight(1f).height(46.dp),
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MarronOscuro)
+                        ) {
+                            Text("Cancelar")
+                        }
+
+                        Button(
+                            onClick = {
+                                if (motivoRechazoTexto.trim().isBlank()) {
+                                    errorMotivo = "Debés ingresar el motivo del rechazo."
+                                    return@Button
+                                }
+                                val c = clienteSeleccionadoParaRechazar
+                                val mot = motivoRechazoTexto.trim()
+                                clienteSeleccionadoParaRechazar = null
+                                motivoRechazoTexto = ""
+                                errorMotivo = null
+                                if (c != null) {
+                                    viewModel.rechazarCliente(c.id, c.email, c.nombreCompleto, mot)
+                                }
+                            },
+                            modifier = Modifier.weight(1f).height(46.dp),
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = ErrorRojo,
+                                contentColor = CremaClaro
+                            )
+                        ) {
+                            Text("Confirmar", fontWeight = FontWeight.Bold)
+                        }
+                    }
                 }
-            },
-            onCancelar = { clienteSeleccionadoParaRechazar = null }
-        )
+            }
+        }
     }
 
     // Diálogo de error
@@ -109,23 +205,27 @@ fun ClientApprovalScreen(
         )
     }
 
+    BackHandler {
+        onVolver()
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(FondoApp)
             .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(16.dp)
+            .padding(horizontal = 16.dp)
     ) {
-        // Cabecera
+        Spacer(modifier = Modifier.height(8.dp))
+
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth()
         ) {
             BotonVolverAtras(onVolver = onVolver)
-            Spacer(Modifier.width(6.dp))
+            Spacer(modifier = Modifier.width(6.dp))
             Text(
-                text = "Aprobación de clientes",
+                text = "Clientes pendientes",
                 color = MarronOscuro,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold
@@ -178,11 +278,18 @@ fun ClientApprovalScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 items(clientesPendientes, key = { it.id }) { cliente ->
-                    CardClientePendiente(
+                    TarjetaClientePendiente(
                         cliente = cliente,
                         onAprobar = { clienteSeleccionadoParaAprobar = cliente },
-                        onRechazar = { clienteSeleccionadoParaRechazar = cliente }
+                        onRechazar = {
+                            motivoRechazoTexto = "Documentación o foto ilegible"
+                            clienteSeleccionadoParaRechazar = cliente
+                        },
+                        onAmpliarFoto = { url -> fotoParaAmpliar = url }
                     )
+                }
+                item {
+                    Spacer(modifier = Modifier.height(16.dp))
                 }
             }
         }
@@ -190,10 +297,11 @@ fun ClientApprovalScreen(
 }
 
 @Composable
-private fun CardClientePendiente(
+private fun TarjetaClientePendiente(
     cliente: Perfil,
     onAprobar: () -> Unit,
-    onRechazar: () -> Unit
+    onRechazar: () -> Unit,
+    onAmpliarFoto: (String) -> Unit
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -212,20 +320,40 @@ private fun CardClientePendiente(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Foto personal del cliente o inicial
+                // Foto personal del cliente o inicial con soporte para zoom
                 if (!cliente.fotoUrl.isNullOrBlank()) {
-                    coil.compose.AsyncImage(
-                        model = cliente.fotoUrl,
-                        contentDescription = "Foto de ${cliente.nombreCompleto}",
+                    Box(
                         modifier = Modifier
-                            .size(72.dp)
-                            .clip(RoundedCornerShape(10.dp)),
-                        contentScale = androidx.compose.ui.layout.ContentScale.Crop
-                    )
+                            .size(76.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable { onAmpliarFoto(cliente.fotoUrl) }
+                    ) {
+                        AsyncImage(
+                            model = obtenerModeloImagen(cliente.fotoUrl),
+                            contentDescription = "Foto de ${cliente.nombreCompleto}",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                        )
+                        Surface(
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth(),
+                            color = MarronOscuro.copy(alpha = 0.65f)
+                        ) {
+                            Text(
+                                text = "Ver",
+                                color = CremaClaro,
+                                fontSize = 10.sp,
+                                textAlign = TextAlign.Center,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(vertical = 1.dp)
+                            )
+                        }
+                    }
                 } else {
                     Box(
                         modifier = Modifier
-                            .size(72.dp)
+                            .size(76.dp)
                             .clip(RoundedCornerShape(10.dp))
                             .background(BeigeTostado),
                         contentAlignment = Alignment.Center
@@ -258,14 +386,14 @@ private fun CardClientePendiente(
                             Text(
                                 text = "Pendiente",
                                 color = NaranjaTermacota,
-                                fontSize = 12.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                             )
                         }
                     }
 
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
 
                     Text(
                         text = "Email: ${cliente.email}",

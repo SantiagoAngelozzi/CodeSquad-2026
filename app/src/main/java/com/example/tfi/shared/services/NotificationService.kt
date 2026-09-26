@@ -3,19 +3,23 @@ package com.example.tfi.shared.services
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import com.example.tfi.MainActivity
 import com.example.tfi.R
 import com.example.tfi.shared.utils.VibrationHelper
 
 /**
  * Servicio centralizado para emisión de Notificaciones Push y del sistema.
- * Cumple con la pauta de emitir notificaciones con banner emergente (heads-up),
- * sonido, vibración y alta prioridad (IMPORTANCE_HIGH).
+ * Configura notificaciones emergentes (heads-up) con sonido, vibración, alta prioridad
+ * y PendingIntent para abrir directamente la pantalla correspondiente al tocar la alerta.
+ * Textos genuinos con el tono propio de Sabores Restaurante.
  */
 object NotificationService {
 
@@ -40,11 +44,14 @@ object NotificationService {
         channelInitialized = true
     }
 
-    private fun mostrarNotificacion(
+    fun mostrarNotificacion(
         context: Context,
         id: Int,
         titulo: String,
-        mensaje: String
+        mensaje: String,
+        pantallaDestino: String? = null,
+        extraId: String? = null,
+        extraNumero: Int? = null
     ) {
         init(context)
 
@@ -54,13 +61,26 @@ object NotificationService {
                     Manifest.permission.POST_NOTIFICATIONS
                 ) != PackageManager.PERMISSION_GRANTED
             ) {
-                // Si aún no se aceptó el permiso en Android 13+, acompañamos con vibración
                 VibrationHelper.vibrarExito(context)
                 return
             }
         }
 
         try {
+            val intent = Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra("NOTIF_PANTALLA", pantallaDestino)
+                putExtra("NOTIF_EXTRA_ID", extraId)
+                extraNumero?.let { putExtra("NOTIF_EXTRA_NUMERO", it) }
+            }
+
+            val pendingIntent = PendingIntent.getActivity(
+                context,
+                id,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+
             val builder = NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.logo)
                 .setContentTitle(titulo)
@@ -68,6 +88,7 @@ object NotificationService {
                 .setStyle(NotificationCompat.BigTextStyle().bigText(mensaje))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setDefaults(NotificationCompat.DEFAULT_ALL)
+                .setContentIntent(pendingIntent)
                 .setAutoCancel(true)
 
             with(NotificationManagerCompat.from(context)) {
@@ -83,8 +104,9 @@ object NotificationService {
         mostrarNotificacion(
             context = context,
             id = 1001,
-            titulo = "Nueva solicitud de cliente",
-            mensaje = "$nombreCliente se ha registrado y espera tu aprobación."
+            titulo = "Nuevo cliente por revisar",
+            mensaje = "$nombreCliente se acaba de registrar. Tocá acá para ver su foto y habilitarlo.",
+            pantallaDestino = "APROBACION_CLIENTES"
         )
     }
 
@@ -93,8 +115,10 @@ object NotificationService {
         mostrarNotificacion(
             context = context,
             id = 2001,
-            titulo = "¡Tu mesa está lista!",
-            mensaje = "El Mètre te asignó la Mesa N° $numeroMesa. Escaneá su QR para sentarte."
+            titulo = "¡Mesa $numeroMesa lista!",
+            mensaje = "El maître ya te reservó la mesa $numeroMesa. Acercate y escaneá el QR para sentarte.",
+            pantallaDestino = "MESA_ASIGNADA",
+            extraNumero = numeroMesa
         )
     }
 
@@ -103,8 +127,9 @@ object NotificationService {
         mostrarNotificacion(
             context = context,
             id = 2002,
-            titulo = "Cliente en lista de espera",
-            mensaje = "$nombreCliente se anotó en la lista de espera solicitando mesa."
+            titulo = "Nuevo cliente en lista de espera",
+            mensaje = "$nombreCliente se sumó a la fila esperando una mesa en el salón.",
+            pantallaDestino = "LISTA_ESPERA"
         )
     }
 
@@ -113,8 +138,10 @@ object NotificationService {
         mostrarNotificacion(
             context = context,
             id = 3001,
-            titulo = "Nuevo pedido recibido",
-            mensaje = "La Mesa N° $numeroMesa realizó un pedido. Ingresá para confirmarlo."
+            titulo = "Comanda nueva · Mesa $numeroMesa",
+            mensaje = "Los comensales acaban de mandar su pedido. Tocá para revisarlo y mandarlo a cocina.",
+            pantallaDestino = "COMANDAS_MOZO",
+            extraNumero = numeroMesa
         )
     }
 
@@ -123,8 +150,10 @@ object NotificationService {
         mostrarNotificacion(
             context = context,
             id = 4001,
-            titulo = "¡Pedido confirmado!",
-            mensaje = "El mozo confirmó tu pedido para la Mesa N° $numeroMesa. Ya está en marcha."
+            titulo = "¡Tu pedido está en marcha!",
+            mensaje = "El mozo confirmó tu pedido de la mesa $numeroMesa. Ya lo están preparando en cocina y barra.",
+            pantallaDestino = "ESTADO_PEDIDO",
+            extraNumero = numeroMesa
         )
     }
 
@@ -133,18 +162,37 @@ object NotificationService {
         mostrarNotificacion(
             context = context,
             id = 4002,
-            titulo = "Pedido rechazado - Mesa N° $numeroMesa",
-            mensaje = "Motivo: $motivo. Por favor revisá tu comanda y modificala."
+            titulo = "Aviso sobre tu comanda · Mesa $numeroMesa",
+            mensaje = "El mozo no pudo confirmar tu comanda ($motivo). Tocá acá para modificarla.",
+            pantallaDestino = "EDITAR_PEDIDO",
+            extraNumero = numeroMesa
         )
     }
 
     /** Punto 11: Notificación de nuevo mensaje en el chat Mozo-Cliente */
-    fun notificarMensajeChat(context: Context, remitente: String, mensaje: String) {
+    fun notificarMensajeChat(
+        context: Context,
+        remitente: String,
+        mensaje: String,
+        mesaId: String? = null,
+        numeroMesa: Int? = null
+    ) {
+        val titulo = if (remitente.equals("mozo", ignoreCase = true)) {
+            "Mozo · Sabores"
+        } else if (numeroMesa != null && numeroMesa > 0) {
+            "Mensaje de Mesa $numeroMesa"
+        } else {
+            "Mensaje de $remitente"
+        }
+
         mostrarNotificacion(
             context = context,
-            id = 5001,
-            titulo = "Mensaje de $remitente",
-            mensaje = mensaje
+            id = 5000 + (numeroMesa ?: 1),
+            titulo = titulo,
+            mensaje = mensaje,
+            pantallaDestino = "CHAT",
+            extraId = mesaId,
+            extraNumero = numeroMesa
         )
     }
 }

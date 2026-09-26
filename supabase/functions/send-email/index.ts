@@ -25,7 +25,8 @@ Deno.serve(async (req: Request) => {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: "CodeSquad Restaurante <noreply@tudominio.com>", // TODO: dominio real cuando lo tengamos
+        from: Deno.env.get("EMAIL_FROM") || "Sabores Restaurante <onboarding@resend.dev>",
+        reply_to: "contacto@saboresrestaurante.com",
         to: destinatario,
         subject: asunto,
         html: mensajeHtml,

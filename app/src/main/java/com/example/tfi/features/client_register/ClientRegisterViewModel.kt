@@ -1,5 +1,6 @@
 package com.example.tfi.features.client_register
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.tfi.core.data.model.Perfil
@@ -10,8 +11,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import com.example.tfi.core.data.SupabaseClient
 import com.example.tfi.services.email.EmailService
+import com.example.tfi.shared.services.NotificationService
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
+import io.github.jan.supabase.storage.storage
 
 /**
  * Estados posibles de la UI de registro de cliente.
@@ -25,8 +28,7 @@ sealed class ClientRegisterUiState {
 
 /**
  * ViewModel para el registro de nuevos clientes.
- * El cliente queda en estado PENDIENTE hasta ser aprobado por el metre/supervisor.
- *
+ * El cliente queda en estado PENDIENTE hasta ser aprobado por el dueño/supervisor.
  * También maneja la pantalla de aprobación/rechazo de clientes pendientes.
  */
 class ClientRegisterViewModel : ViewModel() {
@@ -39,15 +41,16 @@ class ClientRegisterViewModel : ViewModel() {
 
     /**
      * Registra un nuevo cliente en estado PENDIENTE.
-     * Crea el usuario en Supabase Auth con su contraseña e inserta el perfil correspondiente.
+     * Sube su foto de perfil y crea el usuario en Supabase Auth y en la tabla perfiles.
      */
     fun registrarCliente(
+        context: Context,
         nombres: String,
         apellidos: String,
         email: String,
         contrasenia: String,
         dni: String? = null,
-        fotoUrl: String? = null
+        fotoBytes: ByteArray? = null
     ) {
         _uiState.value = ClientRegisterUiState.Loading
         viewModelScope.launch {
@@ -61,6 +64,13 @@ class ClientRegisterViewModel : ViewModel() {
                     return@launch
                 }
 
+                // Subir foto del cliente a Storage si se capturó
+                var urlFinalFoto: String? = null
+                if (fotoBytes != null && fotoBytes.isNotEmpty()) {
+                    val filename = "cliente_${java.util.UUID.randomUUID()}.jpg"
+                    urlFinalFoto = subirFotoClienteAStorage(filename, fotoBytes)
+                }
+
                 // Crear usuario en Supabase Auth
                 var authUserId: String? = null
                 try {
@@ -70,7 +80,6 @@ class ClientRegisterViewModel : ViewModel() {
                     }
                     authUserId = SupabaseClient.client.auth.currentUserOrNull()?.id
                 } catch (e: Exception) {
-                    // Si ya existía en auth o no se pudo crear en auth pero sí en perfiles, logueamos
                     android.util.Log.w("ClientRegister", "Aviso en Supabase Auth: ${e.message}")
                 }
 
@@ -81,11 +90,12 @@ class ClientRegisterViewModel : ViewModel() {
                     apellidos = apellidos.trim(),
                     email = emailLimpio,
                     dni = dni?.trim()?.ifBlank { null },
-                    fotoUrl = fotoUrl,
+                    fotoUrl = urlFinalFoto,
                     rol = "cliente_registrado",
                     estado = "pendiente"
                 )
                 PerfilRepository.insertar(nuevo)
+                NotificationService.notificarNuevoCliente(context, "${nuevo.nombres} ${nuevo.apellidos}")
                 _uiState.value = ClientRegisterUiState.Success
 
             } catch (e: Exception) {
@@ -94,6 +104,45 @@ class ClientRegisterViewModel : ViewModel() {
                 )
             }
         }
+    }
+
+    private suspend fun subirFotoClienteAStorage(filename: String, bytes: ByteArray): String = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        // 1. SDK oficial Supabase
+        try {
+            val bucket = SupabaseClient.client.storage.from("productos_fotos")
+            bucket.upload(filename, bytes) {
+                upsert = true
+            }
+            return@withContext bucket.publicUrl(filename)
+        } catch (e: Exception) {
+            android.util.Log.w("ClientRegister", "Subida vía SDK falló (${e.message}), intentando con API directa...")
+        }
+
+        // 2. Subida directa con clave anónima pública
+        try {
+            val urlStr = "https://yribuxzgggvnfaeghesv.supabase.co/storage/v1/object/productos_fotos/$filename"
+            val conn = (java.net.URL(urlStr).openConnection() as java.net.HttpURLConnection).apply {
+                requestMethod = "POST"
+                doOutput = true
+                setRequestProperty("apikey", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlyaWJ1eHpnZ2d2bmZhZWdoZXN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgyMDQ4NDQsImV4cCI6MjEwMzc4MDg0NH0.MCHc94edANX7rapMhPWdgiTBnQVx1nOFGyEP2Nk1o6M")
+                setRequestProperty("Authorization", "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlyaWJ1eHpnZ2d2bmZhZWdoZXN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgyMDQ4NDQsImV4cCI6MjEwMzc4MDg0NH0.MCHc94edANX7rapMhPWdgiTBnQVx1nOFGyEP2Nk1o6M")
+                setRequestProperty("Content-Type", "image/jpeg")
+                setFixedLengthStreamingMode(bytes.size)
+                connectTimeout = 15000
+                readTimeout = 15000
+            }
+            conn.outputStream.use { it.write(bytes) }
+            val code = conn.responseCode
+            if (code in 200..299) {
+                return@withContext "https://yribuxzgggvnfaeghesv.supabase.co/storage/v1/object/public/productos_fotos/$filename"
+            }
+        } catch (e: Exception) {
+            android.util.Log.w("ClientRegister", "Subida directa falló (${e.message}), usando Data URI...")
+        }
+
+        // 3. Resguardo en Base64 Data URI
+        val base64 = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
+        "data:image/jpeg;base64,$base64"
     }
 
     /** Carga los clientes en estado PENDIENTE para la pantalla de aprobación. */
@@ -110,7 +159,7 @@ class ClientRegisterViewModel : ViewModel() {
         }
     }
 
-    /** Aprueba un cliente pendiente y le envía el mail de aprobación. */
+    /** Aprueba un cliente pendiente y le envía el mail corporativo de bienvenida. */
     fun aprobarCliente(id: String, email: String, nombre: String) {
         viewModelScope.launch {
             _uiState.value = ClientRegisterUiState.Loading
@@ -120,8 +169,7 @@ class ClientRegisterViewModel : ViewModel() {
                 try {
                     EmailService.enviarMailAprobacion(email, nombre)
                 } catch (e: Exception) {
-                    // El cliente ya quedó aprobado en la base; si falla sólo el mail,
-                    // no revertimos la aprobación (son dos cosas independientes).
+                    android.util.Log.e("ClientRegister", "Error enviando email de aprobación: ${e.message}")
                 }
                 _uiState.value = ClientRegisterUiState.Success
                 cargarClientesPendientes()
@@ -131,17 +179,17 @@ class ClientRegisterViewModel : ViewModel() {
         }
     }
 
-    /** Rechaza un cliente pendiente y le envía el mail de rechazo. */
-    fun rechazarCliente(id: String, email: String, nombre: String) {
+    /** Rechaza un cliente pendiente y le envía el mail corporativo de rechazo con el motivo especificado. */
+    fun rechazarCliente(id: String, email: String, nombre: String, motivo: String) {
         viewModelScope.launch {
             _uiState.value = ClientRegisterUiState.Loading
             try {
                 PerfilRepository.actualizarEstado(id, "rechazado")
                 _clientesPendientes.value = _clientesPendientes.value.filter { it.id != id }
                 try {
-                    EmailService.enviarMailRechazo(email, nombre)
+                    EmailService.enviarMailRechazo(email, nombre, motivo)
                 } catch (e: Exception) {
-                    // Idem aprobación: no revertimos por un fallo del mail.
+                    android.util.Log.e("ClientRegister", "Error enviando email de rechazo: ${e.message}")
                 }
                 _uiState.value = ClientRegisterUiState.Success
                 cargarClientesPendientes()

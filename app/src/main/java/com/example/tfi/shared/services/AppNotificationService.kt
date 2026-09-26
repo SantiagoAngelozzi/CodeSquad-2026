@@ -1,0 +1,159 @@
+package com.example.tfi.shared.services
+
+import android.app.Service
+import android.content.Intent
+import android.os.IBinder
+import com.example.tfi.core.data.SessionManager
+import com.example.tfi.core.data.model.EstadoPedido
+import com.example.tfi.core.data.repository.ChatRepository
+import com.example.tfi.core.data.repository.MesaRepository
+import com.example.tfi.core.data.repository.PedidoRepository
+import com.example.tfi.core.data.repository.PerfilRepository
+import com.example.tfi.core.data.repository.WaitlistRepository
+import kotlinx.coroutines.*
+
+/**
+ * Servicio en segundo plano para recepción de notificaciones automáticas (Push).
+ * Funciona continuamente con la aplicación en primer plano o en segundo plano / cerrada,
+ * observando eventos en Supabase (nuevas solicitudes de clientes, asignaciones de mesa,
+ * nuevas comandas, cambios de estado en pedidos y mensajes de chat) y emitiendo
+ * alertas con banner emergente (heads-up), sonido y vibración.
+ */
+class AppNotificationService : Service() {
+
+    private val serviceJob = SupervisorJob()
+    private val serviceScope = CoroutineScope(Dispatchers.IO + serviceJob)
+
+    private val clientesNotificados = mutableSetOf<String>()
+    private val waitlistNotificados = mutableSetOf<String>()
+    private val pedidosMozoNotificados = mutableSetOf<String>()
+    private val pedidosClienteEstados = mutableMapOf<String, String>() // pedidoId -> lastEstado
+    private val chatNotificados = mutableSetOf<String>()
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        NotificationService.init(this)
+        iniciarObservador()
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        return START_STICKY
+    }
+
+    private fun iniciarObservador() {
+        serviceScope.launch {
+            while (isActive) {
+                try {
+                    val usuario = SessionManager.usuario
+                    val rol = usuario?.rol
+
+                    when (rol) {
+                        "dueno", "supervisor" -> {
+                            // Punto 6: Aviso al Dueño/Supervisor de nuevo cliente pendiente de aprobación
+                            val pendientes = PerfilRepository.getClientes().filter { it.estado == "pendiente" }
+                            for (c in pendientes) {
+                                if (!clientesNotificados.contains(c.id)) {
+                                    clientesNotificados.add(c.id)
+                                    NotificationService.notificarNuevoCliente(applicationContext, c.nombreCompleto)
+                                }
+                            }
+                        }
+
+                        "metre" -> {
+                            // Punto 9: Aviso al Mètre de cliente en lista de espera
+                            val enEspera = WaitlistRepository.getEsperando()
+                            for (item in enEspera) {
+                                if (!waitlistNotificados.contains(item.id)) {
+                                    waitlistNotificados.add(item.id)
+                                    NotificationService.notificarClienteEnEspera(applicationContext, item.nombre)
+                                }
+                            }
+                        }
+
+                        "mozo" -> {
+                            // Punto 12: Aviso al Mozo de nueva comanda enviada por una mesa
+                            val comandas = PedidoRepository.getPedidosPendientes()
+                            for (pedido in comandas) {
+                                if (!pedidosMozoNotificados.contains(pedido.id)) {
+                                    pedidosMozoNotificados.add(pedido.id)
+                                    NotificationService.notificarNuevoPedido(applicationContext, pedido.numeroMesa)
+                                }
+                            }
+
+                            // Punto 11: Aviso al Mozo de nuevos mensajes enviados por clientes desde cualquier mesa
+                            val ultimosMensajes = ChatRepository.getUltimosMensajes(limit = 10)
+                            for (msg in ultimosMensajes) {
+                                if (!msg.esMozo && !chatNotificados.contains(msg.id)) {
+                                    chatNotificados.add(msg.id)
+                                    NotificationService.notificarMensajeChat(
+                                        context = applicationContext,
+                                        remitente = msg.remitenteNombre,
+                                        mensaje = msg.mensaje,
+                                        mesaId = msg.mesaId
+                                    )
+                                }
+                            }
+                        }
+
+                        "cliente_registrado", "cliente_anonimo" -> {
+                            // Punto 10: Notificación push al cliente cuando el Mètre le asigna una mesa
+                            val entradaActiva = WaitlistRepository.getEntradaActiva(usuario.id, usuario.nombreCompleto)
+                            if (entradaActiva != null && entradaActiva.estado == "asignada" && !waitlistNotificados.contains(entradaActiva.id)) {
+                                waitlistNotificados.add(entradaActiva.id)
+                                val numMesa = entradaActiva.mesaId?.let { MesaRepository.getPorId(it)?.numero } ?: 1
+                                SessionManager.guardarMesaAsignada(entradaActiva.mesaId, numMesa)
+                                NotificationService.notificarMesaAsignada(applicationContext, numMesa)
+                            }
+
+                            // Punto 13: Notificaciones al cliente sobre aprobación o rechazo de su comanda
+                            val mesaId = SessionManager.mesaAsignadaId
+                            if (!mesaId.isNullOrBlank()) {
+                                val ultimoPedido = PedidoRepository.getUltimoPedidoMesa(mesaId)
+                                if (ultimoPedido != null) {
+                                    val estadoPrevio = pedidosClienteEstados[ultimoPedido.id]
+                                    if (estadoPrevio != ultimoPedido.estado) {
+                                        pedidosClienteEstados[ultimoPedido.id] = ultimoPedido.estado
+                                        if (ultimoPedido.estado == EstadoPedido.CONFIRMADO.value) {
+                                            NotificationService.notificarPedidoAprobado(applicationContext, ultimoPedido.numeroMesa)
+                                        } else if (ultimoPedido.estado == EstadoPedido.RECHAZADO.value) {
+                                            NotificationService.notificarPedidoRechazado(
+                                                applicationContext,
+                                                ultimoPedido.numeroMesa,
+                                                ultimoPedido.motivoRechazo ?: "Por favor revisá los productos seleccionados."
+                                            )
+                                        }
+                                    }
+                                }
+
+                                // Punto 11: Notificación al cliente de respuesta del mozo
+                                val mensajes = ChatRepository.getMensajesPorMesa(mesaId)
+                                for (msg in mensajes) {
+                                    if (msg.esMozo && !chatNotificados.contains(msg.id)) {
+                                        chatNotificados.add(msg.id)
+                                        NotificationService.notificarMensajeChat(
+                                            context = applicationContext,
+                                            remitente = "Mozo",
+                                            mensaje = msg.mensaje,
+                                            mesaId = mesaId,
+                                            numeroMesa = SessionManager.numeroMesaAsignada
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } catch (_: Exception) {
+                    // Fallos transitorios de conexión se ignoran en el loop de fondo
+                }
+                delay(2800)
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        serviceJob.cancel()
+    }
+}

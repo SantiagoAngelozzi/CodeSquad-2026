@@ -409,13 +409,21 @@ fun ClientRegisterScreen(
                 habilitado = uiState !is ClientRegisterUiState.Loading,
                 onClick = {
                     if (validar()) {
+                        val fotoBytes = fotoUri?.let { uri ->
+                            try {
+                                context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                            } catch (_: Exception) {
+                                null
+                            }
+                        }
                         viewModel.registrarCliente(
+                            context = context,
                             nombres = nombres,
                             apellidos = apellidos,
                             email = email,
                             contrasenia = contrasenia,
                             dni = dni,
-                            fotoUrl = null
+                            fotoBytes = fotoBytes
                         )
                     }
                 }

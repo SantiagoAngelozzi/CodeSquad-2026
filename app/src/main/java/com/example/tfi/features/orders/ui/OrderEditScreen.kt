@@ -290,6 +290,25 @@ fun OrderEditScreen(
                 }
             )
 
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Botón para cancelar el pedido definitivamente
+            OutlinedButton(
+                onClick = {
+                    viewModel.cancelarPedido(pedido.id)
+                    dialogoResultado = TipoDialogo.INFORMACION to "La comanda ha sido cancelada definitivamente."
+                },
+                enabled = uiState !is OrdersUiState.Loading,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+                shape = RoundedCornerShape(10.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = ErrorRojo),
+                border = androidx.compose.foundation.BorderStroke(1.dp, ErrorRojo)
+            ) {
+                Text("Cancelar comanda definitivamente", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            }
+
             Spacer(modifier = Modifier.height(24.dp))
         }
 

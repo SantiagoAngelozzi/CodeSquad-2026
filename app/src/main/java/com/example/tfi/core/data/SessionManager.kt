@@ -6,9 +6,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Gestiona la sesión del usuario autenticado en memoria durante el ciclo de vida de la app.
- * No usa SharedPreferences por ahora (mock login sin Auth de Supabase).
- * Al relanzar la app, el usuario deberá iniciar sesión nuevamente.
+ * Gestiona la sesión del usuario autenticado en memoria y la mesa activa asignada.
  */
 object SessionManager {
 
@@ -23,6 +21,12 @@ object SessionManager {
     /** Indica si hay una sesión activa. */
     val estaAutenticado: Boolean get() = _usuarioActual.value != null
 
+    var mesaAsignadaId: String? = null
+        private set
+
+    var numeroMesaAsignada: Int? = null
+        private set
+
     /**
      * Inicia la sesión guardando el perfil del usuario.
      * Llamar luego de validar las credenciales contra Supabase.
@@ -31,10 +35,17 @@ object SessionManager {
         _usuarioActual.value = perfil
     }
 
+    fun guardarMesaAsignada(mesaId: String?, numeroMesa: Int?) {
+        mesaAsignadaId = mesaId
+        numeroMesaAsignada = numeroMesa
+    }
+
     /**
      * Cierra la sesión y limpia el estado.
      */
     fun cerrarSesion() {
         _usuarioActual.value = null
+        mesaAsignadaId = null
+        numeroMesaAsignada = null
     }
 }

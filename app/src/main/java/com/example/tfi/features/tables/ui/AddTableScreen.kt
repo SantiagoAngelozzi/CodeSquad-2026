@@ -42,6 +42,7 @@ import com.example.tfi.features.tables.TableUiState
 import com.example.tfi.features.tables.TableViewModel
 import com.example.tfi.services.camera.CameraHelper
 import com.example.tfi.shared.components.*
+import com.example.tfi.shared.utils.QrGenerator
 
 private val tiposMesa = listOf(
     "Estándar" to TipoMesa.ESTANDAR.value,
@@ -63,6 +64,8 @@ fun AddTableScreen(
     var tipoSeleccionado by remember { mutableStateOf<String?>(null) }
     var menuTipoAbierto by remember { mutableStateOf(false) }
     var fotoUri by remember { mutableStateOf<Uri?>(null) }
+    var mesaCreadaParaQr by remember { mutableStateOf<Pair<Int, android.graphics.Bitmap>?>(null) }
+    var mensajeDescargaQr by remember { mutableStateOf<String?>(null) }
     var mostrarCamara by remember { mutableStateOf(false) }
     var captura by remember { mutableStateOf<ImageCapture?>(null) }
     var errores by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
@@ -103,7 +106,11 @@ fun AddTableScreen(
     LaunchedEffect(uiState) {
         when (val estado = uiState) {
             is TableUiState.Success -> {
-                dialogo = TipoDialogo.EXITO to "¡La mesa fue registrada correctamente!"
+                val num = numeroTexto.toIntOrNull() ?: 1
+                val qr = QrGenerator.generar(QrGenerator.contenidoMesa(num))
+                mesaCreadaParaQr = num to qr
+                mensajeDescargaQr = null
+                numeroTexto = ""; comensalesTexto = ""; tipoSeleccionado = null; fotoUri = null
                 viewModel.resetearEstado()
             }
             is TableUiState.Error -> {
@@ -116,19 +123,113 @@ fun AddTableScreen(
 
     CompanySpinner(visible = uiState is TableUiState.Loading, mensaje = "Guardando mesa...")
 
+    // Modal con el código QR autogenerado y opción para descargar/imprimir
+    mesaCreadaParaQr?.let { (numero, qrBitmap) ->
+        Dialog(onDismissRequest = { mesaCreadaParaQr = null }) {
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = SuperficieCarta,
+                shadowElevation = 8.dp
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = "¡Mesa N° $numero creada!",
+                        color = MarronOscuro,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Text(
+                        text = "Código QR único autogenerado:",
+                        color = TextoSecundario,
+                        fontSize = 13.sp
+                    )
+
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = androidx.compose.ui.graphics.Color.White,
+                        shadowElevation = 2.dp,
+                        modifier = Modifier.padding(2.dp)
+                    ) {
+                        Image(
+                            bitmap = qrBitmap.asImageBitmap(),
+                            contentDescription = "Código QR Mesa $numero",
+                            modifier = Modifier
+                                .size(210.dp)
+                                .padding(10.dp)
+                        )
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = BeigeTostado.copy(alpha = 0.4f)
+                    ) {
+                        Text(
+                            text = "MESA:$numero",
+                            color = NaranjaTermacota,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp)
+                        )
+                    }
+
+                    if (mensajeDescargaQr != null) {
+                        Text(
+                            text = mensajeDescargaQr.orEmpty(),
+                            color = ExitoVerde,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = {
+                                val guardado = QrGenerator.guardarQrEnGaleria(context, qrBitmap, "QR_Mesa_$numero")
+                                mensajeDescargaQr = if (guardado) "¡QR guardado en tu galería!" else "Error al guardar el archivo"
+                            },
+                            modifier = Modifier.weight(1f).height(46.dp),
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MarronOscuro)
+                        ) {
+                            Text("Descargar QR")
+                        }
+
+                        Button(
+                            onClick = {
+                                mesaCreadaParaQr = null
+                                mensajeDescargaQr = null
+                            },
+                            modifier = Modifier.weight(1f).height(46.dp),
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = NaranjaTermacota,
+                                contentColor = CremaClaro
+                            )
+                        ) {
+                            Text("Aceptar", fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     CustomDialog(
         visible = dialogo != null,
         tipo = dialogo?.first ?: TipoDialogo.INFORMACION,
-        titulo = if (dialogo?.first == TipoDialogo.EXITO) "Mesa creada" else "Revisá los datos",
+        titulo = "Revisá los datos",
         mensaje = dialogo?.second.orEmpty(),
-        onAceptar = {
-            val fueExito = dialogo?.first == TipoDialogo.EXITO
-            dialogo = null
-            if (fueExito) {
-                // limpia el formulario para cargar otra mesa
-                numeroTexto = ""; comensalesTexto = ""; tipoSeleccionado = null; fotoUri = null
-            }
-        }
+        onAceptar = { dialogo = null }
     )
 
     if (mostrarCamara) {

@@ -112,4 +112,19 @@ object ChatRepository {
             mensajeConFecha
         }
     }
+
+    /** Obtiene los mensajes más recientes de cualquier mesa para observadores y notificaciones. */
+    suspend fun getUltimosMensajes(limit: Long = 20): List<MensajeChat> {
+        return try {
+            val remotos = db.from("mensajes_chat")
+                .select {
+                    order("creado_en", Order.DESCENDING)
+                    limit(limit)
+                }
+                .decodeList<MensajeChat>()
+            remotos
+        } catch (e: Exception) {
+            mensajesLocales.takeLast(limit.toInt())
+        }
+    }
 }

@@ -1,5 +1,6 @@
 package com.example.tfi
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -31,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.tfi.core.data.SessionManager
 import com.example.tfi.core.data.model.ListaEspera
 import com.example.tfi.core.data.model.Mesa
 import com.example.tfi.core.data.model.Pedido
@@ -57,7 +59,12 @@ import com.example.tfi.features.waitlist.ui.WaitlistJoinScreen
 import com.example.tfi.features.waitlist.ui.WaitlistManageScreen
 import com.example.tfi.services.audio.SoundPlayer
 import com.example.tfi.shared.components.*
+import com.example.tfi.shared.services.AppNotificationService
+import com.example.tfi.shared.services.NotificationService
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 // =====================================================
@@ -66,21 +73,37 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
+    private val notifIntentState = MutableStateFlow<Intent?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        NotificationService.init(this)
+        try {
+            startService(Intent(this, AppNotificationService::class.java))
+        } catch (e: Exception) {
+            android.util.Log.w("MainActivity", "No se pudo iniciar servicio de notificaciones: ${e.message}")
+        }
+        notifIntentState.value = intent
+
         setContent {
             SaboresTheme {
-                AppFlow()
+                AppFlow(notifIntentFlow = notifIntentState.asStateFlow())
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        notifIntentState.value = intent
     }
 }
 
 private sealed class Pantalla {
     object Splash : Pantalla()
     object Login : Pantalla()
-    object RegistroCliente : Pantalla()
+    data class RegistroCliente(val perfilVolver: Perfil? = null) : Pantalla()
     data class Home(val perfil: Perfil) : Pantalla()
     data class AltaProducto(val tipo: String, val perfil: Perfil) : Pantalla()
     data class ListaProductos(val tipo: String, val perfil: Perfil) : Pantalla()
@@ -101,13 +124,82 @@ private sealed class Pantalla {
 }
 
 @Composable
-private fun AppFlow() {
+private fun AppFlow(
+    notifIntentFlow: StateFlow<Intent?> = MutableStateFlow(null)
+) {
     var pantalla by remember { mutableStateOf<Pantalla>(Pantalla.Splash) }
     var cargandoAgregarEmpleado by remember { mutableStateOf(false) }
     var escaneandoQrMesaParaPerfil by remember { mutableStateOf<Perfil?>(null) }
     var dialogoErrorMesa by remember { mutableStateOf<String?>(null) }
     var dialogoMesaConsulta by remember { mutableStateOf<Pair<Mesa, Pair<Perfil, String>>?>(null) }
     val scope = rememberCoroutineScope()
+
+    val notifIntent by notifIntentFlow.collectAsState()
+
+    // Reacciona a toques en las notificaciones push para redirigir a la pantalla destino
+    LaunchedEffect(notifIntent) {
+        val intentActual = notifIntent ?: return@LaunchedEffect
+        val destino = intentActual.getStringExtra("NOTIF_PANTALLA") ?: return@LaunchedEffect
+        val extraId = intentActual.getStringExtra("NOTIF_EXTRA_ID")
+        val extraNumero = intentActual.getIntExtra("NOTIF_EXTRA_NUMERO", -1)
+        val perfil = SessionManager.usuario
+
+        when (destino) {
+            "APROBACION_CLIENTES" -> {
+                if (perfil != null && (perfil.rol == "dueno" || perfil.rol == "supervisor")) {
+                    pantalla = Pantalla.AprobarClientes(perfil)
+                }
+            }
+            "LISTA_ESPERA" -> {
+                if (perfil != null && perfil.rol == "metre") {
+                    pantalla = Pantalla.WaitlistManage(perfil)
+                }
+            }
+            "COMANDAS_MOZO" -> {
+                if (perfil != null && perfil.rol == "mozo") {
+                    pantalla = Pantalla.WaiterOrders(perfil)
+                }
+            }
+            "CHAT" -> {
+                if (perfil != null && !extraId.isNullOrBlank()) {
+                    val num = if (extraNumero > 0) extraNumero else 1
+                    val mesaObj = Mesa(
+                        id = extraId,
+                        numero = num,
+                        cantidadComensales = 4,
+                        tipo = "estandar",
+                        disponibilidad = "ocupada",
+                        codigoQr = "MESA:$num",
+                        fotoUrl = ""
+                    )
+                    pantalla = Pantalla.ChatMesa(mesaObj, perfil, desdeHome = true)
+                }
+            }
+            "MESA_ASIGNADA" -> {
+                if (perfil != null) {
+                    pantalla = Pantalla.Home(perfil)
+                }
+            }
+            "ESTADO_PEDIDO", "EDITAR_PEDIDO" -> {
+                if (perfil != null) {
+                    val mesaId = SessionManager.mesaAsignadaId
+                    if (!mesaId.isNullOrBlank()) {
+                        val num = SessionManager.numeroMesaAsignada ?: if (extraNumero > 0) extraNumero else 1
+                        val mesaObj = Mesa(
+                            id = mesaId,
+                            numero = num,
+                            cantidadComensales = 4,
+                            tipo = "estandar",
+                            disponibilidad = "ocupada",
+                            codigoQr = "MESA:$num",
+                            fotoUrl = ""
+                        )
+                        pantalla = Pantalla.TableOrderMenu(mesaObj, perfil)
+                    }
+                }
+            }
+        }
+    }
 
     CompanySpinner(
         visible = cargandoAgregarEmpleado,
@@ -195,7 +287,7 @@ private fun AppFlow() {
     BackHandler(enabled = puedeVolverAtras) {
         when (val p = pantalla) {
             is Pantalla.Home -> pantalla = Pantalla.Login
-            is Pantalla.RegistroCliente -> pantalla = Pantalla.Login
+            is Pantalla.RegistroCliente -> pantalla = if (p.perfilVolver != null) Pantalla.Home(p.perfilVolver) else Pantalla.Login
             is Pantalla.AltaProducto -> pantalla = Pantalla.Home(p.perfil)
             is Pantalla.ListaProductos -> pantalla = Pantalla.Home(p.perfil)
             is Pantalla.AgregarEmpleado -> pantalla = Pantalla.Home(p.perfil)
@@ -229,7 +321,7 @@ private fun AppFlow() {
 
         is Pantalla.Login -> LoginScreen(
             onLoginExitoso = { perfil -> pantalla = Pantalla.Home(perfil) },
-            onIrARegistroCliente = { pantalla = Pantalla.RegistroCliente },
+            onIrARegistroCliente = { pantalla = Pantalla.RegistroCliente(null) },
             onIrAClienteAnonimo = {
                 com.example.tfi.core.data.SessionManager.cerrarSesion()
                 pantalla = Pantalla.WaitlistJoin(null)
@@ -237,7 +329,9 @@ private fun AppFlow() {
         )
 
         is Pantalla.RegistroCliente -> ClientRegisterScreen(
-            onVolver = { pantalla = Pantalla.Login }
+            onVolver = {
+                pantalla = if (p.perfilVolver != null) Pantalla.Home(p.perfilVolver) else Pantalla.Login
+            }
         )
 
         is Pantalla.Home -> HomePlaceholder(
@@ -264,7 +358,8 @@ private fun AppFlow() {
             onIngresoEspera = { pantalla = Pantalla.WaitlistJoin(p.perfil) },
             onEscanearMesa = { escaneandoQrMesaParaPerfil = p.perfil },
             onVerComandasSector = { rol -> pantalla = Pantalla.SectorOrders(rol, p.perfil) },
-            onAbrirChatMozo = { mesa -> pantalla = Pantalla.ChatMesa(mesa, p.perfil, desdeHome = true) }
+            onAbrirChatMozo = { mesa -> pantalla = Pantalla.ChatMesa(mesa, p.perfil, desdeHome = true) },
+            onRegistrarCliente = { pantalla = Pantalla.RegistroCliente(p.perfil) }
         )
 
         is Pantalla.AltaProducto -> com.example.tfi.features.product_register.ui.ProductFormScreen(
@@ -402,7 +497,8 @@ private fun HomePlaceholder(
     onIngresoEspera: () -> Unit = {},
     onEscanearMesa: () -> Unit = {},
     onVerComandasSector: (String) -> Unit = {},
-    onAbrirChatMozo: (Mesa) -> Unit = {}
+    onAbrirChatMozo: (Mesa) -> Unit = {},
+    onRegistrarCliente: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -627,6 +723,20 @@ private fun HomePlaceholder(
                                 modifier = Modifier.weight(1f),
                                 onClick = onVerMesas
                             )
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            BotonAccionCuadrado(
+                                numero = 3,
+                                titulo = "Registrar\nCliente",
+                                iconoRes = R.drawable.cliente,
+                                modifier = Modifier.weight(0.5f),
+                                onClick = onRegistrarCliente
+                            )
+                            Spacer(Modifier.weight(0.5f))
                         }
                     }
 
