@@ -1,16 +1,24 @@
 package com.example.tfi.features.product_register.ui.components
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.core.ImageCapture
+import androidx.camera.view.PreviewView
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddAPhoto
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -22,15 +30,21 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil.compose.AsyncImage
 import com.example.tfi.core.theme.*
+import com.example.tfi.services.camera.CameraHelper
 import com.example.tfi.shared.components.ZoomableImageDialog
-import com.example.tfi.shared.utils.ImageFileProvider
 
 // =====================================================
 // TripleImagePicker — Selector de 3 fotos obligatorias
-// - Toca un slot vacío → elige cámara o galería
+// - Toca un slot vacío → modal tipo QR para cámara o galería
 // - Toca una foto cargada → la ve expandida (fullscreen)
+// - Botón rojo 'X' para borrar la foto seleccionada
 // - Las 3 fotos son obligatorias para poder registrar
 // =====================================================
 
@@ -42,9 +56,14 @@ fun TripleImagePicker(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    var showDialog by remember { mutableStateOf(false) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    var showOriginDialog by remember { mutableStateOf(false) }
     var selectedIndex by remember { mutableIntStateOf(0) }
-    var currentCameraUri by remember { mutableStateOf<Uri?>(null) }
+
+    // Control de visor de cámara estilo QR integrado
+    var mostrarCamaraEnVivo by remember { mutableStateOf(false) }
+    var imageCapture by remember { mutableStateOf<ImageCapture?>(null) }
 
     // URI de la foto que se quiere ver expandida (null = cerrado)
     var expandedImageUri by remember { mutableStateOf<Any?>(null) }
@@ -58,12 +77,12 @@ fun TripleImagePicker(
         }
     }
 
-    // Launcher de Cámara
-    val cameraLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.TakePicture()
-    ) { success ->
-        if (success && currentCameraUri != null) {
-            onFotoSeleccionada(selectedIndex, currentCameraUri)
+    // Permiso de Cámara
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            mostrarCamaraEnVivo = true
         }
     }
 
@@ -104,20 +123,23 @@ fun TripleImagePicker(
                         .aspectRatio(1f),
                     onClickVacio = {
                         selectedIndex = i
-                        showDialog = true
+                        showOriginDialog = true
                     },
                     onClickExpandir = { uri ->
                         expandedImageUri = uri
+                    },
+                    onBorrar = {
+                        onFotoSeleccionada(i, null)
                     }
                 )
             }
         }
     }
 
-    // --- Diálogo para elegir origen de foto ---
-    if (showDialog) {
+    // --- Modal BottomSheet para elegir origen de foto ---
+    if (showOriginDialog) {
         ModalBottomSheet(
-            onDismissRequest = { showDialog = false },
+            onDismissRequest = { showOriginDialog = false },
             containerColor = FondoApp
         ) {
             Column(
@@ -135,19 +157,34 @@ fun TripleImagePicker(
 
                 Button(
                     onClick = {
-                        showDialog = false
-                        currentCameraUri = ImageFileProvider.getImageUri(context)
-                        cameraLauncher.launch(currentCameraUri!!)
+                        showOriginDialog = false
+                        val hasPermission = ContextCompat.checkSelfPermission(
+                            context,
+                            Manifest.permission.CAMERA
+                        ) == PackageManager.PERMISSION_GRANTED
+
+                        if (hasPermission) {
+                            mostrarCamaraEnVivo = true
+                        } else {
+                            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                        }
                     },
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = NaranjaTermacota)
                 ) {
+                    Icon(
+                        imageVector = Icons.Default.PhotoCamera,
+                        contentDescription = null,
+                        tint = CremaClaro,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text("Tomar Foto (Cámara)", color = CremaClaro)
                 }
 
                 Button(
                     onClick = {
-                        showDialog = false
+                        showOriginDialog = false
                         galleryLauncher.launch(
                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                         )
@@ -158,7 +195,123 @@ fun TripleImagePicker(
                     Text("Elegir de Galería", color = CremaClaro)
                 }
 
-                Spacer(modifier = Modifier.height(32.dp))
+                Spacer(modifier = Modifier.height(24.dp))
+            }
+        }
+    }
+
+    // --- Visor de cámara en vivo con marco guía estilo escáner QR ---
+    if (mostrarCamaraEnVivo) {
+        Dialog(
+            onDismissRequest = { mostrarCamaraEnVivo = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MarronOscuro)
+            ) {
+                AndroidView(
+                    modifier = Modifier.fillMaxSize(),
+                    factory = { ctx ->
+                        PreviewView(ctx).also { preview ->
+                            CameraHelper.bindCamera(
+                                context = ctx,
+                                lifecycleOwner = lifecycleOwner,
+                                previewView = preview,
+                                onImageCaptureReady = { capture -> imageCapture = capture }
+                            )
+                        }
+                    }
+                )
+
+                // Marco guía central estilo lector QR
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(32.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(280.dp)
+                            .border(
+                                BorderStroke(3.dp, NaranjaTermacota),
+                                shape = RoundedCornerShape(20.dp)
+                            )
+                    )
+                }
+
+                // Indicación superior
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .statusBarsPadding()
+                        .padding(top = 16.dp)
+                        .background(MarronOscuro.copy(alpha = 0.8f), RoundedCornerShape(12.dp))
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = "Foto ${selectedIndex + 1} de 3",
+                        color = NaranjaTermacota,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "Enfocá el producto dentro del recuadro",
+                        color = CremaClaro,
+                        fontSize = 13.sp
+                    )
+                }
+
+                // Barra de captura inferior
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .background(MarronOscuro.copy(alpha = 0.88f))
+                        .padding(horizontal = 24.dp, vertical = 20.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    TextButton(onClick = { mostrarCamaraEnVivo = false }) {
+                        Text("Cancelar", color = CremaClaro, fontSize = 16.sp)
+                    }
+
+                    // Botón disparador
+                    IconButton(
+                        onClick = {
+                            imageCapture?.let { capture ->
+                                CameraHelper.takePhoto(
+                                    context = context,
+                                    imageCapture = capture,
+                                    onSaved = { uri ->
+                                        onFotoSeleccionada(selectedIndex, uri)
+                                        mostrarCamaraEnVivo = false
+                                    },
+                                    onError = {
+                                        mostrarCamaraEnVivo = false
+                                    }
+                                )
+                            }
+                        },
+                        modifier = Modifier
+                            .size(68.dp)
+                            .background(NaranjaTermacota, CircleShape)
+                            .border(3.dp, CremaClaro, CircleShape)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.PhotoCamera,
+                            contentDescription = "Tomar foto",
+                            tint = CremaClaro,
+                            modifier = Modifier.size(34.dp)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(60.dp))
+                }
             }
         }
     }
@@ -174,15 +327,15 @@ fun TripleImagePicker(
 private fun ImageBox(
     uri: Uri?,
     numero: Int,
-    onClick: () -> Unit = {},
     onClickVacio: () -> Unit,
     onClickExpandir: (Uri) -> Unit,
+    onBorrar: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
-            .background(if (uri != null) SuperficieCartaOscura else SuperficieCartaOscura)
+            .background(SuperficieCartaOscura)
             .border(
                 width = 2.dp,
                 color = if (uri != null) NaranjaTermacota else BeigeTostado,
@@ -198,7 +351,6 @@ private fun ImageBox(
         contentAlignment = Alignment.Center
     ) {
         if (uri != null) {
-            // Foto cargada — mostrar imagen con icono de lupa
             Box(modifier = Modifier.fillMaxSize()) {
                 AsyncImage(
                     model = uri,
@@ -206,14 +358,34 @@ private fun ImageBox(
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
                 )
-                // Overlay con ícono de expandir
-                Box(
+
+                // Botón borrar foto (Esquina superior derecha)
+                Surface(
+                    onClick = onBorrar,
+                    shape = CircleShape,
+                    color = ErrorRojo.copy(alpha = 0.92f),
+                    shadowElevation = 3.dp,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(4.dp)
                         .size(24.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "Borrar foto $numero",
+                        tint = CremaClaro,
+                        modifier = Modifier.padding(3.dp)
+                    )
+                }
+
+                // Overlay con ícono de lupa (Esquina inferior derecha)
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(4.dp)
+                        .size(22.dp)
                         .background(
-                            color = MarronOscuro.copy(alpha = 0.6f),
+                            color = MarronOscuro.copy(alpha = 0.7f),
                             shape = RoundedCornerShape(6.dp)
                         ),
                     contentAlignment = Alignment.Center
@@ -222,7 +394,7 @@ private fun ImageBox(
                         imageVector = Icons.Default.ZoomIn,
                         contentDescription = "Expandir foto",
                         tint = CremaClaro,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(15.dp)
                     )
                 }
             }

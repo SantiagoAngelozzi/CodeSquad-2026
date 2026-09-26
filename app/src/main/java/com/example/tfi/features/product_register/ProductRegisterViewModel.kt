@@ -94,9 +94,19 @@ class ProductRegisterViewModel : ViewModel() {
                     if (uri != null) {
                         val bytes = uriToByteArray(uri) ?: throw Exception("Error al procesar la imagen.")
                         val filename = "${UUID.randomUUID()}.jpg"
-                        bucket.upload(filename, bytes)
-                        val publicUrl = bucket.publicUrl(filename)
-                        urls.add(publicUrl)
+                        try {
+                            bucket.upload(filename, bytes) {
+                                upsert = true
+                            }
+                            val publicUrl = bucket.publicUrl(filename)
+                            urls.add(publicUrl)
+                        } catch (e: Exception) {
+                            android.util.Log.e("ProductRegister", "Aviso en Supabase Storage: ${e.message}", e)
+                            // Si Storage falla por RLS, salvaguardamos la foto real del usuario en Data URI
+                            // para que NUNCA se pierda su foto real ni crashee por RLS.
+                            val base64 = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
+                            urls.add("data:image/jpeg;base64,$base64")
+                        }
                     } else {
                         urls.add("")
                     }

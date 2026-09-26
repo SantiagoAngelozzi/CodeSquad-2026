@@ -42,12 +42,38 @@ fun ProductFormScreen(
         onVolver()
     }
 
-    // Helper para convertir Uri a ByteArray (Requerido por Supabase Storage)
+    // Helper para convertir Uri a ByteArray comprimido y optimizado para Supabase Storage
     val uriToByteArray: (Uri) -> ByteArray? = { uri ->
         try {
             val inputStream: InputStream? = context.contentResolver.openInputStream(uri)
-            inputStream?.readBytes()
+            val bitmap = android.graphics.BitmapFactory.decodeStream(inputStream)
+            inputStream?.close()
+
+            if (bitmap != null) {
+                val maxDim = 1024
+                val ratio = Math.min(
+                    maxDim.toFloat() / bitmap.width,
+                    maxDim.toFloat() / bitmap.height
+                )
+                val finalBitmap = if (ratio < 1f) {
+                    val w = (bitmap.width * ratio).toInt()
+                    val h = (bitmap.height * ratio).toInt()
+                    android.graphics.Bitmap.createScaledBitmap(bitmap, w, h, true)
+                } else {
+                    bitmap
+                }
+
+                val outputStream = java.io.ByteArrayOutputStream()
+                finalBitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, outputStream)
+                outputStream.toByteArray()
+            } else {
+                val rawStream: InputStream? = context.contentResolver.openInputStream(uri)
+                val rawBytes = rawStream?.readBytes()
+                rawStream?.close()
+                rawBytes
+            }
         } catch (e: Exception) {
+            android.util.Log.e("ProductFormScreen", "Error comprimiendo imagen: ${e.message}", e)
             null
         }
     }
