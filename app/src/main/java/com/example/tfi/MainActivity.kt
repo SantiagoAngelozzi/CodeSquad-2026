@@ -833,14 +833,14 @@ private fun HomePlaceholder(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = "Chat con Mesas",
+                            text = "MESAS",
                             color = NaranjaTermacota,
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.ExtraBold
                         )
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            text = "Seleccioná la mesa para ver o responder consultas:",
+                            text = "Seleccioná para ver o responder consultas:",
                             color = MarronOscuro,
                             fontSize = 14.sp,
                             textAlign = TextAlign.Center
@@ -881,7 +881,7 @@ private fun HomePlaceholder(
                                         ) {
                                             Row(
                                                 verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                                             ) {
                                                 Icon(
                                                     painter = painterResource(id = R.drawable.mail),
@@ -890,10 +890,10 @@ private fun HomePlaceholder(
                                                     tint = if (esOcupada) Color.White else MarronOscuro
                                                 )
                                                 Text(
-                                                    text = "Mesa #${mesa.numero}",
+                                                    text = "${mesa.numero}",
                                                     color = if (esOcupada) Color.White else MarronOscuro,
-                                                    fontSize = 16.sp,
-                                                    fontWeight = FontWeight.Bold
+                                                    fontSize = 18.sp,
+                                                    fontWeight = FontWeight.ExtraBold
                                                 )
                                             }
                                             Text(
