@@ -1,12 +1,14 @@
 package com.example.tfi.shared.services
 
 import android.Manifest
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.BitmapFactory
 import android.os.Build
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
@@ -16,8 +18,8 @@ import com.example.tfi.R
 import com.example.tfi.shared.utils.VibrationHelper
 
 /**
- * Servicio centralizado para emisión de Notificaciones Push y del sistema.
- * Configura notificaciones emergentes (heads-up) con sonido, vibración, alta prioridad
+ * Servicio centralizado para emisión de Notificaciones Push en la barra de estado superior.
+ * Configura notificaciones emergentes (heads-up banner) con sonido, vibración, alta prioridad
  * y PendingIntent para abrir directamente la pantalla correspondiente al tocar la alerta.
  * Textos genuinos con el tono propio de Sabores Restaurante.
  */
@@ -36,7 +38,10 @@ object NotificationService {
             val channel = NotificationChannel(CHANNEL_ID, CHANNEL_NAME, importance).apply {
                 description = CHANNEL_DESC
                 enableVibration(true)
-                vibrationPattern = longArrayOf(0, 250, 150, 250)
+                vibrationPattern = longArrayOf(0, 300, 200, 300)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                setShowBadge(true)
+                enableLights(true)
             }
             val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             notificationManager.createNotificationChannel(channel)
@@ -55,12 +60,14 @@ object NotificationService {
     ) {
         init(context)
 
+        // Verificación de permiso en Android 13+ (API 33+)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (ActivityCompat.checkSelfPermission(
                     context,
                     Manifest.permission.POST_NOTIFICATIONS
                 ) != PackageManager.PERMISSION_GRANTED
             ) {
+                android.util.Log.w("NotificationService", "Permiso POST_NOTIFICATIONS no concedido. Se acompaña con vibración.")
                 VibrationHelper.vibrarExito(context)
                 return
             }
@@ -81,22 +88,42 @@ object NotificationService {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
 
+            // Ícono grande lateral con el logo del restaurante
+            val largeIconBitmap = try {
+                BitmapFactory.decodeResource(context.resources, R.drawable.logo)
+            } catch (_: Exception) {
+                null
+            }
+
             val builder = NotificationCompat.Builder(context, CHANNEL_ID)
-                .setSmallIcon(R.drawable.logo)
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setLargeIcon(largeIconBitmap)
                 .setContentTitle(titulo)
                 .setContentText(mensaje)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(mensaje))
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setDefaults(NotificationCompat.DEFAULT_ALL)
                 .setContentIntent(pendingIntent)
                 .setAutoCancel(true)
 
-            with(NotificationManagerCompat.from(context)) {
-                notify(id, builder.build())
-            }
+            val manager = NotificationManagerCompat.from(context)
+            manager.notify(id, builder.build())
+            android.util.Log.d("NotificationService", "Notificación #$id emitida en la barra superior: $titulo")
         } catch (e: Exception) {
-            android.util.Log.e("NotificationService", "Error al mostrar notificación: ${e.message}")
+            android.util.Log.e("NotificationService", "Error al mostrar notificación en la barra: ${e.message}", e)
         }
+    }
+
+    /** Notificación de bienvenida y confirmación de que las alertas en la barra están activas */
+    fun notificarPrueba(context: Context) {
+        mostrarNotificacion(
+            context = context,
+            id = 9999,
+            titulo = "Sabores Restaurante",
+            mensaje = "¡Notificaciones activadas! Te avisaremos de mesas, comandas y mensajes."
+        )
     }
 
     /** Punto 6: Aviso al Dueño/Supervisor de nuevo cliente pendiente de aprobación */

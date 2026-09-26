@@ -79,6 +79,14 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         NotificationService.init(this)
+
+        // Solicitud explícita del permiso en runtime para que las notificaciones se muestren en la barra superior (Android 13+)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 101)
+            }
+        }
+
         try {
             startService(Intent(this, AppNotificationService::class.java))
         } catch (e: Exception) {
@@ -90,6 +98,18 @@ class MainActivity : ComponentActivity() {
             SaboresTheme {
                 AppFlow(notifIntentFlow = notifIntentState.asStateFlow())
             }
+        }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 101 && grantResults.isNotEmpty() && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            // Emite notificación de bienvenida en la barra superior apenas el usuario concede el permiso
+            NotificationService.notificarPrueba(this)
         }
     }
 
