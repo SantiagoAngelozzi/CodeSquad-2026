@@ -1,24 +1,48 @@
 package com.example.tfi.shared.utils
 
 /**
- * Normaliza y sanea las URLs de fotos para asegurar que siempre se visualicen correctamente en Coil.
- * - Corrige 'via.placeholder.com' que genera errores SSL / caída de servicio reemplazándolo con placehold.co PNG.
- * - Corrige 'placehold.co' agregando extensión .png para recibir imágenes rasterizadas compatibles sin requerir decodificador vectorial.
- * - Provee fallback automático con el nombre del producto si la URL es nula o vacía.
+ * Normaliza y sanea las URLs de fotos para asegurar que siempre se visualicen correctamente en Coil:
+ * - Si es una foto real subida por el usuario (en Supabase Storage o URL externa válida), la respeta y la entrega intacta.
+ * - Si la URL es nula, vacía, o un placeholder antiguo ("placehold.co", "via.placeholder.com"), provee fotos
+ *   gastronómicas reales en alta definición según el tipo de plato o bebida en lugar de carteles con texto del nombre.
  */
 fun sanitizarUrlFoto(url: String?, nombreProducto: String = "Producto"): String {
-    val nombreCodificado = nombreProducto.trim().replace(" ", "+").ifBlank { "Producto" }
-    if (url.isNullOrBlank()) {
-        return "https://placehold.co/600x400.png?text=$nombreCodificado"
+    val limpia = url?.trim().orEmpty()
+
+    // 1. Si es una foto real válida subida a Supabase o a un servidor de imágenes real, conservarla tal cual
+    val esPlaceholder = limpia.isBlank() ||
+            limpia.contains("placehold.co", ignoreCase = true) ||
+            limpia.contains("via.placeholder.com", ignoreCase = true) ||
+            limpia.contains("placeholder", ignoreCase = true)
+
+    if (!esPlaceholder) {
+        return limpia
     }
-    val limpia = url.trim()
-    if (limpia.contains("via.placeholder.com", ignoreCase = true)) {
-        return "https://placehold.co/600x400.png?text=$nombreCodificado"
+
+    // 2. Si era un placeholder o nula, devolver foto gastronómica real de alta calidad
+    val nombre = nombreProducto.lowercase()
+    return when {
+        // Platos
+        nombre.contains("hamburg") -> "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=800&auto=format&fit=crop&q=80"
+        nombre.contains("pizza") -> "https://images.unsplash.com/photo-1513104890138-7c749659a591?w=800&auto=format&fit=crop&q=80"
+        nombre.contains("mila") || nombre.contains("napolitana") -> "https://images.unsplash.com/photo-1599974579688-8dbdd335c77f?w=800&auto=format&fit=crop&q=80"
+        nombre.contains("empanada") -> "https://images.unsplash.com/photo-1628840042765-356cda07504e?w=800&auto=format&fit=crop&q=80"
+        nombre.contains("ensalada") || nombre.contains("cesar") -> "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=800&auto=format&fit=crop&q=80"
+        nombre.contains("pasta") || nombre.contains("fideo") || nombre.contains("raviol") || nombre.contains("lasa") || nombre.contains("pesto") -> "https://images.unsplash.com/photo-1551183053-bf91a1d81141?w=800&auto=format&fit=crop&q=80"
+        nombre.contains("bife") || nombre.contains("carne") || nombre.contains("asado") -> "https://images.unsplash.com/photo-1558030006-450675393462?w=800&auto=format&fit=crop&q=80"
+
+        // Bebidas
+        nombre.contains("cerveza") || nombre.contains("ipa") || nombre.contains("birra") -> "https://images.unsplash.com/photo-1608270119330-2228e9323ea5?w=800&auto=format&fit=crop&q=80"
+        nombre.contains("vino") || nombre.contains("malbec") || nombre.contains("tinto") -> "https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?w=800&auto=format&fit=crop&q=80"
+        nombre.contains("agua") -> "https://images.unsplash.com/photo-1548839140-29a749e1bc4e?w=800&auto=format&fit=crop&q=80"
+        nombre.contains("limonada") || nombre.contains("menta") -> "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?w=800&auto=format&fit=crop&q=80"
+        nombre.contains("cola") || nombre.contains("coca") || nombre.contains("gaseosa") -> "https://images.unsplash.com/photo-1622483767028-3f66f32aef97?w=800&auto=format&fit=crop&q=80"
+        nombre.contains("whisky") || nombre.contains("whiskey") -> "https://images.unsplash.com/photo-1527281400683-1aae777175f8?w=800&auto=format&fit=crop&q=80"
+        nombre.contains("vodka") || nombre.contains("trago") || nombre.contains("cocktail") -> "https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?w=800&auto=format&fit=crop&q=80"
+
+        // Default gastronómico
+        else -> "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=800&auto=format&fit=crop&q=80"
     }
-    if (limpia.contains("placehold.co/600x400", ignoreCase = true) && !limpia.contains(".png", ignoreCase = true)) {
-        return limpia.replace("placehold.co/600x400", "placehold.co/600x400.png")
-    }
-    return limpia
 }
 
 /**

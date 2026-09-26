@@ -94,15 +94,9 @@ class ProductRegisterViewModel : ViewModel() {
                     if (uri != null) {
                         val bytes = uriToByteArray(uri) ?: throw Exception("Error al procesar la imagen.")
                         val filename = "${UUID.randomUUID()}.jpg"
-                        try {
-                            bucket.upload(filename, bytes)
-                            val publicUrl = bucket.publicUrl(filename)
-                            urls.add(publicUrl)
-                        } catch (e: Exception) {
-                            android.util.Log.e("ProductRegister", "Error al subir a Supabase Storage: ${e.message}", e)
-                            // Fallback de imagen para no bloquear el alta de producto ante error de RLS en storage
-                            urls.add("https://placehold.co/600x400?text=${state.nombre.trim().replace(' ', '+')}")
-                        }
+                        bucket.upload(filename, bytes)
+                        val publicUrl = bucket.publicUrl(filename)
+                        urls.add(publicUrl)
                     } else {
                         urls.add("")
                     }
