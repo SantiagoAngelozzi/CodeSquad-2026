@@ -27,7 +27,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.ui.res.painterResource
 import coil.compose.AsyncImage
+import com.example.tfi.R
 import com.example.tfi.core.data.model.Bebida
 import com.example.tfi.core.data.model.ItemPedido
 import com.example.tfi.core.data.model.Mesa
@@ -39,6 +41,7 @@ import com.example.tfi.core.theme.*
 import com.example.tfi.features.orders.OrdersUiState
 import com.example.tfi.features.orders.OrdersViewModel
 import com.example.tfi.shared.components.*
+import com.example.tfi.shared.utils.obtenerFotosDisponibles
 import kotlinx.coroutines.launch
 
 /**
@@ -277,11 +280,11 @@ fun TableOrderMenuScreen(
             // Lista con 2 ítems por scroll
             val itemsAMostrar = remember(pestañaSeleccionada, platos, bebidas) {
                 when (pestañaSeleccionada) {
-                    1 -> platos.map { ProductoItem(it.id, "plato", it.nombre, it.descripcion, it.precio, it.tiempoElaboracionMin, listOfNotNull(it.foto1Url, it.foto2Url, it.foto3Url)) }
-                    2 -> bebidas.map { ProductoItem(it.id, "bebida", it.nombre, it.descripcion, it.precio, it.tiempoElaboracionMin, listOfNotNull(it.foto1Url, it.foto2Url, it.foto3Url)) }
+                    1 -> platos.map { ProductoItem(it.id, "plato", it.nombre, it.descripcion, it.precio, it.tiempoElaboracionMin, obtenerFotosDisponibles(it.foto1Url, it.foto2Url, it.foto3Url, it.nombre)) }
+                    2 -> bebidas.map { ProductoItem(it.id, "bebida", it.nombre, it.descripcion, it.precio, it.tiempoElaboracionMin, obtenerFotosDisponibles(it.foto1Url, it.foto2Url, it.foto3Url, it.nombre)) }
                     else -> {
-                        val lp = platos.map { ProductoItem(it.id, "plato", it.nombre, it.descripcion, it.precio, it.tiempoElaboracionMin, listOfNotNull(it.foto1Url, it.foto2Url, it.foto3Url)) }
-                        val lb = bebidas.map { ProductoItem(it.id, "bebida", it.nombre, it.descripcion, it.precio, it.tiempoElaboracionMin, listOfNotNull(it.foto1Url, it.foto2Url, it.foto3Url)) }
+                        val lp = platos.map { ProductoItem(it.id, "plato", it.nombre, it.descripcion, it.precio, it.tiempoElaboracionMin, obtenerFotosDisponibles(it.foto1Url, it.foto2Url, it.foto3Url, it.nombre)) }
+                        val lb = bebidas.map { ProductoItem(it.id, "bebida", it.nombre, it.descripcion, it.precio, it.tiempoElaboracionMin, obtenerFotosDisponibles(it.foto1Url, it.foto2Url, it.foto3Url, it.nombre)) }
                         lp + lb
                     }
                 }
@@ -512,7 +515,11 @@ private fun CardProductoCompacta(
                 .padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
             // Carrusel de fotos
-            val fotos = producto.fotos.filter { it.isNotBlank() }
+            val fotos = if (producto.fotos.isEmpty()) {
+                obtenerFotosDisponibles(null, null, null, producto.nombre)
+            } else {
+                producto.fotos
+            }
             if (fotos.isNotEmpty()) {
                 val pagerState = rememberPagerState(pageCount = { fotos.size })
                 Box(
@@ -528,6 +535,8 @@ private fun CardProductoCompacta(
                         AsyncImage(
                             model = url,
                             contentDescription = producto.nombre,
+                            placeholder = painterResource(id = R.drawable.logo),
+                            error = painterResource(id = R.drawable.logo),
                             modifier = Modifier
                                 .fillMaxSize()
                                 .clip(RoundedCornerShape(12.dp))

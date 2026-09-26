@@ -29,12 +29,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.painterResource
 import coil.compose.AsyncImage
+import com.example.tfi.R
 import com.example.tfi.core.data.model.Bebida
 import com.example.tfi.core.data.repository.BebidaRepository
 import com.example.tfi.core.theme.*
 import com.example.tfi.shared.components.BotonVolverAtras
 import com.example.tfi.shared.components.ZoomableImageDialog
+import com.example.tfi.shared.utils.obtenerFotosDisponibles
 import kotlinx.coroutines.launch
 
 // =====================================================
@@ -403,9 +406,9 @@ private fun BebidaCard(
         ) {
 
             // --- Carrusel de fotos (una a la vez) con indicador de puntos ---
-            val fotosDisponibles = listOf(
-                bebida.foto1Url, bebida.foto2Url, bebida.foto3Url
-            ).filter { it.orEmpty().isNotBlank() }.filterNotNull()
+            val fotosDisponibles = obtenerFotosDisponibles(
+                bebida.foto1Url, bebida.foto2Url, bebida.foto3Url, bebida.nombre
+            )
 
             if (fotosDisponibles.isNotEmpty()) {
                 val pagerState = rememberPagerState(pageCount = { fotosDisponibles.size })
@@ -423,6 +426,8 @@ private fun BebidaCard(
                         AsyncImage(
                             model = url,
                             contentDescription = "Foto ${page + 1} de ${bebida.nombre}",
+                            placeholder = painterResource(id = R.drawable.logo),
+                            error = painterResource(id = R.drawable.logo),
                             modifier = Modifier
                                 .fillMaxSize()
                                 .clip(RoundedCornerShape(12.dp))
