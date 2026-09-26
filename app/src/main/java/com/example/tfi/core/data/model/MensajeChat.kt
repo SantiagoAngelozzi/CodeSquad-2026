@@ -27,12 +27,19 @@ data class MensajeChat(
                 return sdf.format(Date())
             }
             return try {
-                // Parse ISO 8601 or display time
-                if (creadoEn.contains("T")) {
-                    val parts = creadoEn.substringAfter("T").take(5)
-                    parts
-                } else if (creadoEn.contains(" ")) {
-                    creadoEn.substringAfter(" ").take(5)
+                val fecha = try {
+                    java.time.Instant.parse(creadoEn).let { Date.from(it) }
+                } catch (_: Exception) {
+                    val limpia = creadoEn.replace(" ", "T")
+                    val sdf = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).apply {
+                        timeZone = java.util.TimeZone.getTimeZone("UTC")
+                    }
+                    sdf.parse(limpia.take(19))
+                }
+                if (fecha != null) {
+                    SimpleDateFormat("HH:mm", Locale.getDefault()).format(fecha)
+                } else if (creadoEn.contains("T")) {
+                    creadoEn.substringAfter("T").take(5)
                 } else {
                     creadoEn.take(5)
                 }

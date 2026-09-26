@@ -65,16 +65,21 @@ class ChatViewModel : ViewModel() {
         if (texto.isBlank()) return
         viewModelScope.launch {
             try {
+                val isoTimestamp = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", java.util.Locale.US).apply {
+                    timeZone = java.util.TimeZone.getTimeZone("UTC")
+                }.format(java.util.Date())
+
                 val nuevo = MensajeChat(
                     id = java.util.UUID.randomUUID().toString(),
                     mesaId = mesaId,
                     remitenteId = remitenteId,
                     remitenteNombre = remitenteNombre,
                     remitenteRol = remitenteRol,
-                    mensaje = texto.trim()
+                    mensaje = texto.trim(),
+                    creadoEn = isoTimestamp
                 )
                 ChatRepository.enviarMensaje(nuevo)
-                cargarMensajes(mesaId)
+                _mensajes.value = ChatRepository.getMensajesPorMesa(mesaId)
                 NotificationService.notificarMensajeChat(context, remitenteNombre, texto.trim())
             } catch (e: Exception) {
                 // error manejado
