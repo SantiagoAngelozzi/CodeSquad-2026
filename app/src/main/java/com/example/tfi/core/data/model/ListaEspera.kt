@@ -3,9 +3,6 @@ package com.example.tfi.core.data.model
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/**
- * Estado de una entrada en la lista de espera.
- */
 enum class EstadoEspera(val value: String) {
     ESPERANDO("esperando"),
     ASIGNADA("asignada"),
@@ -19,9 +16,8 @@ enum class EstadoEspera(val value: String) {
 }
 
 /**
- * Mapea la tabla `public.lista_espera` de Supabase.
- * Un cliente (anónimo o registrado) que escanea el QR de ingreso
- * queda acá hasta que el metre le asigna una mesa.
+ * Mapea la tabla `public.lista_espera`. Representa una estadía completa
+ * del cliente: desde que se anuncia hasta que paga la cuenta.
  */
 @Serializable
 data class ListaEspera(
@@ -32,6 +28,9 @@ data class ListaEspera(
     @SerialName("perfil_id") val perfilId: String? = null,
     val estado: String = "esperando",
     @SerialName("mesa_id") val mesaId: String? = null,
+    @SerialName("propina_pct") val propinaPct: Int? = null,
+    @SerialName("descuento_juego_pct") val descuentoJuegoPct: Int = 0,
+    @SerialName("pago_solicitado") val pagoSolicitado: Boolean = false,
     @SerialName("creado_en") val creadoEn: String? = null
 ) {
     val estadoEnum: EstadoEspera get() = EstadoEspera.fromValue(estado)

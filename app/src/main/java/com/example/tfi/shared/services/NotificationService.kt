@@ -196,6 +196,30 @@ object NotificationService {
         )
     }
 
+    /** Punto 21: aviso al mozo de que el cliente de la mesa pidió la cuenta. */
+    fun notificarSolicitudCuenta(context: Context, numeroMesa: Int) {
+        mostrarNotificacion(
+            context = context,
+            id = 6001,
+            titulo = "Piden la cuenta · Mesa $numeroMesa",
+            mensaje = "Los comensales de la mesa $numeroMesa están listos para pagar. Acercate con la cuenta.",
+            pantallaDestino = "CUENTA_MESA",
+            extraNumero = numeroMesa
+        )
+    }
+
+    /** Punto 21 (cierre): aviso al mozo de que el cliente ya hizo el pago (simulado). */
+    fun notificarPagoRealizado(context: Context, numeroMesa: Int) {
+        mostrarNotificacion(
+            context = context,
+            id = 6002,
+            titulo = "Pago realizado · Mesa $numeroMesa",
+            mensaje = "El cliente de la mesa $numeroMesa ya pagó. Confirmá para liberar la mesa.",
+            pantallaDestino = "CUENTA_MESA",
+            extraNumero = numeroMesa
+        )
+    }
+
     /** Punto 11: Notificación de nuevo mensaje en el chat Mozo-Cliente */
     fun notificarMensajeChat(
         context: Context,
