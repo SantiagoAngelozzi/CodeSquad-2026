@@ -158,6 +158,20 @@ class OrdersViewModel : ViewModel() {
         }
     }
 
+    /** Punto 19: el cliente confirma que recibió su pedido completo. */
+    fun confirmarRecepcion(pedido: Pedido) {
+        _uiState.value = OrdersUiState.Loading
+        viewModelScope.launch {
+            try {
+                PedidoRepository.actualizarEstado(pedido.id, EstadoPedido.ENTREGADO.value)
+                _pedidoActualMesa.value = pedido.copy(estado = EstadoPedido.ENTREGADO.value)
+                _uiState.value = OrdersUiState.Success()
+            } catch (e: Exception) {
+                _uiState.value = OrdersUiState.Error("Error al confirmar la recepción: ${e.message}")
+            }
+        }
+    }
+
     /** Punto 13 (Mozo): Rechaza el pedido con motivo */
     fun rechazarPedido(context: Context, pedido: Pedido, motivo: String) {
         _uiState.value = OrdersUiState.Loading

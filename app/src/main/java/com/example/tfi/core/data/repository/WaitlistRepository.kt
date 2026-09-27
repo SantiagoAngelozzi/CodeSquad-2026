@@ -190,6 +190,22 @@ object WaitlistRepository {
         }
     }
 
+    /** Punto 21: guarda el porcentaje de propina elegido por el cliente. */
+    suspend fun guardarPropina(id: String, propinaPct: Int) {
+        db.from("lista_espera")
+            .update({ set("propina_pct", propinaPct) }) {
+                filter { eq("id", id) }
+            }
+    }
+
+    /** Punto 21 (cierre): el cliente hizo el pago simulado, queda esperando al mozo. */
+    suspend fun marcarPagoSolicitado(id: String) {
+        db.from("lista_espera")
+            .update({ set("pago_solicitado", true) }) {
+                filter { eq("id", id) }
+            }
+    }
+
     /** Saca a alguien de la lista (se cansó de esperar, se fue, etc.). */
     suspend fun eliminar(id: String) {
         listaLocal.removeAll { it.id == id }
