@@ -29,9 +29,7 @@ import com.example.tfi.shared.services.NotificationService
 /**
  * Punto 21 completo: pedir la cuenta (avisa al mozo por push), no se
  * genera el detalle sin antes leer el QR de propina, y el cliente puede
- * hacer el pago simulado (que también avisa al mozo). La confirmación
- * del pago por parte del mozo y la liberación de la mesa son ya del
- * Punto 22, fuera de este alcance.
+ * hacer el pago simulado (que también avisa al mozo).
  */
 @Composable
 fun BillScreen(
@@ -154,8 +152,13 @@ fun BillScreen(
                     ) {
                         d.items.forEach { item ->
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("${item.cantidad}x ${item.nombre}", color = MarronOscuro, fontSize = 13.sp)
-                                Text("$${"%.2f".format(item.subtotal)}", color = MarronOscuro, fontSize = 13.sp)
+                                Text(
+                                    "${item.cantidad}x ${item.nombre} ($${"%.2f".format(item.precioUnitario)} c/u)",
+                                    color = MarronOscuro,
+                                    fontSize = 13.sp,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Text("$${"%.2f".format(item.subtotal)}", color = MarronOscuro, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
