@@ -36,6 +36,15 @@ object EmailService {
     // Registro en memoria de correos emitidos para auditoría y validación en vivo
     val historialCorreos = mutableListOf<EmailLog>()
 
+    var ultimoCorreoHtml: String? = null
+        private set
+    var ultimoDestinatario: String? = null
+        private set
+    var ultimoAsunto: String? = null
+        private set
+    var ultimoTipo: String? = null
+        private set
+
     /**
      * Envía un correo electrónico corporativo de aprobación de cuenta de cliente.
      * Incorpora la paleta de colores oficial (#21120B, #BE4822, #DEB285, #F4E2CD, #2E7D32),
@@ -345,6 +354,11 @@ object EmailService {
         }
 
         // 2. Registro local y trazabilidad de auditoría para verificación inmediata
+        ultimoCorreoHtml = mensajeHtml
+        ultimoDestinatario = destinatario
+        ultimoAsunto = asunto
+        ultimoTipo = tipo
+
         val logEntry = EmailLog(
             destinatario = destinatario,
             asunto = asunto,

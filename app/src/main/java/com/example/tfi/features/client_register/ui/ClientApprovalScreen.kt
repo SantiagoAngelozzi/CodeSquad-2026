@@ -12,18 +12,22 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import android.webkit.WebView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.example.tfi.core.data.model.Perfil
 import com.example.tfi.core.theme.*
 import com.example.tfi.features.client_register.ClientRegisterUiState
 import com.example.tfi.features.client_register.ClientRegisterViewModel
+import com.example.tfi.services.email.EmailService
 import com.example.tfi.shared.components.*
 import com.example.tfi.shared.utils.VibrationHelper
 import com.example.tfi.shared.utils.obtenerModeloImagen
@@ -54,6 +58,7 @@ fun ClientApprovalScreen(
     var fotoParaAmpliar by remember { mutableStateOf<String?>(null) }
     var dialogoError by remember { mutableStateOf<String?>(null) }
     var dialogoExito by remember { mutableStateOf<String?>(null) }
+    var correoParaVer by remember { mutableStateOf<DatosVistaPreviaCorreo?>(null) }
 
     val scope = rememberCoroutineScope()
 
@@ -79,7 +84,20 @@ fun ClientApprovalScreen(
             }
             is ClientRegisterUiState.Success -> {
                 VibrationHelper.vibrarExito(context)
-                dialogoExito = "La solicitud fue procesada correctamente y se notificó al cliente."
+                val html = EmailService.ultimoCorreoHtml
+                val dest = EmailService.ultimoDestinatario
+                val asunto = EmailService.ultimoAsunto
+                val tipo = EmailService.ultimoTipo ?: "GENERAL"
+                if (!html.isNullOrBlank() && !dest.isNullOrBlank()) {
+                    correoParaVer = DatosVistaPreviaCorreo(
+                        destinatario = dest,
+                        asunto = asunto ?: "Sabores Restaurante",
+                        tipo = tipo,
+                        html = html
+                    )
+                } else {
+                    dialogoExito = "La solicitud fue procesada correctamente y se notificó al cliente."
+                }
                 viewModel.resetearEstado()
             }
             else -> Unit
@@ -233,6 +251,14 @@ fun ClientApprovalScreen(
         )
     }
 
+    // Modal para visualizar el correo corporativo generado
+    correoParaVer?.let { datos ->
+        ModalVisualizadorCorreo(
+            datos = datos,
+            onDismiss = { correoParaVer = null }
+        )
+    }
+
     BackHandler {
         onVolver()
     }
@@ -264,8 +290,53 @@ fun ClientApprovalScreen(
             text = "Gestioná las solicitudes de registro de nuevos clientes.",
             color = TextoSecundario,
             fontSize = 14.sp,
-            modifier = Modifier.padding(start = 8.dp, top = 4.dp, bottom = 12.dp)
+            modifier = Modifier.padding(start = 8.dp, top = 4.dp, bottom = 10.dp)
         )
+
+        // Botón directo para reabrir y auditar el último correo emitido
+        if (EmailService.ultimoCorreoHtml != null) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp)
+                    .clickable {
+                        correoParaVer = DatosVistaPreviaCorreo(
+                            destinatario = EmailService.ultimoDestinatario ?: "",
+                            asunto = EmailService.ultimoAsunto ?: "Sabores Restaurante",
+                            tipo = EmailService.ultimoTipo ?: "GENERAL",
+                            html = EmailService.ultimoCorreoHtml ?: ""
+                        )
+                    },
+                shape = RoundedCornerShape(10.dp),
+                color = BeigeTostado.copy(alpha = 0.35f),
+                border = androidx.compose.foundation.BorderStroke(1.dp, BeigeTostado)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text("✉", fontSize = 16.sp, color = MarronOscuro)
+                        Text(
+                            text = "Ver último correo emitido (${if (EmailService.ultimoTipo == "RECHAZO") "Rechazo" else "Aprobación"})",
+                            color = MarronOscuro,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Text(
+                        text = "Abrir vista ›",
+                        color = NaranjaTermacota,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
 
         if (!cargandoInicial && clientesPendientes.isEmpty() && uiState !is ClientRegisterUiState.Loading) {
             Box(
@@ -474,3 +545,131 @@ private fun TarjetaClientePendiente(
         }
     }
 }
+
+/**
+ * Datos necesarios para renderizar la vista previa del correo corporativo.
+ */
+data class DatosVistaPreviaCorreo(
+    val destinatario: String,
+    val asunto: String,
+    val tipo: String,
+    val html: String
+)
+
+/**
+ * Modal que visualiza en pantalla completa el correo electrónico corporativo generado,
+ * renderizando el HTML con el logo institucional, tipografías oficiales, badges y motivo.
+ */
+@Composable
+private fun ModalVisualizadorCorreo(
+    datos: DatosVistaPreviaCorreo,
+    onDismiss: () -> Unit
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            dismissOnBackPress = true
+        )
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(12.dp),
+            shape = RoundedCornerShape(16.dp),
+            color = SuperficieCarta,
+            shadowElevation = 10.dp
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(14.dp)
+            ) {
+                // Cabecera informativa del correo
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        val esRechazo = datos.tipo == "RECHAZO"
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = if (esRechazo) ErrorRojo.copy(alpha = 0.15f) else ExitoVerde.copy(alpha = 0.15f)
+                        ) {
+                            Text(
+                                text = if (esRechazo) "✕ CORREO DE RECHAZO EMITIDO" else "✓ CORREO DE APROBACIÓN EMITIDO",
+                                color = if (esRechazo) ErrorRojo else ExitoVerde,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Para: ${datos.destinatario}",
+                            color = MarronOscuro,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Asunto: ${datos.asunto}",
+                            color = TextoSecundario,
+                            fontSize = 12.sp
+                        )
+                    }
+
+                    IconButton(onClick = onDismiss) {
+                        Text(
+                            text = "✕",
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MarronOscuro
+                        )
+                    }
+                }
+
+                HorizontalDivider(
+                    color = BeigeTostado.copy(alpha = 0.5f),
+                    modifier = Modifier.padding(vertical = 10.dp)
+                )
+
+                // Renderizado web nativo del correo con logo, estilos y tipografías
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .clip(RoundedCornerShape(8.dp))
+                ) {
+                    AndroidView(
+                        factory = { ctx ->
+                            WebView(ctx).apply {
+                                settings.javaScriptEnabled = true
+                                settings.domStorageEnabled = true
+                                settings.loadWithOverviewMode = true
+                                settings.useWideViewPort = true
+                                loadDataWithBaseURL(
+                                    "https://yribuxzgggvnfaeghesv.supabase.co",
+                                    datos.html,
+                                    "text/html",
+                                    "utf-8",
+                                    null
+                                )
+                            }
+                        },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                CustomButton(
+                    texto = "Cerrar vista previa",
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = onDismiss
+                )
+            }
+        }
+    }
+}
+
