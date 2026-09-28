@@ -147,6 +147,7 @@ private sealed class Pantalla {
 private fun AppFlow(
     notifIntentFlow: StateFlow<Intent?> = MutableStateFlow(null)
 ) {
+    val context = LocalContext.current
     var pantalla by remember { mutableStateOf<Pantalla>(Pantalla.Splash) }
     var cargandoAgregarEmpleado by remember { mutableStateOf(false) }
     var escaneandoQrMesaParaPerfil by remember { mutableStateOf<Perfil?>(null) }
@@ -275,17 +276,20 @@ private fun AppFlow(
                                 nombre = perfilActual.nombreCompleto
                             )
                             if (entrada == null) {
-                                dialogoMesaConsulta = mesa to (perfilActual to "Para realizar comanda y chatear con el mozo, debés estar en la lista de espera y tener mesa asignada por el Mètre.\n\n¿Querés explorar la carta de la mesa en modo consulta?")
+                                com.example.tfi.shared.utils.VibrationHelper.vibrarError(context)
+                                dialogoErrorMesa = "Acceso no permitido: No podés tomar una mesa sin estar previamente en la lista de espera. Primero debés anotarte en la lista y aguardar a que el Mètre te asigne una mesa."
                                 return@launch
                             }
                             if (entrada.estado == "esperando" || entrada.mesaId == null) {
-                                dialogoMesaConsulta = mesa to (perfilActual to "Estás en lista de espera pero el Mètre aún no te asignó mesa.\n\n¿Querés explorar la carta interactiva mientras esperás?")
+                                com.example.tfi.shared.utils.VibrationHelper.vibrarError(context)
+                                dialogoErrorMesa = "Aguardando asignación: Estás en la lista de espera, pero el Mètre aún no te asignó una mesa. Por favor esperá la asignación para poder sentarte."
                                 return@launch
                             }
                             if (entrada.mesaId != mesa.id) {
                                 val mesaAsignada = MesaRepository.getPorId(entrada.mesaId)
                                 val numAsig = mesaAsignada?.numero ?: entrada.mesaId
-                                dialogoMesaConsulta = mesa to (perfilActual to "Esta no es tu mesa (te fue asignada la Mesa N° $numAsig).\n\n¿Querés ver la carta interactiva de todas formas?")
+                                com.example.tfi.shared.utils.VibrationHelper.vibrarError(context)
+                                dialogoErrorMesa = "Mesa equivocada: Esta no es tu mesa asignada. El Mètre te asignó la Mesa N° $numAsig. Por favor acercate a tu mesa."
                                 return@launch
                             }
                             // Si coincide: marcar atendida y mesa ocupada

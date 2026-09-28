@@ -13,16 +13,19 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.AsyncImage
 import com.example.tfi.core.data.model.ListaEspera
 import com.example.tfi.core.data.model.Mesa
 import com.example.tfi.core.data.repository.MesaRepository
 import com.example.tfi.core.theme.*
+import com.example.tfi.shared.utils.VibrationHelper
 import com.example.tfi.features.waitlist.WaitlistUiState
 import com.example.tfi.features.waitlist.WaitlistViewModel
 import com.example.tfi.shared.components.*
@@ -45,6 +48,7 @@ fun WaitlistManageScreen(
 
     var mesasLibres by remember { mutableStateOf<List<Mesa>>(emptyList()) }
     var entradaParaAsignar by remember { mutableStateOf<ListaEspera?>(null) }
+    var clienteParaEliminar by remember { mutableStateOf<ListaEspera?>(null) }
     var dialogo by remember { mutableStateOf<Pair<TipoDialogo, String>?>(null) }
 
     BackHandler {
@@ -95,6 +99,27 @@ fun WaitlistManageScreen(
         mensaje = dialogo?.second.orEmpty(),
         onAceptar = { dialogo = null }
     )
+
+    // Diálogo de confirmación para quitar de la lista de espera
+    clienteParaEliminar?.let { cliente ->
+        CustomDialog(
+            visible = true,
+            tipo = TipoDialogo.CONFIRMACION,
+            titulo = "¿Quitar de la lista?",
+            mensaje = "¿Deseás retirar a ${cliente.nombre} de la lista de espera?",
+            textBotonOk = "Quitar",
+            textBotonCancel = "Cancelar",
+            onAceptar = {
+                val c = clienteParaEliminar
+                clienteParaEliminar = null
+                if (c != null) {
+                    VibrationHelper.vibrarExito(context)
+                    viewModel.eliminarDeLista(c.id)
+                }
+            },
+            onCancelar = { clienteParaEliminar = null }
+        )
+    }
 
     // Diálogo modal para seleccionar mesa a asignar
     entradaParaAsignar?.let { entrada ->
@@ -234,7 +259,7 @@ fun WaitlistManageScreen(
                 items(lista, key = { it.id }) { entrada ->
                     TarjetaEspera(
                         entrada = entrada,
-                        onEliminar = { viewModel.eliminarDeLista(entrada.id) },
+                        onEliminar = { clienteParaEliminar = entrada },
                         onAsignarMesa = {
                             scope.launch {
                                 mesasLibres = MesaRepository.getLibres()
@@ -269,17 +294,27 @@ private fun TarjetaEspera(
         ) {
             Box(
                 modifier = Modifier
-                    .size(52.dp)
+                    .size(54.dp)
                     .clip(CircleShape)
-                    .background(BeigeTostado),
+                    .background(BeigeTostado)
+                    .border(2.dp, NaranjaTermacota, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = entrada.nombre.take(1).uppercase(),
-                    color = MarronOscuro,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                if (!entrada.fotoUrl.isNullOrBlank()) {
+                    AsyncImage(
+                        model = entrada.fotoUrl,
+                        contentDescription = "Foto ${entrada.nombre}",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Text(
+                        text = entrada.nombre.take(1).uppercase(),
+                        color = MarronOscuro,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
 
             Column(modifier = Modifier.weight(1f)) {

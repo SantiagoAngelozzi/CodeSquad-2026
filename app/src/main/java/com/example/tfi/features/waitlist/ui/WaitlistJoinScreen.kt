@@ -12,6 +12,7 @@ import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -22,6 +23,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -29,6 +31,7 @@ import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -229,86 +232,254 @@ fun WaitlistJoinScreen(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 BotonVolverAtras(onVolver = onVolver)
                 Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = "Ingreso al Restaurante",
-                    color = MarronOscuro,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                Column {
+                    Text(
+                        text = "Ingreso al Restaurante",
+                        color = MarronOscuro,
+                        fontSize = 23.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = if (esRegistrado) "Cliente Registrado" else "Comensal Anónimo · Paso a Paso",
+                        color = TextoSecundario,
+                        fontSize = 13.sp
+                    )
+                }
             }
 
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Tarjeta de Orientación Pedagógica ("¿Cómo funciona este ingreso?")
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                color = SuperficieCartaOscura,
+                border = BorderStroke(1.dp, BeigeTostado.copy(alpha = 0.8f)),
+                shadowElevation = 2.dp
+            ) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("💡", fontSize = 18.sp)
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = "¿Cómo acceder como cliente anónimo?",
+                            color = NaranjaTermacota,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = "1. Escaneá el QR de la puerta para validar tu presencia física en el local.\n" +
+                                "2. Al validar el ingreso, podés consultar las encuestas y completar tus datos.\n" +
+                                "3. Tomá una foto de tu rostro y tu nombre (sin esperar aprobación de dueño).\n" +
+                                "4. ¡Listo! El Mètre verá tu turno en su pantalla y te asignará una mesa.",
+                        color = MarronOscuro,
+                        fontSize = 12.5.sp,
+                        lineHeight = 18.sp
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Stepper de Progreso Visual
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                // Paso 1 Indicator
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = if (qrEscaneado) ExitoVerde.copy(alpha = 0.15f) else NaranjaTermacota.copy(alpha = 0.15f),
+                    border = BorderStroke(1.dp, if (qrEscaneado) ExitoVerde else NaranjaTermacota),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(vertical = 8.dp, horizontal = 10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = if (qrEscaneado) "✓ PASO 1 LISTO" else "PASO 1: QR ENTRADA",
+                            color = if (qrEscaneado) ExitoVerde else NaranjaTermacota,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = if (qrEscaneado) "Local verificado" else "Requerido",
+                            color = MarronOscuro,
+                            fontSize = 11.sp
+                        )
+                    }
+                }
+
+                Text(
+                    text = "➔",
+                    color = TextoSecundario,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 8.dp)
+                )
+
+                // Paso 2 Indicator
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = if (qrEscaneado) NaranjaTermacota.copy(alpha = 0.15f) else Contorno.copy(alpha = 0.15f),
+                    border = BorderStroke(1.dp, if (qrEscaneado) NaranjaTermacota else Contorno),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(vertical = 8.dp, horizontal = 10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = if (qrEscaneado) "PASO 2: TUS DATOS" else "PASO 2 BLOQUEADO",
+                            color = if (qrEscaneado) NaranjaTermacota else TextoSecundario,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = if (qrEscaneado) "Foto + Nombre" else "Requiere Paso 1",
+                            color = if (qrEscaneado) MarronOscuro else TextoSecundario,
+                            fontSize = 11.sp
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
 
             // Paso 1: Escaneo QR de ingreso al local
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
-                color = SuperficieCarta,
+                color = if (qrEscaneado) Color(0xFFF1F8E9) else SuperficieCarta,
+                border = BorderStroke(1.5.dp, if (qrEscaneado) ExitoVerde else NaranjaTermacota),
                 shadowElevation = 2.dp
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text(
-                        text = if (qrEscaneado) "✓" else "1",
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (qrEscaneado) ExitoVerde else NaranjaTermacota
-                    )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = if (qrEscaneado) "QR de ingreso verificado" else "Escanear QR de ingreso",
-                            color = MarronOscuro,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = if (qrEscaneado) "Local Sabores reconocido" else "Escaneá el código QR ubicado en la entrada",
-                            color = TextoSecundario,
-                            fontSize = 13.sp
-                        )
-                    }
-                    OutlinedButton(
-                        onClick = { mostrarScanner = true },
-                        shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = if (qrEscaneado) ExitoVerde else NaranjaTermacota
-                        ),
-                        border = androidx.compose.foundation.BorderStroke(
-                            1.dp,
-                            if (qrEscaneado) ExitoVerde else NaranjaTermacota
-                        )
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Text(if (qrEscaneado) "Reescanear" else "Escanear")
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (qrEscaneado) ExitoVerde else NaranjaTermacota),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = if (qrEscaneado) "✓" else "1",
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = CremaClaro
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (qrEscaneado) "✓ Ingreso al Local Reconocido" else "Paso 1: Escanear QR de Entrada",
+                                color = MarronOscuro,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = if (qrEscaneado) "Presencia física verificada en Sabores." else "Escaneá el código QR ubicado en el ingreso del restaurante.",
+                                color = TextoSecundario,
+                                fontSize = 12.5.sp
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = { mostrarScanner = true },
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = if (qrEscaneado) ExitoVerde else NaranjaTermacota
+                            ),
+                            border = BorderStroke(
+                                1.dp,
+                                if (qrEscaneado) ExitoVerde else NaranjaTermacota
+                            )
+                        ) {
+                            Text(if (qrEscaneado) "Reescanear" else "Escanear")
+                        }
+                    }
+
+                    if (!qrEscaneado) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        HorizontalDivider(color = BeigeTostado.copy(alpha = 0.5f))
+                        Spacer(modifier = Modifier.height(4.dp))
+                        TextButton(
+                            onClick = {
+                                qrEscaneado = true
+                                VibrationHelper.vibrarExito(context)
+                            },
+                            modifier = Modifier.align(Alignment.End)
+                        ) {
+                            Text(
+                                text = "⚡ Simular QR de Entrada (Demo rápida)",
+                                color = NaranjaTermacota,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
-            // Botón para acceder a resultados de encuestas previas (Punto 9)
-            OutlinedButton(
-                onClick = { mostrarEncuestas = true },
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = MarronOscuro),
-                border = androidx.compose.foundation.BorderStroke(1.dp, BeigeTostado),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(46.dp)
+            // Sección de encuestas previas (Punto 9)
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                color = SuperficieCarta,
+                border = BorderStroke(1.dp, if (qrEscaneado) BeigeTostado else Contorno.copy(alpha = 0.5f)),
+                shadowElevation = 1.dp
             ) {
-                Text(
-                    text = "📊 Ver resultados de encuestas previas",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MarronOscuro
-                )
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Text(
+                        text = "Encuestas Previas de Clientes",
+                        color = MarronOscuro,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = if (qrEscaneado) "Consultá la satisfacción histórica de nuestros comensales mientras aguardás tu mesa." else "Disponible únicamente tras escanear el QR de entrada al local.",
+                        color = TextoSecundario,
+                        fontSize = 12.sp
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    OutlinedButton(
+                        onClick = {
+                            if (!qrEscaneado) {
+                                VibrationHelper.vibrarError(context)
+                                dialogo = TipoDialogo.INFORMACION to "Primero debés escanear el QR de ingreso al local (Paso 1) para poder consultar los resultados de las encuestas previas."
+                            } else {
+                                mostrarEncuestas = true
+                            }
+                        },
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = if (qrEscaneado) MarronOscuro else TextoSecundario
+                        ),
+                        border = BorderStroke(1.dp, if (qrEscaneado) NaranjaTermacota else Contorno),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(44.dp)
+                    ) {
+                        Text(
+                            text = if (qrEscaneado) "📊 Ver resultados de encuestas previas" else "🔒 Ver resultados de encuestas (Requiere Paso 1)",
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (qrEscaneado) MarronOscuro else TextoSecundario
+                        )
+                    }
+                }
             }
 
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             // Paso 2: Datos del comensal
             if (esRegistrado && usuarioEfectivo != null) {
@@ -341,6 +512,11 @@ fun WaitlistJoinScreen(
                     texto = "Unirme a la lista de espera",
                     habilitado = uiState !is WaitlistUiState.Loading,
                     onClick = {
+                        if (!qrEscaneado) {
+                            VibrationHelper.vibrarError(context)
+                            dialogo = TipoDialogo.ERROR to "Debés escanear el código QR de ingreso al local primero para poder unirte a la lista de espera."
+                            return@CustomButton
+                        }
                         viewModel.anunciarse(
                             context = context,
                             nombre = usuarioEfectivo.nombreCompleto,
@@ -350,138 +526,221 @@ fun WaitlistJoinScreen(
                     }
                 )
             } else {
-                // Comensal anónimo: Formulario con Nombre + Foto
-                Text(
-                    text = "Datos del comensal anónimo",
-                    color = MarronOscuro,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold
-                )
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                // Foto obligatoria centrada
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(130.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(SuperficieCarta)
-                            .border(
-                                2.dp,
-                                if (errorFoto != null) ErrorRojo else BeigeTostado,
-                                RoundedCornerShape(16.dp)
-                            )
-                            .clickable {
-                                if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
-                                    mostrarCamara = true
-                                } else {
-                                    permisoCamara.launch(Manifest.permission.CAMERA)
-                                }
-                            },
-                        contentAlignment = Alignment.Center
+                // Comensal anónimo
+                if (!qrEscaneado) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        color = SuperficieCarta.copy(alpha = 0.6f),
+                        border = BorderStroke(1.dp, Contorno.copy(alpha = 0.6f))
                     ) {
-                        if (fotoUri != null) {
-                            val bitmap = remember(fotoUri) {
-                                context.contentResolver.openInputStream(fotoUri!!)?.use(BitmapFactory::decodeStream)
+                        Column(
+                            modifier = Modifier.padding(22.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text("🔒", fontSize = 32.sp)
+                            Text(
+                                text = "Paso 2 Bloqueado: Carga de Datos",
+                                color = TextoSecundario,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "Para poder cargar tu foto y nombre en la lista de espera, primero escaneá el QR de ingreso en el Paso 1.",
+                                color = TextoSecundario,
+                                fontSize = 13.sp,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                } else {
+                    // Desbloqueado: Formulario con Nombre + Foto
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        color = SuperficieCarta,
+                        border = BorderStroke(1.dp, BeigeTostado),
+                        shadowElevation = 2.dp
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(NaranjaTermacota),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text("2", color = CremaClaro, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                }
+                                Spacer(Modifier.width(10.dp))
+                                Column {
+                                    Text(
+                                        text = "Paso 2: Datos del Comensal Anónimo",
+                                        color = MarronOscuro,
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = "No requiere aprobación previa de dueño ni supervisor.",
+                                        color = TextoSecundario,
+                                        fontSize = 12.sp
+                                    )
+                                }
                             }
-                            if (bitmap != null) {
-                                Image(
-                                    bitmap = bitmap.asImageBitmap(),
-                                    contentDescription = "Foto comensal anónimo",
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentScale = ContentScale.Crop
-                                )
-                            }
-                        } else {
+
+                            Spacer(modifier = Modifier.height(16.dp))
+
+                            // Foto obligatoria centrada
                             Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.cliente),
-                                    contentDescription = "Tomar foto",
-                                    modifier = Modifier.size(42.dp),
-                                    tint = NaranjaTermacota
-                                )
-                                Text(
-                                    text = "Foto obligatoria",
-                                    color = MarronOscuro,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold
+                                Box(
+                                    modifier = Modifier
+                                        .size(130.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(SuperficieCartaOscura)
+                                        .border(
+                                            2.dp,
+                                            if (errorFoto != null) ErrorRojo else if (fotoUri != null) ExitoVerde else BeigeTostado,
+                                            RoundedCornerShape(16.dp)
+                                        )
+                                        .clickable {
+                                            if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                                                mostrarCamara = true
+                                            } else {
+                                                permisoCamara.launch(Manifest.permission.CAMERA)
+                                            }
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (fotoUri != null) {
+                                        val bitmap = remember(fotoUri) {
+                                            context.contentResolver.openInputStream(fotoUri!!)?.use(BitmapFactory::decodeStream)
+                                        }
+                                        if (bitmap != null) {
+                                            Image(
+                                                bitmap = bitmap.asImageBitmap(),
+                                                contentDescription = "Foto comensal anónimo",
+                                                modifier = Modifier.fillMaxSize(),
+                                                contentScale = ContentScale.Crop
+                                            )
+                                        }
+                                    } else {
+                                        Column(
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Icon(
+                                                painter = painterResource(id = R.drawable.cliente),
+                                                contentDescription = "Tomar foto",
+                                                modifier = Modifier.size(42.dp),
+                                                tint = NaranjaTermacota
+                                            )
+                                            Text(
+                                                text = "Foto obligatoria",
+                                                color = MarronOscuro,
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                        }
+                                    }
+                                }
+
+                                if (fotoUri != null) {
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = "✓ Fotografía capturada correctamente",
+                                        color = ExitoVerde,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+
+                                if (errorFoto != null) {
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = errorFoto!!,
+                                        color = ErrorRojo,
+                                        fontSize = 12.sp
+                                    )
+                                }
+
+                                Spacer(modifier = Modifier.height(8.dp))
+
+                                CustomButton(
+                                    texto = if (fotoUri == null) "Tomar fotografía" else "Cambiar fotografía",
+                                    onClick = {
+                                        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                                            mostrarCamara = true
+                                        } else {
+                                            permisoCamara.launch(Manifest.permission.CAMERA)
+                                        }
+                                    }
                                 )
                             }
+
+                            Spacer(modifier = Modifier.height(16.dp))
+
+                            CustomTextField(
+                                valor = nombreAnonimo,
+                                onValorCambia = {
+                                    nombreAnonimo = it
+                                    errorNombre = null
+                                },
+                                etiqueta = "Tu nombre o apodo",
+                                mensajeError = errorNombre,
+                                accionTeclado = ImeAction.Done,
+                                longitudMaxima = 40
+                            )
+
+                            Spacer(modifier = Modifier.height(20.dp))
+
+                            CustomButton(
+                                texto = "Unirme a la lista de espera",
+                                habilitado = uiState !is WaitlistUiState.Loading,
+                                onClick = {
+                                    if (!qrEscaneado) {
+                                        VibrationHelper.vibrarError(context)
+                                        dialogo = TipoDialogo.ERROR to "Debés escanear el código QR de ingreso al local primero para poder unirte a la lista de espera."
+                                        return@CustomButton
+                                    }
+
+                                    var valido = true
+                                    if (nombreAnonimo.trim().isBlank()) {
+                                        errorNombre = "El nombre o apodo es obligatorio."
+                                        valido = false
+                                    }
+                                    if (fotoUri == null) {
+                                        errorFoto = "La foto de tu rostro es obligatoria."
+                                        valido = false
+                                    }
+                                    if (!valido) {
+                                        VibrationHelper.vibrarError(context)
+                                        return@CustomButton
+                                    }
+
+                                    val fotoBytes = try {
+                                        fotoUri?.let { uri ->
+                                            context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                                        }
+                                    } catch (_: Exception) {
+                                        null
+                                    }
+
+                                    viewModel.anunciarse(
+                                        context = context,
+                                        nombre = nombreAnonimo.trim(),
+                                        esAnonimo = true,
+                                        fotoBytes = fotoBytes
+                                    )
+                                }
+                            )
                         }
                     }
-
-                    if (errorFoto != null) {
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = errorFoto!!,
-                            color = ErrorRojo,
-                            fontSize = 12.sp
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    CustomButton(
-                        texto = if (fotoUri == null) "Tomar fotografía" else "Cambiar fotografía",
-                        onClick = {
-                            if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
-                                mostrarCamara = true
-                            } else {
-                                permisoCamara.launch(Manifest.permission.CAMERA)
-                            }
-                        }
-                    )
                 }
-
-                Spacer(modifier = Modifier.height(18.dp))
-
-                CustomTextField(
-                    valor = nombreAnonimo,
-                    onValorCambia = {
-                        nombreAnonimo = it
-                        errorNombre = null
-                    },
-                    etiqueta = "Tu nombre o apodo",
-                    mensajeError = errorNombre,
-                    accionTeclado = ImeAction.Done,
-                    longitudMaxima = 40
-                )
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                CustomButton(
-                    texto = "Unirme a la lista de espera",
-                    habilitado = uiState !is WaitlistUiState.Loading,
-                    onClick = {
-                        var valido = true
-                        if (nombreAnonimo.trim().isBlank()) {
-                            errorNombre = "El nombre es obligatorio."
-                            valido = false
-                        }
-                        if (fotoUri == null) {
-                            errorFoto = "La foto personal es obligatoria."
-                            valido = false
-                        }
-                        if (!valido) {
-                            VibrationHelper.vibrarError(context)
-                            return@CustomButton
-                        }
-
-                        viewModel.anunciarse(
-                            context = context,
-                            nombre = nombreAnonimo.trim(),
-                            esAnonimo = true,
-                            fotoUrl = null
-                        )
-                    }
-                )
             }
 
             Spacer(modifier = Modifier.height(24.dp))

@@ -1,14 +1,18 @@
 package com.example.tfi.features.waitlist
 
 import android.content.Context
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.tfi.core.data.SupabaseClient
 import com.example.tfi.core.data.model.EstadoMesa
 import com.example.tfi.core.data.model.ListaEspera
 import com.example.tfi.core.data.model.Mesa
 import com.example.tfi.core.data.repository.MesaRepository
 import com.example.tfi.core.data.repository.WaitlistRepository
 import com.example.tfi.shared.services.NotificationService
+import io.github.jan.supabase.storage.storage
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,6 +20,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 sealed class WaitlistUiState {
     object Idle : WaitlistUiState()
@@ -41,21 +46,42 @@ class WaitlistViewModel : ViewModel() {
     private val _miEntrada = MutableStateFlow<ListaEspera?>(null)
     val miEntrada: StateFlow<ListaEspera?> = _miEntrada.asStateFlow()
 
+    /** Sube la foto del cliente anónimo a Supabase Storage y devuelve la URL pública. */
+    suspend fun subirFotoAnonimoAStorage(fotoBytes: ByteArray): String? = withContext(Dispatchers.IO) {
+        try {
+            val filename = "anonimo_${java.util.UUID.randomUUID()}.jpg"
+            val bucket = SupabaseClient.client.storage.from("productos_fotos")
+            bucket.upload(filename, fotoBytes) {
+                upsert = true
+            }
+            "https://yribuxzgggvnfaeghesv.supabase.co/storage/v1/object/public/productos_fotos/$filename"
+        } catch (e: Exception) {
+            Log.e("WaitlistViewModel", "Error al subir foto a Supabase Storage: ${e.message}")
+            null
+        }
+    }
+
     /** Punto 9: Un cliente (anónimo o registrado) se anota en la lista de espera. */
     fun anunciarse(
         context: Context,
         nombre: String,
         esAnonimo: Boolean,
         perfilId: String? = null,
-        fotoUrl: String? = null
+        fotoUrl: String? = null,
+        fotoBytes: ByteArray? = null
     ) {
         _uiState.value = WaitlistUiState.Loading
         viewModelScope.launch {
             try {
+                var urlFinal = fotoUrl
+                if (urlFinal.isNullOrBlank() && fotoBytes != null && fotoBytes.isNotEmpty()) {
+                    urlFinal = subirFotoAnonimoAStorage(fotoBytes)
+                }
+
                 val nueva = ListaEspera(
                     id = java.util.UUID.randomUUID().toString(),
                     nombre = nombre.trim(),
-                    fotoUrl = fotoUrl,
+                    fotoUrl = urlFinal,
                     esAnonimo = esAnonimo,
                     perfilId = perfilId,
                     estado = "esperando"
