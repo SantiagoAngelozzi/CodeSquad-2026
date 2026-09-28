@@ -1,0 +1,544 @@
+package com.example.tfi.features.orders.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.tfi.core.data.model.Mesa
+import com.example.tfi.core.data.model.Pedido
+import com.example.tfi.core.data.model.Perfil
+import com.example.tfi.core.theme.*
+import com.example.tfi.features.orders.OrdersViewModel
+import com.example.tfi.shared.components.BotonVolverAtras
+import com.example.tfi.shared.components.CustomButton
+
+/**
+ * Pantalla para el Cliente: Visualización y seguimiento en tiempo real del estado de su comanda (Puntos 12 y 13).
+ * Muestra el stepper de progreso de la comanda, el desglose de productos pedidos para todos los comensales,
+ * el importe acumulado en tamaño prominente y el tiempo total estimado de realización.
+ */
+@Composable
+fun OrderStatusScreen(
+    mesa: Mesa,
+    perfil: Perfil,
+    onVolver: () -> Unit,
+    onAbrirChat: () -> Unit,
+    onVerCarta: () -> Unit,
+    onModificarComanda: (Pedido) -> Unit = {},
+    viewModel: OrdersViewModel = viewModel()
+) {
+    val pedidoActual by viewModel.pedidoActualMesa.collectAsState()
+
+    BackHandler {
+        onVolver()
+    }
+
+    DisposableEffect(mesa.id) {
+        viewModel.iniciarObservacionPedidoMesa(mesa.id)
+        onDispose {
+            viewModel.detenerObservacionPedidoMesa()
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(FondoApp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            // Cabecera superior
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                BotonVolverAtras(onVolver = onVolver)
+                Spacer(Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Estado de tu Pedido",
+                        color = MarronOscuro,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "Mesa N° ${mesa.numero} · Comanda activa",
+                        color = TextoSecundario,
+                        fontSize = 12.sp
+                    )
+                }
+
+                IconButton(
+                    onClick = { viewModel.cargarPedidoMesa(mesa.id) },
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Refresh,
+                        contentDescription = "Refrescar estado",
+                        tint = NaranjaTermacota
+                    )
+                }
+            }
+
+            val pedido = pedidoActual
+
+            if (pedido == null) {
+                // Estado vacío si aún no se registró pedido
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = SuperficieCarta,
+                    border = BorderStroke(1.dp, BeigeTostado.copy(alpha = 0.6f)),
+                    shadowElevation = 2.dp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 20.dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text(
+                            text = "🍽️",
+                            fontSize = 42.sp
+                        )
+                        Text(
+                            text = "Sin pedido en curso",
+                            color = MarronOscuro,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Aún no se ha enviado ninguna comanda para la Mesa N° ${mesa.numero}. Podés armar el pedido para todos los comensales desde la carta.",
+                            color = TextoSecundario,
+                            fontSize = 13.sp,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Button(
+                            onClick = onVerCarta,
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = BotonPrimario,
+                                contentColor = TextoSobreBoton
+                            )
+                        ) {
+                            Text("Ver Carta y Pedir", fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            } else {
+                // Banner con estado actual
+                EstadoBannerCard(pedido = pedido, onModificarComanda = { onModificarComanda(pedido) })
+
+                // Stepper visual de etapas del pedido
+                ProgressStepperCard(estado = pedido.estado)
+
+                // Tarjeta con resumen de productos e importe acumulado (Punto 12)
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = SuperficieCarta,
+                    border = BorderStroke(1.dp, BeigeTostado.copy(alpha = 0.7f)),
+                    shadowElevation = 3.dp,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Productos de la Comanda",
+                                color = MarronOscuro,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = BeigeTostado.copy(alpha = 0.35f)
+                            ) {
+                                Text(
+                                    text = "${pedido.items.sumOf { it.cantidad }} unidades",
+                                    color = TextoSecundario,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                )
+                            }
+                        }
+
+                        HorizontalDivider(color = BeigeTostado.copy(alpha = 0.4f))
+
+                        pedido.items.forEach { item ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "${item.cantidad}x ${item.nombre}",
+                                        color = MarronOscuro,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = "$${String.format("%.2f", item.precioUnitario)} c/u",
+                                        color = TextoSecundario,
+                                        fontSize = 11.sp
+                                    )
+                                }
+                                Text(
+                                    text = "$${String.format("%.2f", item.subtotal)}",
+                                    color = MarronOscuro,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+
+                        HorizontalDivider(color = BeigeTostado.copy(alpha = 0.5f))
+
+                        // Importe acumulado con buen tamaño y tiempo total estimado (Punto 12)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(SuperficieCartaOscura.copy(alpha = 0.25f), RoundedCornerShape(10.dp))
+                                .padding(12.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "IMPORTE TOTAL:",
+                                    color = TextoSecundario,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "$${String.format("%.2f", pedido.total)}",
+                                    color = NaranjaTermacota,
+                                    fontSize = 22.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
+
+                            Spacer(Modifier.height(4.dp))
+
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "⏱ Tiempo total estimado: ",
+                                    color = TextoSecundario,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Text(
+                                    text = "${pedido.tiempoEstimadoMin} minutos",
+                                    color = MarronOscuro,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Acciones de contacto y carta
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Button(
+                        onClick = onAbrirChat,
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = BotonPrimario,
+                            contentColor = TextoSobreBoton
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(44.dp)
+                    ) {
+                        Text("💬 Consulta al Mozo", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    }
+
+                    OutlinedButton(
+                        onClick = onVerCarta,
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.5.dp, NaranjaTermacota),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = NaranjaTermacota
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(44.dp)
+                    ) {
+                        Text("🍽️ Ver Carta", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EstadoBannerCard(
+    pedido: Pedido,
+    onModificarComanda: () -> Unit
+) {
+    val (titulo, descripcion, colorFondo, colorBorde, colorTexto) = when (pedido.estado) {
+        "pendiente" -> Tuple5(
+            "Esperando confirmación del mozo ⏳",
+            "Tu comanda fue enviada al mozo. En breve la revisará para habilitar su elaboración en cocina y bar.",
+            SuperficieCartaOscura.copy(alpha = 0.3f),
+            BeigeTostado,
+            MarronOscuro
+        )
+        "confirmado" -> Tuple5(
+            "¡Comanda confirmada por el mozo! 👨‍🍳",
+            "El mozo aprobó el pedido. Ya fue derivado a los sectores de cocina y barra.",
+            ExitoVerde.copy(alpha = 0.15f),
+            ExitoVerde,
+            ExitoVerde
+        )
+        "en_preparacion" -> Tuple5(
+            "En preparación en cocina y barra 🍳🍹",
+            "Nuestros chefs y barman están elaborando tus platos y bebidas en este momento.",
+            NaranjaTermacota.copy(alpha = 0.15f),
+            NaranjaTermacota,
+            NaranjaTermacota
+        )
+        "listo" -> Tuple5(
+            "¡Tu pedido está listo para servir! 🍽️",
+            "La comida y bebida ya salieron de la cocina. El mozo las está acercando a tu mesa.",
+            ExitoVerde.copy(alpha = 0.2f),
+            ExitoVerde,
+            ExitoVerde
+        )
+        "entregado" -> Tuple5(
+            "Pedido entregado en mesa ✓",
+            "¡Que disfrutes tu comida! Si necesitás algo más, podés consultar al mozo o pedir de la carta.",
+            BeigeTostado.copy(alpha = 0.25f),
+            BeigeTostado,
+            MarronOscuro
+        )
+        "rechazado" -> Tuple5(
+            "Comanda no confirmada por el mozo ⚠️",
+            "Motivo: ${pedido.motivoRechazo ?: "Por favor revisá los productos seleccionados."}",
+            ErrorRojo.copy(alpha = 0.15f),
+            ErrorRojo,
+            ErrorRojo
+        )
+        else -> Tuple5(
+            "Estado: ${pedido.estado}",
+            "Tu pedido se encuentra en proceso.",
+            SuperficieCarta,
+            BeigeTostado,
+            MarronOscuro
+        )
+    }
+
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = colorFondo,
+        border = BorderStroke(1.5.dp, colorBorde),
+        shadowElevation = 2.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                text = titulo,
+                color = colorTexto,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = descripcion,
+                color = MarronOscuro,
+                fontSize = 12.sp,
+                lineHeight = 17.sp
+            )
+
+            if (pedido.estado == "rechazado") {
+                Spacer(Modifier.height(4.dp))
+                Button(
+                    onClick = onModificarComanda,
+                    shape = RoundedCornerShape(8.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = ErrorRojo,
+                        contentColor = CremaClaro
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("✏️ Modificar y Reenviar Comanda", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProgressStepperCard(estado: String) {
+    val paso1Hecho = true
+    val paso2Hecho = estado in listOf("confirmado", "en_preparacion", "listo", "entregado")
+    val paso2Error = estado == "rechazado"
+    val paso3Hecho = estado in listOf("en_preparacion", "listo", "entregado")
+    val paso4Hecho = estado in listOf("listo", "entregado")
+
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = SuperficieCarta,
+        border = BorderStroke(1.dp, BeigeTostado.copy(alpha = 0.6f)),
+        shadowElevation = 2.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = "Progreso del Pedido",
+                color = MarronOscuro,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                StepIcon(label = "Enviado", icon = "1", completado = paso1Hecho, esError = false)
+                StepConnector(activo = paso2Hecho)
+                StepIcon(label = "Mozo", icon = "2", completado = paso2Hecho, esError = paso2Error)
+                StepConnector(activo = paso3Hecho)
+                StepIcon(label = "Cocina/Bar", icon = "3", completado = paso3Hecho, esError = false)
+                StepConnector(activo = paso4Hecho)
+                StepIcon(label = "Servido", icon = "4", completado = paso4Hecho, esError = false)
+            }
+        }
+    }
+}
+
+@Composable
+private fun StepIcon(
+    label: String,
+    icon: String,
+    completado: Boolean,
+    esError: Boolean
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(30.dp)
+                .clip(CircleShape)
+                .background(
+                    when {
+                        esError -> ErrorRojo
+                        completado -> ExitoVerde
+                        else -> BeigeTostado.copy(alpha = 0.5f)
+                    }
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            if (esError) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = null,
+                    tint = CremaClaro,
+                    modifier = Modifier.size(16.dp)
+                )
+            } else if (completado) {
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = null,
+                    tint = CremaClaro,
+                    modifier = Modifier.size(16.dp)
+                )
+            } else {
+                Text(
+                    text = icon,
+                    color = MarronOscuro,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+        Text(
+            text = label,
+            color = if (completado || esError) MarronOscuro else TextoSecundario,
+            fontSize = 10.sp,
+            fontWeight = if (completado || esError) FontWeight.Bold else FontWeight.Normal
+        )
+    }
+}
+
+@Composable
+private fun RowScope.StepConnector(activo: Boolean) {
+    Box(
+        modifier = Modifier
+            .weight(1f)
+            .height(2.5.dp)
+            .padding(horizontal = 4.dp)
+            .background(
+                if (activo) ExitoVerde else BeigeTostado.copy(alpha = 0.4f),
+                RoundedCornerShape(2.dp)
+            )
+    )
+}
+
+private data class Tuple5<A, B, C, D, E>(
+    val first: A,
+    val second: B,
+    val third: C,
+    val fourth: D,
+    val fifth: E
+)

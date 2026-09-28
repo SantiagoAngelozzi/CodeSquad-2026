@@ -110,14 +110,15 @@ object PedidoRepository {
 
     /** Obtiene el último pedido activo de una mesa. */
     suspend fun getUltimoPedidoMesa(mesaId: String): Pedido? {
-        val local = pedidosLocales.filter { it.mesaId == mesaId }.maxByOrNull { it.creadoEn ?: "" }
-        if (local != null) return local
-
         return try {
             val pedidos = getPedidosPorMesa(mesaId)
-            pedidos.firstOrNull()
+            if (pedidos.isNotEmpty()) {
+                pedidos.first()
+            } else {
+                pedidosLocales.filter { it.mesaId == mesaId }.maxByOrNull { it.creadoEn ?: "" }
+            }
         } catch (e: Exception) {
-            null
+            pedidosLocales.filter { it.mesaId == mesaId }.maxByOrNull { it.creadoEn ?: "" }
         }
     }
 

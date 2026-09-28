@@ -51,6 +51,7 @@ import com.example.tfi.features.dishes.ui.MenuDishesListScreen
 import com.example.tfi.features.drinks.ui.MenuDrinksListScreen
 import com.example.tfi.features.employees.ui.AddEmployeeScreen
 import com.example.tfi.features.orders.ui.OrderEditScreen
+import com.example.tfi.features.orders.ui.OrderStatusScreen
 import com.example.tfi.features.orders.ui.SectorOrdersScreen
 import com.example.tfi.features.orders.ui.TableOrderMenuScreen
 import com.example.tfi.features.orders.ui.WaiterOrdersScreen
@@ -139,6 +140,7 @@ private sealed class Pantalla {
     data class WaitlistManage(val perfil: Perfil) : Pantalla()
     data class WaitlistConfirmTable(val entrada: ListaEspera, val perfil: Perfil) : Pantalla()
     data class TableOrderMenu(val mesa: Mesa, val perfil: Perfil) : Pantalla()
+    data class OrderStatus(val mesa: Mesa, val perfil: Perfil) : Pantalla()
     data class ChatMesa(val mesa: Mesa, val perfil: Perfil, val desdeHome: Boolean = false) : Pantalla()
     data class WaiterOrders(val perfil: Perfil) : Pantalla()
     data class OrderEdit(val pedido: Pedido, val perfil: Perfil) : Pantalla()
@@ -227,7 +229,11 @@ private fun AppFlow(
                             codigoQr = "MESA:$num",
                             fotoUrl = ""
                         )
-                        pantalla = Pantalla.TableOrderMenu(mesaObj, perfil)
+                        if (destino == "ESTADO_PEDIDO") {
+                            pantalla = Pantalla.OrderStatus(mesaObj, perfil)
+                        } else {
+                            pantalla = Pantalla.TableOrderMenu(mesaObj, perfil)
+                        }
                     }
                 }
             }
@@ -353,6 +359,7 @@ private fun AppFlow(
             is Pantalla.WaitlistManage -> pantalla = Pantalla.Home(p.perfil)
             is Pantalla.WaitlistConfirmTable -> pantalla = Pantalla.Home(p.perfil)
             is Pantalla.TableOrderMenu -> pantalla = Pantalla.Home(p.perfil)
+            is Pantalla.OrderStatus -> pantalla = Pantalla.Home(p.perfil)
             is Pantalla.ChatMesa -> pantalla = if (p.desdeHome) {
                 Pantalla.Home(p.perfil)
             } else if (p.perfil.rol == "cliente_registrado" || p.perfil.rol == "cliente_anonimo") {
@@ -414,7 +421,8 @@ private fun AppFlow(
             onEscanearMesa = { escaneandoQrMesaParaPerfil = p.perfil },
             onVerComandasSector = { rol -> pantalla = Pantalla.SectorOrders(rol, p.perfil) },
             onAbrirChatMozo = { mesa -> pantalla = Pantalla.ChatMesa(mesa, p.perfil, desdeHome = true) },
-            onRegistrarCliente = { pantalla = Pantalla.RegistroCliente(p.perfil) }
+            onRegistrarCliente = { pantalla = Pantalla.RegistroCliente(p.perfil) },
+            onVerEstadoPedido = { mesa -> pantalla = Pantalla.OrderStatus(mesa, p.perfil) }
         )
 
         is Pantalla.AltaProducto -> com.example.tfi.features.product_register.ui.ProductFormScreen(
@@ -484,9 +492,19 @@ private fun AppFlow(
             perfil = p.perfil,
             onVolver = { pantalla = Pantalla.Home(p.perfil) },
             onAbrirChat = { pantalla = Pantalla.ChatMesa(p.mesa, p.perfil) },
+            onVerEstadoPedido = { pantalla = Pantalla.OrderStatus(p.mesa, p.perfil) },
             onPedidoConfirmado = {
                 // Sigue en la carta pero puede volver al Home o consultar estado
             }
+        )
+
+        is Pantalla.OrderStatus -> OrderStatusScreen(
+            mesa = p.mesa,
+            perfil = p.perfil,
+            onVolver = { pantalla = Pantalla.Home(p.perfil) },
+            onAbrirChat = { pantalla = Pantalla.ChatMesa(p.mesa, p.perfil) },
+            onVerCarta = { pantalla = Pantalla.TableOrderMenu(p.mesa, p.perfil) },
+            onModificarComanda = { pedido -> pantalla = Pantalla.OrderEdit(pedido, p.perfil) }
         )
 
         is Pantalla.ChatMesa -> ChatScreen(
@@ -555,7 +573,8 @@ private fun HomePlaceholder(
     onEscanearMesa: () -> Unit = {},
     onVerComandasSector: (String) -> Unit = {},
     onAbrirChatMozo: (Mesa) -> Unit = {},
-    onRegistrarCliente: () -> Unit = {}
+    onRegistrarCliente: () -> Unit = {},
+    onVerEstadoPedido: (Mesa) -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -708,15 +727,16 @@ private fun HomePlaceholder(
                             Spacer(Modifier.height(10.dp))
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Button(
                                     onClick = onEscanearMesa,
                                     shape = RoundedCornerShape(8.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = ExitoVerde, contentColor = CremaClaro),
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier.weight(1f),
+                                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
                                 ) {
-                                    Text("Escanear Mesa", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                    Text("Escanear", fontWeight = FontWeight.Bold, fontSize = 11.sp)
                                 }
                                 Button(
                                     onClick = {
@@ -724,9 +744,21 @@ private fun HomePlaceholder(
                                     },
                                     shape = RoundedCornerShape(8.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = BotonPrimario, contentColor = TextoSobreBoton),
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier.weight(1f),
+                                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
                                 ) {
-                                    Text("💬 Consulta mozo", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                    Text("💬 Mozo", fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                                }
+                                Button(
+                                    onClick = {
+                                        mesaAsignadaObj?.let { onVerEstadoPedido(it) }
+                                    },
+                                    shape = RoundedCornerShape(8.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = SuperficieCartaOscura, contentColor = MarronOscuro),
+                                    modifier = Modifier.weight(1f),
+                                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
+                                ) {
+                                    Text("📋 Estado", fontWeight = FontWeight.Bold, fontSize = 11.sp)
                                 }
                             }
                         }
@@ -1048,7 +1080,7 @@ private fun HomePlaceholder(
                                 numero = 5,
                                 titulo = if (tieneMesa) "Consulta al\nMozo (Mesa $mesaAsignadaNumero)" else "Consulta al\nMozo",
                                 iconoRes = R.drawable.mozo,
-                                modifier = Modifier.weight(0.5f),
+                                modifier = Modifier.weight(1f),
                                 onClick = {
                                     if (tieneMesa && mesaAsignadaObj != null) {
                                         onAbrirChatMozo(mesaAsignadaObj!!)
@@ -1057,7 +1089,19 @@ private fun HomePlaceholder(
                                     }
                                 }
                             )
-                            Spacer(Modifier.weight(0.5f))
+                            BotonAccionCuadrado(
+                                numero = 6,
+                                titulo = "Estado de\nmi Pedido",
+                                iconoRes = R.drawable.mozo,
+                                modifier = Modifier.weight(1f),
+                                onClick = {
+                                    if (tieneMesa && mesaAsignadaObj != null) {
+                                        onVerEstadoPedido(mesaAsignadaObj!!)
+                                    } else {
+                                        dialogoConsultaSinMesa = true
+                                    }
+                                }
+                            )
                         }
                     }
                 }
@@ -1180,8 +1224,8 @@ private fun HomePlaceholder(
         CustomDialog(
             visible = dialogoConsultaSinMesa,
             tipo = TipoDialogo.INFORMACION,
-            titulo = "Consulta al Mozo",
-            mensaje = "Para hacer una consulta rápida al mozo debés tener una mesa asignada por el Mètre. Por favor solicitá una mesa anotándote en la lista de espera.",
+            titulo = "Mesa Requerida",
+            mensaje = "Para hacer consultas al mozo o acceder al estado del pedido debés tener una mesa asignada por el Mètre. Por favor solicitá una mesa anotándote en la lista de espera.",
             onAceptar = { dialogoConsultaSinMesa = false }
         )
     }

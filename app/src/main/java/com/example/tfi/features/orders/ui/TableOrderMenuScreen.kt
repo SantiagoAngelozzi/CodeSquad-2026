@@ -59,6 +59,7 @@ fun TableOrderMenuScreen(
     onVolver: () -> Unit,
     onAbrirChat: () -> Unit,
     onPedidoConfirmado: () -> Unit = {},
+    onVerEstadoPedido: () -> Unit = {},
     viewModel: OrdersViewModel = viewModel()
 ) {
     val context = LocalContext.current
@@ -167,13 +168,23 @@ fun TableOrderMenuScreen(
 
     // Diálogo de confirmación del pedido
     if (dialogoConfirmacion) {
+        val detalleItems = listaItemsPedido.take(8).joinToString("\n") { "• ${it.cantidad}x ${it.nombre}: $${String.format("%.2f", it.subtotal)}" }
+        val masItems = if (listaItemsPedido.size > 8) "\n... y ${listaItemsPedido.size - 8} productos más" else ""
+        val resumenMensaje = buildString {
+            append("¿Deseás enviar el pedido para todos los comensales de la Mesa N° ${mesa.numero}?\n\n")
+            append(detalleItems)
+            append(masItems)
+            append("\n\n⏱ Tiempo total estimado: $tiempoMaximoMinutos min")
+            append("\n💰 Total acumulado: $${String.format("%.2f", totalAcumulado)}")
+            append("\n\n⚠️ El pedido quedará a la espera de la confirmación del mozo antes de enviarse a cocina.")
+        }
         CustomDialog(
             visible = true,
             tipo = TipoDialogo.CONFIRMACION,
-            titulo = "¿Confirmar comanda?",
-            mensaje = "¿Deseás enviar el pedido para la Mesa N° ${mesa.numero} por un total de $${String.format("%.2f", totalAcumulado)}?",
-            textBotonOk = "Confirmar",
-            textBotonCancel = "Cancelar",
+            titulo = "¿Confirmar comanda de la mesa?",
+            mensaje = resumenMensaje,
+            textBotonOk = "Confirmar y Enviar",
+            textBotonCancel = "Seguir Pidiendo",
             onAceptar = {
                 dialogoConfirmacion = false
                 viewModel.realizarPedido(
@@ -193,12 +204,16 @@ fun TableOrderMenuScreen(
     CustomDialog(
         visible = dialogoResultado != null,
         tipo = dialogoResultado?.first ?: TipoDialogo.INFORMACION,
-        titulo = if (dialogoResultado?.first == TipoDialogo.EXITO) "Pedido Recibido" else "Aviso",
+        titulo = if (dialogoResultado?.first == TipoDialogo.EXITO) "¡Pedido Enviado al Mozo!" else "Aviso",
         mensaje = dialogoResultado?.second.orEmpty(),
+        textBotonOk = if (dialogoResultado?.first == TipoDialogo.EXITO) "Ver Estado del Pedido" else "Aceptar",
         onAceptar = {
             val exito = dialogoResultado?.first == TipoDialogo.EXITO
             dialogoResultado = null
-            if (exito) onPedidoConfirmado()
+            if (exito) {
+                onPedidoConfirmado()
+                onVerEstadoPedido()
+            }
         }
     )
 
@@ -213,7 +228,7 @@ fun TableOrderMenuScreen(
                 .statusBarsPadding()
                 .navigationBarsPadding()
         ) {
-            // Cabecera con mesa y botón de Chat
+            // Cabecera con mesa, acceso a Estado y botón de Chat
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 color = SuperficieCartaOscura,
@@ -235,24 +250,64 @@ fun TableOrderMenuScreen(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Carta interactiva de comanda",
+                            text = "Carta de comanda",
                             color = TextoSecundario,
                             fontSize = 12.sp
                         )
                     }
 
-                    // Botón de Consulta al Mozo (Punto 11)
-                    Button(
-                        onClick = onAbrirChat,
-                        shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = BotonPrimario,
-                            contentColor = TextoSobreBoton
-                        ),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("💬 Consulta al mozo", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        // Botón de Estado de Pedido (Punto 12)
+                        Button(
+                            onClick = onVerEstadoPedido,
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = SuperficieCarta,
+                                contentColor = MarronOscuro
+                            ),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, BeigeTostado),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                        ) {
+                            Text("📋 Estado", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        }
+
+                        // Botón de Consulta al Mozo (Punto 11)
+                        Button(
+                            onClick = onAbrirChat,
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = BotonPrimario,
+                                contentColor = TextoSobreBoton
+                            ),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                        ) {
+                            Text("💬 Mozo", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        }
                     }
+                }
+            }
+
+            // Banner informativo de comanda para todos los comensales (Punto 12)
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = SuperficieCarta.copy(alpha = 0.85f),
+                border = androidx.compose.foundation.BorderStroke(0.5.dp, BeigeTostado.copy(alpha = 0.5f))
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "🍽️ Comanda para todos los comensales · Mesa N° ${mesa.numero}",
+                        color = MarronOscuro,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
             }
 
@@ -439,37 +494,51 @@ fun TableOrderMenuScreen(
                 modifier = Modifier.fillMaxWidth(),
                 color = SuperficieCartaOscura,
                 shadowElevation = 8.dp,
-                shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
+                shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, BeigeTostado.copy(alpha = 0.6f))
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Column {
-                        Text(
-                            text = "Total: $${String.format("%.2f", totalAcumulado)}",
-                            color = MarronOscuro,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                        if (tiempoMaximoMinutos > 0) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.Bottom) {
                             Text(
-                                text = "⏱ Tiempo aprox: ~$tiempoMaximoMinutos min",
+                                text = "TOTAL: ",
                                 color = TextoSecundario,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(bottom = 2.dp)
+                            )
+                            Text(
+                                text = "$${String.format("%.2f", totalAcumulado)}",
+                                color = NaranjaTermacota,
+                                fontSize = 22.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = if (tiempoMaximoMinutos > 0) "⏱ Estimado: ~$tiempoMaximoMinutos min" else "⏱ Estimado: 0 min",
+                                color = MarronOscuro,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
-                        } else {
-                            Text(
-                                text = "Sin productos seleccionados",
-                                color = TextoSecundario,
-                                fontSize = 12.sp
-                            )
+                            val totalUnidades = listaItemsPedido.sumOf { it.cantidad }
+                            if (totalUnidades > 0) {
+                                Text(
+                                    text = " · $totalUnidades un.",
+                                    color = TextoSecundario,
+                                    fontSize = 11.sp
+                                )
+                            }
                         }
                     }
+
+                    Spacer(Modifier.width(8.dp))
 
                     Button(
                         onClick = { dialogoConfirmacion = true },
@@ -481,7 +550,7 @@ fun TableOrderMenuScreen(
                             disabledContainerColor = BeigeTostado.copy(alpha = 0.5f),
                             disabledContentColor = TextoSecundario.copy(alpha = 0.6f)
                         ),
-                        modifier = Modifier.height(44.dp)
+                        modifier = Modifier.height(46.dp)
                     ) {
                         Text("Confirmar Pedido", fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     }
