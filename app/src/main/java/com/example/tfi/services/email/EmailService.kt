@@ -350,6 +350,7 @@ object EmailService {
             conn.requestMethod = "POST"
             conn.setRequestProperty("Authorization", "Bearer $RESEND_API_KEY")
             conn.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            conn.setRequestProperty("User-Agent", "SaboresRestauranteApp/1.0 (Android)")
             conn.doOutput = true
             conn.connectTimeout = 12000
             conn.readTimeout = 12000
@@ -382,6 +383,7 @@ object EmailService {
                     connFallback.requestMethod = "POST"
                     connFallback.setRequestProperty("Authorization", "Bearer $RESEND_API_KEY")
                     connFallback.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                    connFallback.setRequestProperty("User-Agent", "SaboresRestauranteApp/1.0 (Android)")
                     connFallback.doOutput = true
                     connFallback.connectTimeout = 12000
                     connFallback.readTimeout = 12000

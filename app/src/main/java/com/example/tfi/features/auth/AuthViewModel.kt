@@ -89,7 +89,26 @@ class AuthViewModel : ViewModel() {
                 }
 
                 // 2. Obtener perfil
-                val perfil = PerfilRepository.getPorEmail(emailNorm)
+                var perfil = PerfilRepository.getPorEmail(emailNorm)
+
+                if (perfil == null && perfilMock != null) {
+                    perfil = Perfil(
+                        id = "mock-${perfilMock.name.lowercase()}",
+                        nombres = perfilMock.nombreVisible,
+                        apellidos = "CodeSquad",
+                        email = perfilMock.emailPrueba,
+                        rol = when (perfilMock) {
+                            PerfilRapido.DUENO -> "dueno"
+                            PerfilRapido.SUPERVISOR -> "supervisor"
+                            PerfilRapido.METRE -> "metre"
+                            PerfilRapido.MOZO -> "mozo"
+                            PerfilRapido.COCINERO -> "cocinero"
+                            PerfilRapido.CANTINERO -> "cantinero"
+                            PerfilRapido.CLIENTE -> "cliente_registrado"
+                        },
+                        estado = "aprobado"
+                    )
+                }
 
                 if (perfil == null) {
                     _uiState.value = AuthUiState.Error("No se encontró un usuario con ese email.")

@@ -66,29 +66,45 @@ object PerfilRepository {
     /** Obtiene un perfil por su email (para login sin auth). */
     suspend fun getPorEmail(email: String): Perfil? {
         val norm = email.trim().lowercase()
-        val local = perfilesLocales.firstOrNull { it.email.equals(norm, ignoreCase = true) }
-        if (local != null) return local
-
         return try {
-            db.from("perfiles")
+            val remoto = db.from("perfiles")
                 .select { filter { eq("email", norm) } }
-                .decodeSingleOrNull()
+                .decodeSingleOrNull<Perfil>()
+            if (remoto != null) {
+                val index = perfilesLocales.indexOfFirst { it.id == remoto.id || it.email.equals(norm, ignoreCase = true) }
+                if (index != -1) {
+                    perfilesLocales[index] = remoto
+                } else {
+                    perfilesLocales.add(remoto)
+                }
+                remoto
+            } else {
+                perfilesLocales.firstOrNull { it.email.equals(norm, ignoreCase = true) }
+            }
         } catch (e: Exception) {
-            null
+            perfilesLocales.firstOrNull { it.email.equals(norm, ignoreCase = true) }
         }
     }
 
     /** Obtiene un perfil por su ID. */
     suspend fun getPorId(id: String): Perfil? {
-        val local = perfilesLocales.firstOrNull { it.id == id }
-        if (local != null) return local
-
         return try {
-            db.from("perfiles")
+            val remoto = db.from("perfiles")
                 .select { filter { eq("id", id) } }
-                .decodeSingleOrNull()
+                .decodeSingleOrNull<Perfil>()
+            if (remoto != null) {
+                val index = perfilesLocales.indexOfFirst { it.id == remoto.id }
+                if (index != -1) {
+                    perfilesLocales[index] = remoto
+                } else {
+                    perfilesLocales.add(remoto)
+                }
+                remoto
+            } else {
+                perfilesLocales.firstOrNull { it.id == id }
+            }
         } catch (e: Exception) {
-            null
+            perfilesLocales.firstOrNull { it.id == id }
         }
     }
 
