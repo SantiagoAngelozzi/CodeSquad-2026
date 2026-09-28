@@ -13,6 +13,8 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.*
@@ -239,7 +241,7 @@ fun TableOrderMenuScreen(
                         )
                     }
 
-                    // Botón de Chat con el Mozo
+                    // Botón de Consulta al Mozo (Punto 11)
                     Button(
                         onClick = onAbrirChat,
                         shape = RoundedCornerShape(10.dp),
@@ -249,12 +251,20 @@ fun TableOrderMenuScreen(
                         ),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                     ) {
-                        Text("💬 Chat Mozo", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text("💬 Consulta al mozo", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
                 }
             }
 
-            // Pestañas de categoría (Todos, Platos, Bebidas)
+            // Pestañas de categoría: Todos, Comidas, Bebidas, Postres (Punto 11)
+            val palabrasClavePostre = listOf("postre", "torta", "flan", "helado", "dulce", "brownie", "tiramisu", "cheesecake", "volcan", "panqueque", "chocotorta", "budin")
+            val esPostre: (Plato) -> Boolean = { p ->
+                val texto = (p.nombre + " " + p.descripcion).lowercase()
+                palabrasClavePostre.any { texto.contains(it) }
+            }
+            val comidas = remember(platos) { platos.filter { !esPostre(it) } }
+            val postres = remember(platos) { platos.filter { esPostre(it) } }
+
             TabRow(
                 selectedTabIndex = pestañaSeleccionada,
                 containerColor = SuperficieCarta,
@@ -264,25 +274,31 @@ fun TableOrderMenuScreen(
                 Tab(
                     selected = pestañaSeleccionada == 0,
                     onClick = { pestañaSeleccionada = 0 },
-                    text = { Text("Todos", fontWeight = FontWeight.Bold) }
+                    text = { Text("Todos (${platos.size + bebidas.size})", fontWeight = FontWeight.Bold, fontSize = 11.sp) }
                 )
                 Tab(
                     selected = pestañaSeleccionada == 1,
                     onClick = { pestañaSeleccionada = 1 },
-                    text = { Text("Platos (${platos.size})", fontWeight = FontWeight.Bold) }
+                    text = { Text("Comidas (${comidas.size})", fontWeight = FontWeight.Bold, fontSize = 11.sp) }
                 )
                 Tab(
                     selected = pestañaSeleccionada == 2,
                     onClick = { pestañaSeleccionada = 2 },
-                    text = { Text("Bebidas (${bebidas.size})", fontWeight = FontWeight.Bold) }
+                    text = { Text("Bebidas (${bebidas.size})", fontWeight = FontWeight.Bold, fontSize = 11.sp) }
+                )
+                Tab(
+                    selected = pestañaSeleccionada == 3,
+                    onClick = { pestañaSeleccionada = 3 },
+                    text = { Text("Postres (${postres.size})", fontWeight = FontWeight.Bold, fontSize = 11.sp) }
                 )
             }
 
-            // Lista con 2 ítems por scroll
-            val itemsAMostrar = remember(pestañaSeleccionada, platos, bebidas) {
+            // Lista con 2 ítems por scroll o productos según pestaña seleccionada
+            val itemsAMostrar = remember(pestañaSeleccionada, platos, bebidas, comidas, postres) {
                 when (pestañaSeleccionada) {
-                    1 -> platos.map { ProductoItem(it.id, "plato", it.nombre, it.descripcion, it.precio, it.tiempoElaboracionMin, obtenerFotosDisponibles(it.foto1Url, it.foto2Url, it.foto3Url, it.nombre)) }
+                    1 -> comidas.map { ProductoItem(it.id, "plato", it.nombre, it.descripcion, it.precio, it.tiempoElaboracionMin, obtenerFotosDisponibles(it.foto1Url, it.foto2Url, it.foto3Url, it.nombre)) }
                     2 -> bebidas.map { ProductoItem(it.id, "bebida", it.nombre, it.descripcion, it.precio, it.tiempoElaboracionMin, obtenerFotosDisponibles(it.foto1Url, it.foto2Url, it.foto3Url, it.nombre)) }
+                    3 -> postres.map { ProductoItem(it.id, "plato", it.nombre, it.descripcion, it.precio, it.tiempoElaboracionMin, obtenerFotosDisponibles(it.foto1Url, it.foto2Url, it.foto3Url, it.nombre)) }
                     else -> {
                         val lp = platos.map { ProductoItem(it.id, "plato", it.nombre, it.descripcion, it.precio, it.tiempoElaboracionMin, obtenerFotosDisponibles(it.foto1Url, it.foto2Url, it.foto3Url, it.nombre)) }
                         val lb = bebidas.map { ProductoItem(it.id, "bebida", it.nombre, it.descripcion, it.precio, it.tiempoElaboracionMin, obtenerFotosDisponibles(it.foto1Url, it.foto2Url, it.foto3Url, it.nombre)) }
@@ -515,7 +531,7 @@ private fun CardProductoCompacta(
                 .fillMaxSize()
                 .padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
-            // Carrusel de fotos
+            // Carrusel individual de fotos (Punto 11: 3 imágenes individuales, centradas, sin recortes ni texto encima)
             val fotos = if (producto.fotos.isEmpty()) {
                 obtenerFotosDisponibles(null, null, null, producto.nombre)
             } else {
@@ -523,47 +539,128 @@ private fun CardProductoCompacta(
             }
             if (fotos.isNotEmpty()) {
                 val pagerState = rememberPagerState(pageCount = { fotos.size })
-                Box(
+                val coroutineScope = rememberCoroutineScope()
+
+                Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f)
+                        .weight(1f),
+                    shape = RoundedCornerShape(14.dp),
+                    color = FondoApp.copy(alpha = 0.5f),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, BeigeTostado.copy(alpha = 0.5f))
                 ) {
-                    HorizontalPager(
-                        state = pagerState,
-                        modifier = Modifier.fillMaxSize()
-                    ) { page ->
-                        val url = fotos[page]
-                        AsyncImage(
-                            model = obtenerModeloImagen(url),
-                            contentDescription = producto.nombre,
-                            placeholder = painterResource(id = R.drawable.logo),
-                            error = painterResource(id = R.drawable.logo),
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .clip(RoundedCornerShape(12.dp))
-                                .clickable { onFotoClick(url) },
-                            contentScale = ContentScale.Crop
-                        )
-                    }
-
-                    if (fotos.size > 1) {
-                        Row(
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .padding(bottom = 6.dp)
-                                .background(MarronOscuro.copy(alpha = 0.65f), RoundedCornerShape(8.dp))
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(5.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            repeat(fotos.size) { index ->
-                                val activo = pagerState.currentPage == index
-                                Box(
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        HorizontalPager(
+                            state = pagerState,
+                            modifier = Modifier.fillMaxSize(),
+                            pageSpacing = 0.dp
+                        ) { page ->
+                            val url = fotos[page]
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                AsyncImage(
+                                    model = obtenerModeloImagen(url),
+                                    contentDescription = "${producto.nombre} - Foto ${page + 1}",
+                                    placeholder = painterResource(id = R.drawable.logo),
+                                    error = painterResource(id = R.drawable.logo),
                                     modifier = Modifier
-                                        .size(if (activo) 7.dp else 5.dp)
-                                        .clip(CircleShape)
-                                        .background(if (activo) NaranjaTermacota else CremaClaro.copy(alpha = 0.7f))
+                                        .fillMaxSize()
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .clickable { onFotoClick(url) },
+                                    contentScale = ContentScale.Crop
                                 )
+                            }
+                        }
+
+                        // Indicador de foto en esquina superior derecha
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = MarronOscuro.copy(alpha = 0.75f),
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(8.dp)
+                        ) {
+                            Text(
+                                text = "${pagerState.currentPage + 1}/${fotos.size}",
+                                color = CremaClaro,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                            )
+                        }
+
+                        // Flecha anterior
+                        if (pagerState.currentPage > 0) {
+                            Surface(
+                                onClick = {
+                                    coroutineScope.launch {
+                                        pagerState.animateScrollToPage(pagerState.currentPage - 1)
+                                    }
+                                },
+                                shape = CircleShape,
+                                color = SuperficieCartaOscura.copy(alpha = 0.85f),
+                                shadowElevation = 3.dp,
+                                modifier = Modifier
+                                    .align(Alignment.CenterStart)
+                                    .padding(start = 6.dp)
+                                    .size(32.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = "Foto previa",
+                                    tint = MarronOscuro,
+                                    modifier = Modifier.padding(6.dp)
+                                )
+                            }
+                        }
+
+                        // Flecha siguiente
+                        if (pagerState.currentPage < fotos.size - 1) {
+                            Surface(
+                                onClick = {
+                                    coroutineScope.launch {
+                                        pagerState.animateScrollToPage(pagerState.currentPage + 1)
+                                    }
+                                },
+                                shape = CircleShape,
+                                color = SuperficieCartaOscura.copy(alpha = 0.85f),
+                                shadowElevation = 3.dp,
+                                modifier = Modifier
+                                    .align(Alignment.CenterEnd)
+                                    .padding(end = 6.dp)
+                                    .size(32.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                    contentDescription = "Foto siguiente",
+                                    tint = MarronOscuro,
+                                    modifier = Modifier.padding(6.dp)
+                                )
+                            }
+                        }
+
+                        // Puntos inferiores centrados
+                        if (fotos.size > 1) {
+                            Row(
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .padding(bottom = 6.dp)
+                                    .background(MarronOscuro.copy(alpha = 0.65f), RoundedCornerShape(8.dp))
+                                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                repeat(fotos.size) { index ->
+                                    val activo = pagerState.currentPage == index
+                                    Box(
+                                        modifier = Modifier
+                                            .size(if (activo) 7.dp else 5.dp)
+                                            .clip(CircleShape)
+                                            .background(if (activo) NaranjaTermacota else CremaClaro.copy(alpha = 0.7f))
+                                    )
+                                }
                             }
                         }
                     }

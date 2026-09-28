@@ -185,17 +185,20 @@ private fun AppFlow(
             }
             "CHAT" -> {
                 if (perfil != null && !extraId.isNullOrBlank()) {
-                    val num = if (extraNumero > 0) extraNumero else 1
-                    val mesaObj = Mesa(
-                        id = extraId,
-                        numero = num,
-                        cantidadComensales = 4,
-                        tipo = "estandar",
-                        disponibilidad = "ocupada",
-                        codigoQr = "MESA:$num",
-                        fotoUrl = ""
-                    )
-                    pantalla = Pantalla.ChatMesa(mesaObj, perfil, desdeHome = true)
+                    scope.launch {
+                        val real = MesaRepository.getPorId(extraId)
+                        val num = real?.numero ?: if (extraNumero > 0) extraNumero else 1
+                        val mesaObj = real ?: Mesa(
+                            id = extraId,
+                            numero = num,
+                            cantidadComensales = 4,
+                            tipo = "estandar",
+                            disponibilidad = "ocupada",
+                            codigoQr = "MESA:$num",
+                            fotoUrl = ""
+                        )
+                        pantalla = Pantalla.ChatMesa(mesaObj, perfil, desdeHome = true)
+                    }
                 }
             }
             "MESA_ASIGNADA" -> {
@@ -559,6 +562,9 @@ private fun HomePlaceholder(
     var mostrarDialogoMesaChat by remember { mutableStateOf(false) }
     var listaMesasChat by remember { mutableStateOf<List<Mesa>>(emptyList()) }
     var cargandoMesasChat by remember { mutableStateOf(false) }
+    var dialogoConsultaSinMesa by remember { mutableStateOf(false) }
+    var mesaAsignadaNumero by remember { mutableStateOf<Int?>(null) }
+    var mesaAsignadaObj by remember { mutableStateOf<Mesa?>(null) }
 
     val (iconoRes, descripcion) = when (perfil.rol) {
         "dueno"              -> R.drawable.dueno to "Podés gestionar empleados, mesas, ver reportes y aprobar clientes."
@@ -661,12 +667,22 @@ private fun HomePlaceholder(
             }
 
             if (perfil.rol == "cliente_registrado" || perfil.rol == "cliente_anonimo") {
-                var mesaAsignadaNumero by remember { mutableStateOf<Int?>(null) }
                 LaunchedEffect(Unit) {
                     val entrada = WaitlistRepository.getEntradaActiva(perfil.id, perfil.nombreCompleto)
-                    if (entrada != null && entrada.estado == "asignada" && entrada.mesaId != null) {
-                        val mesaObj = MesaRepository.getPorId(entrada.mesaId)
-                        mesaAsignadaNumero = mesaObj?.numero ?: 1
+                    val mId = SessionManager.mesaAsignadaId ?: entrada?.mesaId
+                    if (!mId.isNullOrBlank()) {
+                        val mesaObj = MesaRepository.getPorId(mId)
+                        val num = mesaObj?.numero ?: SessionManager.numeroMesaAsignada ?: 1
+                        mesaAsignadaNumero = num
+                        mesaAsignadaObj = mesaObj ?: Mesa(
+                            id = mId,
+                            numero = num,
+                            cantidadComensales = 4,
+                            tipo = "estandar",
+                            disponibilidad = "ocupada",
+                            codigoQr = "MESA:$num",
+                            fotoUrl = ""
+                        )
                     }
                 }
                 mesaAsignadaNumero?.let { numMesa ->
@@ -677,33 +693,41 @@ private fun HomePlaceholder(
                         border = androidx.compose.foundation.BorderStroke(1.5.dp, ExitoVerde),
                         shadowElevation = 2.dp
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "¡Mesa N° $numMesa Asignada!",
-                                    color = ExitoVerde,
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(
-                                    text = "Acercate a tu mesa y escaneá su código QR para sentarte.",
-                                    color = MarronOscuro,
-                                    fontSize = 13.sp
-                                )
-                            }
-                            Spacer(Modifier.width(8.dp))
-                            Button(
-                                onClick = onEscanearMesa,
-                                shape = RoundedCornerShape(8.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = ExitoVerde, contentColor = CremaClaro)
+                        Column(modifier = Modifier.padding(14.dp)) {
+                            Text(
+                                text = "¡Mesa N° $numMesa Asignada!",
+                                color = ExitoVerde,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "Acercate a tu mesa o hacé una consulta rápida al mozo.",
+                                color = MarronOscuro,
+                                fontSize = 13.sp
+                            )
+                            Spacer(Modifier.height(10.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text("Escanear", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                Button(
+                                    onClick = onEscanearMesa,
+                                    shape = RoundedCornerShape(8.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = ExitoVerde, contentColor = CremaClaro),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text("Escanear Mesa", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                }
+                                Button(
+                                    onClick = {
+                                        mesaAsignadaObj?.let { onAbrirChatMozo(it) }
+                                    },
+                                    shape = RoundedCornerShape(8.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = BotonPrimario, contentColor = TextoSobreBoton),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text("💬 Consulta mozo", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                }
                             }
                         }
                     }
@@ -1014,6 +1038,27 @@ private fun HomePlaceholder(
                                 onClick = { onNavigateToLista("bebida") }
                             )
                         }
+                        Spacer(Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            val tieneMesa = mesaAsignadaNumero != null
+                            BotonAccionCuadrado(
+                                numero = 5,
+                                titulo = if (tieneMesa) "Consulta al\nMozo (Mesa $mesaAsignadaNumero)" else "Consulta al\nMozo",
+                                iconoRes = R.drawable.mozo,
+                                modifier = Modifier.weight(0.5f),
+                                onClick = {
+                                    if (tieneMesa && mesaAsignadaObj != null) {
+                                        onAbrirChatMozo(mesaAsignadaObj!!)
+                                    } else {
+                                        dialogoConsultaSinMesa = true
+                                    }
+                                }
+                            )
+                            Spacer(Modifier.weight(0.5f))
+                        }
                     }
                 }
             }
@@ -1131,6 +1176,14 @@ private fun HomePlaceholder(
                 }
             }
         }
+
+        CustomDialog(
+            visible = dialogoConsultaSinMesa,
+            tipo = TipoDialogo.INFORMACION,
+            titulo = "Consulta al Mozo",
+            mensaje = "Para hacer una consulta rápida al mozo debés tener una mesa asignada por el Mètre. Por favor solicitá una mesa anotándote en la lista de espera.",
+            onAceptar = { dialogoConsultaSinMesa = false }
+        )
     }
 }
 

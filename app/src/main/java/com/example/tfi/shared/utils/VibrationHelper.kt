@@ -38,6 +38,13 @@ object VibrationHelper {
         vibrar(context, duracionMs = 50L)
     }
 
+    /**
+     * Vibración táctil corta para pulsación de botón (30ms suave).
+     */
+    fun vibrarBoton(context: Context) {
+        vibrar(context, duracionMs = 30L)
+    }
+
     // --- Métodos internos ---
 
     private fun vibrar(context: Context, duracionMs: Long) {

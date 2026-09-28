@@ -72,26 +72,31 @@ class AppNotificationService : Service() {
                             }
                         }
 
-                        "mozo" -> {
+                        "mozo", "dueno", "supervisor" -> {
                             // Punto 12: Aviso al Mozo de nueva comanda enviada por una mesa
-                            val comandas = PedidoRepository.getPedidosPendientes()
-                            for (pedido in comandas) {
-                                if (!pedidosMozoNotificados.contains(pedido.id)) {
-                                    pedidosMozoNotificados.add(pedido.id)
-                                    NotificationService.notificarNuevoPedido(applicationContext, pedido.numeroMesa)
+                            if (rol == "mozo") {
+                                val comandas = PedidoRepository.getPedidosPendientes()
+                                for (pedido in comandas) {
+                                    if (!pedidosMozoNotificados.contains(pedido.id)) {
+                                        pedidosMozoNotificados.add(pedido.id)
+                                        NotificationService.notificarNuevoPedido(applicationContext, pedido.numeroMesa)
+                                    }
                                 }
                             }
 
-                            // Punto 11: Aviso al Mozo de nuevos mensajes enviados por clientes desde cualquier mesa
-                            val ultimosMensajes = ChatRepository.getUltimosMensajes(limit = 10)
+                            // Punto 11: Aviso a los Mozos de nuevas consultas enviadas por comensales (Dispositivo 1 y 4)
+                            val ultimosMensajes = ChatRepository.getUltimosMensajes(limit = 15)
                             for (msg in ultimosMensajes) {
                                 if (!msg.esMozo && !chatNotificados.contains(msg.id)) {
                                     chatNotificados.add(msg.id)
+                                    val numMesa = MesaRepository.getPorId(msg.mesaId)?.numero
                                     NotificationService.notificarMensajeChat(
                                         context = applicationContext,
                                         remitente = msg.remitenteNombre,
                                         mensaje = msg.mensaje,
-                                        mesaId = msg.mesaId
+                                        mesaId = msg.mesaId,
+                                        numeroMesa = numMesa,
+                                        esRespuestaMozo = false
                                     )
                                 }
                             }
@@ -108,7 +113,7 @@ class AppNotificationService : Service() {
                             }
 
                             // Punto 13: Notificaciones al cliente sobre aprobación o rechazo de su comanda
-                            val mesaId = SessionManager.mesaAsignadaId
+                            val mesaId = SessionManager.mesaAsignadaId ?: entradaActiva?.mesaId
                             if (!mesaId.isNullOrBlank()) {
                                 val ultimoPedido = PedidoRepository.getUltimoPedidoMesa(mesaId)
                                 if (ultimoPedido != null) {
@@ -127,17 +132,19 @@ class AppNotificationService : Service() {
                                     }
                                 }
 
-                                // Punto 11: Notificación al cliente de respuesta del mozo
+                                // Punto 11: Notificación push al cliente de respuesta del mozo (con nombre de mozo y fecha)
                                 val mensajes = ChatRepository.getMensajesPorMesa(mesaId)
+                                val numMesa = SessionManager.numeroMesaAsignada ?: MesaRepository.getPorId(mesaId)?.numero ?: 1
                                 for (msg in mensajes) {
                                     if (msg.esMozo && !chatNotificados.contains(msg.id)) {
                                         chatNotificados.add(msg.id)
                                         NotificationService.notificarMensajeChat(
                                             context = applicationContext,
-                                            remitente = "Mozo",
+                                            remitente = msg.remitenteNombre,
                                             mensaje = msg.mensaje,
                                             mesaId = mesaId,
-                                            numeroMesa = SessionManager.numeroMesaAsignada
+                                            numeroMesa = numMesa,
+                                            esRespuestaMozo = true
                                         )
                                     }
                                 }

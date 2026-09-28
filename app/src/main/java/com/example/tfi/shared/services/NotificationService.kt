@@ -202,19 +202,28 @@ object NotificationService {
         remitente: String,
         mensaje: String,
         mesaId: String? = null,
-        numeroMesa: Int? = null
+        numeroMesa: Int? = null,
+        esRespuestaMozo: Boolean = false
     ) {
-        val titulo = if (remitente.equals("mozo", ignoreCase = true)) {
-            "Mozo · Sabores"
-        } else if (numeroMesa != null && numeroMesa > 0) {
-            "Mensaje de Mesa $numeroMesa"
-        } else {
-            "Mensaje de $remitente"
+        val titulo = when {
+            esRespuestaMozo -> {
+                val nombre = if (remitente.isNotBlank() && !remitente.equals("mozo", ignoreCase = true)) "Mozo $remitente" else "El mozo"
+                val mesaTxt = if (numeroMesa != null && numeroMesa > 0) " · Mesa $numeroMesa" else ""
+                "$nombre respondió$mesaTxt"
+            }
+            remitente.equals("mozo", ignoreCase = true) -> {
+                val mesaTxt = if (numeroMesa != null && numeroMesa > 0) " · Mesa $numeroMesa" else ""
+                "Respuesta del Mozo$mesaTxt"
+            }
+            numeroMesa != null && numeroMesa > 0 -> "Consulta Mesa N° $numeroMesa ($remitente)"
+            else -> "Consulta de $remitente"
         }
+
+        val notifId = 5000 + ((numeroMesa ?: 1) * 100) + ((System.currentTimeMillis() / 1000) % 90).toInt()
 
         mostrarNotificacion(
             context = context,
-            id = 5000 + (numeroMesa ?: 1),
+            id = notifId,
             titulo = titulo,
             mensaje = mensaje,
             pantallaDestino = "CHAT",
