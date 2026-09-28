@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -24,6 +25,7 @@ import com.example.tfi.core.theme.*
 import com.example.tfi.features.client_register.ClientRegisterUiState
 import com.example.tfi.features.client_register.ClientRegisterViewModel
 import com.example.tfi.shared.components.*
+import com.example.tfi.shared.utils.VibrationHelper
 import com.example.tfi.shared.utils.obtenerModeloImagen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -39,8 +41,10 @@ fun ClientApprovalScreen(
     onVolver: () -> Unit,
     viewModel: ClientRegisterViewModel = viewModel()
 ) {
+    val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
     val clientesPendientes by viewModel.clientesPendientes.collectAsState()
+    val cargandoInicial by viewModel.cargandoInicial.collectAsState()
 
     var clienteSeleccionadoParaAprobar by remember { mutableStateOf<Perfil?>(null) }
     var clienteSeleccionadoParaRechazar by remember { mutableStateOf<Perfil?>(null) }
@@ -49,16 +53,17 @@ fun ClientApprovalScreen(
 
     var fotoParaAmpliar by remember { mutableStateOf<String?>(null) }
     var dialogoError by remember { mutableStateOf<String?>(null) }
+    var dialogoExito by remember { mutableStateOf<String?>(null) }
 
     val scope = rememberCoroutineScope()
 
     // Polling en tiempo real para reflejar nuevas solicitudes al instante
     DisposableEffect(Unit) {
-        viewModel.cargarClientesPendientes()
+        viewModel.cargarClientesPendientes(esCargaInicial = true)
         val job = scope.launch {
             while (isActive) {
                 delay(3000)
-                viewModel.cargarClientesPendientes()
+                viewModel.cargarClientesPendientes(esCargaInicial = false)
             }
         }
         onDispose {
@@ -67,15 +72,24 @@ fun ClientApprovalScreen(
     }
 
     LaunchedEffect(uiState) {
-        if (uiState is ClientRegisterUiState.Error) {
-            dialogoError = (uiState as ClientRegisterUiState.Error).mensaje
+        when (val estado = uiState) {
+            is ClientRegisterUiState.Error -> {
+                VibrationHelper.vibrarError(context)
+                dialogoError = estado.mensaje
+            }
+            is ClientRegisterUiState.Success -> {
+                VibrationHelper.vibrarExito(context)
+                dialogoExito = "La solicitud fue procesada correctamente y se notificó al cliente."
+                viewModel.resetearEstado()
+            }
+            else -> Unit
         }
     }
 
-    // Spinner mientras se ejecuta una operación
+    // Spinner durante la carga inicial o mientras se ejecuta una operación
     CompanySpinner(
-        visible = uiState is ClientRegisterUiState.Loading,
-        mensaje = "Procesando solicitud...",
+        visible = cargandoInicial || uiState is ClientRegisterUiState.Loading,
+        mensaje = if (cargandoInicial) "Cargando clientes pendientes..." else "Procesando solicitud...",
         onDismissRequest = {}
     )
 
@@ -164,6 +178,7 @@ fun ClientApprovalScreen(
                         Button(
                             onClick = {
                                 if (motivoRechazoTexto.trim().isBlank()) {
+                                    VibrationHelper.vibrarError(context)
                                     errorMotivo = "Debés ingresar el motivo del rechazo."
                                     return@Button
                                 }
@@ -205,6 +220,19 @@ fun ClientApprovalScreen(
         )
     }
 
+    // Diálogo de éxito
+    dialogoExito?.let { mensaje ->
+        CustomDialog(
+            visible = true,
+            tipo = TipoDialogo.EXITO,
+            titulo = "Operación exitosa",
+            mensaje = mensaje,
+            onAceptar = {
+                dialogoExito = null
+            }
+        )
+    }
+
     BackHandler {
         onVolver()
     }
@@ -239,7 +267,7 @@ fun ClientApprovalScreen(
             modifier = Modifier.padding(start = 8.dp, top = 4.dp, bottom = 12.dp)
         )
 
-        if (clientesPendientes.isEmpty() && uiState !is ClientRegisterUiState.Loading) {
+        if (!cargandoInicial && clientesPendientes.isEmpty() && uiState !is ClientRegisterUiState.Loading) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()

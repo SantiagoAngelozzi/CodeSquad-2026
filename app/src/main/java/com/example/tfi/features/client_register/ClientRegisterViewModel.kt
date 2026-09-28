@@ -39,6 +39,9 @@ class ClientRegisterViewModel : ViewModel() {
     private val _clientesPendientes = MutableStateFlow<List<Perfil>>(emptyList())
     val clientesPendientes: StateFlow<List<Perfil>> = _clientesPendientes.asStateFlow()
 
+    private val _cargandoInicial = MutableStateFlow(true)
+    val cargandoInicial: StateFlow<Boolean> = _cargandoInicial.asStateFlow()
+
     /**
      * Registra un nuevo cliente en estado PENDIENTE.
      * Sube su foto de perfil y crea el usuario en Supabase Auth y en la tabla perfiles.
@@ -146,8 +149,9 @@ class ClientRegisterViewModel : ViewModel() {
     }
 
     /** Carga los clientes en estado PENDIENTE para la pantalla de aprobación. */
-    fun cargarClientesPendientes() {
+    fun cargarClientesPendientes(esCargaInicial: Boolean = false) {
         viewModelScope.launch {
+            if (esCargaInicial) _cargandoInicial.value = true
             try {
                 val todos = PerfilRepository.getClientes()
                 _clientesPendientes.value = todos.filter { it.estado == "pendiente" }
@@ -155,6 +159,8 @@ class ClientRegisterViewModel : ViewModel() {
                 _uiState.value = ClientRegisterUiState.Error(
                     "Error al cargar clientes pendientes: ${e.message}"
                 )
+            } finally {
+                if (esCargaInicial) _cargandoInicial.value = false
             }
         }
     }
