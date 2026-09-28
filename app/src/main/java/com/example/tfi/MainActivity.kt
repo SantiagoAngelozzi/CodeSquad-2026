@@ -442,7 +442,8 @@ private fun AppFlow(
         )
 
         is Pantalla.ListaMesas -> TablesListScreen(
-            onVolver = { pantalla = Pantalla.Home(p.perfil) }
+            onVolver = { pantalla = Pantalla.Home(p.perfil) },
+            onDarDeAltaMesa = { pantalla = Pantalla.AltaMesa(p.perfil) }
         )
 
         // --- Nuevos flujos Sprint 3 ---

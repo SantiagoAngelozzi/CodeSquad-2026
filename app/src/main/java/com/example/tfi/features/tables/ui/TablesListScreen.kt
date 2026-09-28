@@ -47,6 +47,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun TablesListScreen(
     onVolver: () -> Unit,
+    onDarDeAltaMesa: () -> Unit = {},
     viewModel: TableViewModel = viewModel()
 ) {
     val context = LocalContext.current
@@ -56,6 +57,7 @@ fun TablesListScreen(
 
     var filtroSeleccionado by remember { mutableStateOf("TODAS") } // "TODAS", "LIBRES", "OCUPADAS"
     var mesaParaDesocupar by remember { mutableStateOf<MesaConOcupante?>(null) }
+    var mesaParaEliminar by remember { mutableStateOf<MesaConOcupante?>(null) }
     var qrMesaParaMostrar by remember { mutableStateOf<Mesa?>(null) }
     var dialogoError by remember { mutableStateOf<String?>(null) }
 
@@ -106,7 +108,7 @@ fun TablesListScreen(
             tipo = TipoDialogo.CONFIRMACION,
             titulo = "¿Desocupar Mesa N° ${item.mesa.numero}?",
             mensaje = "¿Deseás retirar a $nombreComensal de la Mesa N° ${item.mesa.numero} y dejarla libre para nuevos clientes?",
-            textBotonOk = "Desocupar y Liberar",
+            textBotonOk = "Liberar",
             textBotonCancel = "Cancelar",
             onAceptar = {
                 val mesaId = item.mesa.id
@@ -115,6 +117,25 @@ fun TablesListScreen(
                 viewModel.desocuparMesaYQuitarCliente(mesaId)
             },
             onCancelar = { mesaParaDesocupar = null }
+        )
+    }
+
+    // Modal de confirmación para eliminar mesa permanentemente
+    mesaParaEliminar?.let { item ->
+        CustomDialog(
+            visible = true,
+            tipo = TipoDialogo.CONFIRMACION,
+            titulo = "¿Eliminar Mesa N° ${item.mesa.numero}?",
+            mensaje = "¿Estás seguro de que deseas eliminar permanentemente la Mesa N° ${item.mesa.numero} del restaurante? Esta acción no se puede deshacer.",
+            textBotonOk = "Eliminar",
+            textBotonCancel = "Cancelar",
+            onAceptar = {
+                val mesaId = item.mesa.id
+                mesaParaEliminar = null
+                VibrationHelper.vibrarExito(context)
+                viewModel.eliminarMesa(mesaId)
+            },
+            onCancelar = { mesaParaEliminar = null }
         )
     }
 
@@ -272,16 +293,31 @@ fun TablesListScreen(
                     color = SuperficieCarta,
                     modifier = Modifier.padding(24.dp)
                 ) {
-                    Text(
-                        text = if (filtroSeleccionado == "LIBRES") "No hay mesas libres en este momento."
-                        else if (filtroSeleccionado == "OCUPADAS") "No hay mesas ocupadas actualmente."
-                        else "No hay mesas registradas en el restaurante.",
-                        color = TextoSecundario,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Medium,
+                    Column(
                         modifier = Modifier.padding(24.dp),
-                        textAlign = TextAlign.Center
-                    )
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Text(
+                            text = if (filtroSeleccionado == "LIBRES") "No hay mesas libres en este momento."
+                            else if (filtroSeleccionado == "OCUPADAS") "No hay mesas ocupadas actualmente."
+                            else "No hay mesas registradas en el restaurante.",
+                            color = TextoSecundario,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Medium,
+                            textAlign = TextAlign.Center
+                        )
+                        Button(
+                            onClick = onDarDeAltaMesa,
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = NaranjaTermacota,
+                                contentColor = CremaClaro
+                            )
+                        ) {
+                            Text("+ Dar de Alta Mesa", fontWeight = FontWeight.Bold)
+                        }
+                    }
                 }
             }
         } else {
@@ -297,8 +333,31 @@ fun TablesListScreen(
                         item = item,
                         onVerQr = { qrMesaParaMostrar = item.mesa },
                         onDesocupar = { mesaParaDesocupar = item },
+                        onEliminar = { mesaParaEliminar = item },
                         onOcuparManual = { viewModel.ocuparMesa(item.mesa.id) }
                     )
+                }
+
+                item {
+                    Spacer(Modifier.height(4.dp))
+                    Button(
+                        onClick = onDarDeAltaMesa,
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = NaranjaTermacota,
+                            contentColor = CremaClaro
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                    ) {
+                        Text(
+                            text = "+ Dar de Alta Nueva Mesa",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp
+                        )
+                    }
+                    Spacer(Modifier.height(16.dp))
                 }
             }
         }
@@ -340,6 +399,7 @@ private fun TarjetaGestionMesa(
     item: MesaConOcupante,
     onVerQr: () -> Unit,
     onDesocupar: () -> Unit,
+    onEliminar: () -> Unit,
     onOcuparManual: () -> Unit
 ) {
     val mesa = item.mesa
@@ -385,18 +445,43 @@ private fun TarjetaGestionMesa(
                     )
                 }
 
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = colorEstado.copy(alpha = 0.12f),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, colorEstado)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(
-                        text = textoEstado,
-                        color = colorEstado,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = colorEstado.copy(alpha = 0.12f),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, colorEstado)
+                    ) {
+                        Text(
+                            text = textoEstado,
+                            color = colorEstado,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
+
+                    // Botón con 'X' para eliminar la mesa
+                    Surface(
+                        shape = CircleShape,
+                        color = ErrorRojo.copy(alpha = 0.10f),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, ErrorRojo.copy(alpha = 0.35f)),
+                        modifier = Modifier
+                            .size(30.dp)
+                            .clip(CircleShape)
+                            .clickable { onEliminar() }
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = "Eliminar Mesa ${mesa.numero}",
+                                tint = ErrorRojo,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
                 }
             }
 

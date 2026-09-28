@@ -185,6 +185,23 @@ class TableViewModel : ViewModel() {
     }
 
     /**
+     * Elimina permanentemente una mesa del salón.
+     */
+    fun eliminarMesa(id: String) {
+        _uiState.value = TableUiState.Loading
+        viewModelScope.launch {
+            try {
+                WaitlistRepository.desocuparMesa(id)
+                MesaRepository.eliminar(id)
+                cargarMesas()
+                _uiState.value = TableUiState.Success
+            } catch (e: Exception) {
+                _uiState.value = TableUiState.Error("Error al eliminar la mesa: ${e.message}")
+            }
+        }
+    }
+
+    /**
      * Busca una mesa por su código QR (escaneado desde la cámara).
      */
     fun buscarPorQr(codigoQr: String) {
