@@ -99,11 +99,19 @@ class AuthViewModel : ViewModel() {
                 // 3. Verificar que el cliente esté aprobado
                 if (perfil.rol == "cliente_registrado" || perfil.rol == "cliente_anonimo") {
                     if (perfil.estado == "rechazado") {
+                        try {
+                            SupabaseClient.client.auth.signOut()
+                        } catch (_: Exception) {}
+                        SessionManager.cerrarSesion()
                         _uiState.value = AuthUiState.Error(
-                            "Tu solicitud de registro ha sido rechazada por la administración."
+                            "Tu solicitud de registro ha sido rechazada por la administración. Revisá tu correo electrónico para conocer el motivo informado."
                         )
                         return@launch
                     } else if (perfil.estado != "aprobado") {
+                        try {
+                            SupabaseClient.client.auth.signOut()
+                        } catch (_: Exception) {}
+                        SessionManager.cerrarSesion()
                         _uiState.value = AuthUiState.Error(
                             "Tu cuenta está pendiente de aprobación. Contactá al encargado."
                         )
