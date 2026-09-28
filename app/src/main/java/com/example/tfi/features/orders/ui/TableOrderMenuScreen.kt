@@ -97,6 +97,7 @@ fun TableOrderMenuScreen(
         when (val estado = uiState) {
             is OrdersUiState.Success -> {
                 dialogoResultado = TipoDialogo.EXITO to "¡Tu pedido fue enviado al mozo! Podés seguir su estado o escribirle por el chat."
+                cantidades = emptyMap()
                 viewModel.resetearEstado()
             }
             is OrdersUiState.Error -> {
@@ -539,6 +540,22 @@ fun TableOrderMenuScreen(
                     }
 
                     Spacer(Modifier.width(8.dp))
+
+                    if (totalAcumulado > 0) {
+                        OutlinedButton(
+                            onClick = { cantidades = emptyMap() },
+                            shape = RoundedCornerShape(10.dp),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, ErrorRojo.copy(alpha = 0.6f)),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = ErrorRojo
+                            ),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                            modifier = Modifier.height(46.dp)
+                        ) {
+                            Text("Limpiar", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        }
+                        Spacer(Modifier.width(6.dp))
+                    }
 
                     Button(
                         onClick = { dialogoConfirmacion = true },

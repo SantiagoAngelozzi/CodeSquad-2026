@@ -708,9 +708,9 @@ private fun HomePlaceholder(
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp),
-                        color = ExitoVerde.copy(alpha = 0.12f),
+                        color = Color(0xFFE5EDE1),
                         border = androidx.compose.foundation.BorderStroke(1.5.dp, ExitoVerde),
-                        shadowElevation = 2.dp
+                        shadowElevation = 0.dp
                     ) {
                         Column(modifier = Modifier.padding(14.dp)) {
                             Text(

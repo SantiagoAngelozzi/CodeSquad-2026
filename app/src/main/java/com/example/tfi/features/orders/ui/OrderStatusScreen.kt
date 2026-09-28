@@ -328,42 +328,42 @@ private fun EstadoBannerCard(
         "pendiente" -> Tuple5(
             "Esperando confirmación del mozo ⏳",
             "Tu comanda fue enviada al mozo. En breve la revisará para habilitar su elaboración en cocina y bar.",
-            SuperficieCartaOscura.copy(alpha = 0.3f),
+            SuperficieCarta,
             BeigeTostado,
             MarronOscuro
         )
         "confirmado" -> Tuple5(
             "¡Comanda confirmada por el mozo! 👨‍🍳",
             "El mozo aprobó el pedido. Ya fue derivado a los sectores de cocina y barra.",
-            ExitoVerde.copy(alpha = 0.15f),
+            Color(0xFFE5EDE1),
             ExitoVerde,
             ExitoVerde
         )
         "en_preparacion" -> Tuple5(
             "En preparación en cocina y barra 🍳🍹",
             "Nuestros chefs y barman están elaborando tus platos y bebidas en este momento.",
-            NaranjaTermacota.copy(alpha = 0.15f),
+            Color(0xFFF3DFD5),
             NaranjaTermacota,
             NaranjaTermacota
         )
         "listo" -> Tuple5(
             "¡Tu pedido está listo para servir! 🍽️",
             "La comida y bebida ya salieron de la cocina. El mozo las está acercando a tu mesa.",
-            ExitoVerde.copy(alpha = 0.2f),
+            Color(0xFFE5EDE1),
             ExitoVerde,
             ExitoVerde
         )
         "entregado" -> Tuple5(
             "Pedido entregado en mesa ✓",
             "¡Que disfrutes tu comida! Si necesitás algo más, podés consultar al mozo o pedir de la carta.",
-            BeigeTostado.copy(alpha = 0.25f),
+            SuperficieCarta,
             BeigeTostado,
             MarronOscuro
         )
         "rechazado" -> Tuple5(
             "Comanda no confirmada por el mozo ⚠️",
             "Motivo: ${pedido.motivoRechazo ?: "Por favor revisá los productos seleccionados."}",
-            ErrorRojo.copy(alpha = 0.15f),
+            Color(0xFFF5D8D6),
             ErrorRojo,
             ErrorRojo
         )
@@ -380,7 +380,7 @@ private fun EstadoBannerCard(
         shape = RoundedCornerShape(14.dp),
         color = colorFondo,
         border = BorderStroke(1.5.dp, colorBorde),
-        shadowElevation = 2.dp,
+        shadowElevation = 0.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
