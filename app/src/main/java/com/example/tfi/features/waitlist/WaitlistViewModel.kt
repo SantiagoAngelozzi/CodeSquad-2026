@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.tfi.core.data.SessionManager
 import com.example.tfi.core.data.SupabaseClient
 import com.example.tfi.core.data.model.EstadoMesa
 import com.example.tfi.core.data.model.ListaEspera
@@ -153,6 +154,13 @@ class WaitlistViewModel : ViewModel() {
         _uiState.value = WaitlistUiState.Loading
         viewModelScope.launch {
             try {
+                // Doble chequeo: verificar que la mesa no tenga ya una asignación activa a otro comensal
+                val comensalActual = WaitlistRepository.getClientePorMesa(mesa.id)
+                if (comensalActual != null && comensalActual.id != entradaId) {
+                    _uiState.value = WaitlistUiState.Error("La mesa N° ${mesa.numero} ya está asignada a ${comensalActual.nombre}. No se le puede asignar a otro cliente.")
+                    return@launch
+                }
+
                 WaitlistRepository.asignarMesa(entradaId, mesa.id)
                 MesaRepository.actualizarDisponibilidad(mesa.id, EstadoMesa.OCUPADA.value)
                 NotificationService.notificarMesaAsignada(context, mesa.numero)
@@ -184,7 +192,7 @@ class WaitlistViewModel : ViewModel() {
                 }
                 WaitlistRepository.marcarAtendida(entradaId)
                 MesaRepository.actualizarDisponibilidad(mesaEscaneada.id, EstadoMesa.OCUPADA.value)
-                NotificationService.notificarPedidoAprobado(context, mesaEscaneada.numero)
+                SessionManager.guardarMesaAsignada(mesaEscaneada.id, mesaEscaneada.numero)
                 onConfirmada()
             } catch (e: Exception) {
                 _uiState.value = WaitlistUiState.Error("Error al confirmar la mesa: ${e.message}")

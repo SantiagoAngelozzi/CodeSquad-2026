@@ -15,6 +15,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -198,7 +200,14 @@ private fun AppFlow(
             }
             "MESA_ASIGNADA" -> {
                 if (perfil != null) {
-                    pantalla = Pantalla.Home(perfil)
+                    scope.launch {
+                        val entradaActiva = WaitlistRepository.getEntradaActiva(perfil.id, perfil.nombreCompleto)
+                        if (entradaActiva != null) {
+                            pantalla = Pantalla.WaitlistConfirmTable(entradaActiva, perfil)
+                        } else {
+                            pantalla = Pantalla.Home(perfil)
+                        }
+                    }
                 }
             }
             "ESTADO_PEDIDO", "EDITAR_PEDIDO" -> {
@@ -268,9 +277,26 @@ private fun AppFlow(
                             return@launch
                         }
 
-                        // Validación requerida (Puntos 9 y 10): el cliente no puede tomar mesa sin estar en lista de espera
+                        // Validación requerida (Punto 10):
                         val esCliente = perfilActual.rol == "cliente_registrado" || perfilActual.rol == "cliente_anonimo"
                         if (esCliente) {
+                            // 1. Verificar si la mesa ya está ocupada/asignada por otro comensal
+                            val ocupanteActual = WaitlistRepository.getClientePorMesa(mesa.id)
+                            if (ocupanteActual != null && ocupanteActual.perfilId != perfilActual.id && !ocupanteActual.nombre.equals(perfilActual.nombreCompleto, ignoreCase = true)) {
+                                com.example.tfi.shared.utils.VibrationHelper.vibrarError(context)
+                                dialogoErrorMesa = "Mesa ocupada: La Mesa N° ${mesa.numero} ya está asignada y ocupada por otro comensal (${ocupanteActual.nombre})."
+                                return@launch
+                            }
+
+                            // 2. Verificar si el comensal ya está vinculado a otra mesa distinta
+                            val mesaPrevia = SessionManager.mesaAsignadaId
+                            if (mesaPrevia != null && mesaPrevia != mesa.id) {
+                                val numPrevia = SessionManager.numeroMesaAsignada ?: mesaPrevia
+                                com.example.tfi.shared.utils.VibrationHelper.vibrarError(context)
+                                dialogoErrorMesa = "Ya tenés una mesa asignada: Actualmente tu estadía está activa en la Mesa N° $numPrevia. No podés vincularte a la Mesa N° ${mesa.numero}."
+                                return@launch
+                            }
+
                             val entrada = WaitlistRepository.getEntradaActiva(
                                 perfilId = perfilActual.id,
                                 nombre = perfilActual.nombreCompleto
@@ -292,9 +318,11 @@ private fun AppFlow(
                                 dialogoErrorMesa = "Mesa equivocada: Esta no es tu mesa asignada. El Mètre te asignó la Mesa N° $numAsig. Por favor acercate a tu mesa."
                                 return@launch
                             }
-                            // Si coincide: marcar atendida y mesa ocupada
+                            // Si coincide: marcar atendida, mesa ocupada y guardar sesión
                             WaitlistRepository.marcarAtendida(entrada.id)
                             MesaRepository.actualizarDisponibilidad(mesa.id, com.example.tfi.core.data.model.EstadoMesa.OCUPADA.value)
+                            SessionManager.guardarMesaAsignada(mesa.id, mesa.numero)
+                            com.example.tfi.shared.utils.VibrationHelper.vibrarExito(context)
                         }
 
                         pantalla = Pantalla.TableOrderMenu(mesa, perfilActual)
@@ -435,7 +463,8 @@ private fun AppFlow(
         )
 
         is Pantalla.WaitlistManage -> WaitlistManageScreen(
-            onVolver = { pantalla = Pantalla.Home(p.perfil) }
+            onVolver = { pantalla = Pantalla.Home(p.perfil) },
+            onVerMesas = { pantalla = Pantalla.ListaMesas(p.perfil) }
         )
 
         is Pantalla.WaitlistConfirmTable -> WaitlistConfirmTableScreen(
@@ -625,6 +654,56 @@ private fun HomePlaceholder(
                                 color = TextoSecundario,
                                 fontSize = 14.sp
                             )
+                        }
+                    }
+                }
+            }
+
+            if (perfil.rol == "cliente_registrado" || perfil.rol == "cliente_anonimo") {
+                var mesaAsignadaNumero by remember { mutableStateOf<Int?>(null) }
+                LaunchedEffect(Unit) {
+                    val entrada = WaitlistRepository.getEntradaActiva(perfil.id, perfil.nombreCompleto)
+                    if (entrada != null && entrada.estado == "asignada" && entrada.mesaId != null) {
+                        val mesaObj = MesaRepository.getPorId(entrada.mesaId)
+                        mesaAsignadaNumero = mesaObj?.numero ?: 1
+                    }
+                }
+                mesaAsignadaNumero?.let { numMesa ->
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        color = ExitoVerde.copy(alpha = 0.12f),
+                        border = androidx.compose.foundation.BorderStroke(1.5.dp, ExitoVerde),
+                        shadowElevation = 2.dp
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "¡Mesa N° $numMesa Asignada!",
+                                    color = ExitoVerde,
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "Acercate a tu mesa y escaneá su código QR para sentarte.",
+                                    color = MarronOscuro,
+                                    fontSize = 13.sp
+                                )
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Button(
+                                onClick = onEscanearMesa,
+                                shape = RoundedCornerShape(8.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = ExitoVerde, contentColor = CremaClaro)
+                            ) {
+                                Text("Escanear", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            }
                         }
                     }
                 }

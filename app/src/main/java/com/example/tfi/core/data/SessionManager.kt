@@ -40,6 +40,11 @@ object SessionManager {
         numeroMesaAsignada = numeroMesa
     }
 
+    fun limpiarMesaAsignada() {
+        mesaAsignadaId = null
+        numeroMesaAsignada = null
+    }
+
     /**
      * Cierra la sesión y limpia el estado.
      */

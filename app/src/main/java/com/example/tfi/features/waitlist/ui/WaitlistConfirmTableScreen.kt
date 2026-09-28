@@ -97,9 +97,11 @@ fun WaitlistConfirmTableScreen(
                             mesaEscaneada = mesaEscaneada,
                             onConfirmada = {
                                 mesaConfirmadaExitosa = mesaEscaneada
+                                com.example.tfi.shared.utils.VibrationHelper.vibrarExito(context)
                                 dialogo = TipoDialogo.EXITO to "¡Excelente! Te sentaste en la Mesa N° ${mesaEscaneada.numero}. Ya podés ver la carta y realizar tu comanda."
                             },
                             onNoCoincide = { correcto ->
+                                com.example.tfi.shared.utils.VibrationHelper.vibrarError(context)
                                 dialogo = TipoDialogo.ERROR to
                                     if (correcto != null) "Esta no es tu mesa. Te asignaron la Mesa N° $correcto. Por favor dirigite hacia ella."
                                     else "Esta no es la mesa que te fue asignada."
@@ -107,6 +109,7 @@ fun WaitlistConfirmTableScreen(
                         )
                     }
                 } else {
+                    com.example.tfi.shared.utils.VibrationHelper.vibrarError(context)
                     dialogo = TipoDialogo.ERROR to "No se pudo reconocer el código QR."
                 }
             },
@@ -188,6 +191,67 @@ fun WaitlistConfirmTableScreen(
                     habilitado = mesaAsignada != null,
                     onClick = { mostrarScanner = true }
                 )
+
+                if (mesaAsignada != null) {
+                    val mesaObj = mesaAsignada
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedButton(
+                        onClick = {
+                            if (mesaObj != null) {
+                                viewModel.confirmarMesaEscaneada(
+                                    context = context,
+                                    entradaId = miEntrada.id,
+                                    mesaEscaneada = mesaObj,
+                                    onConfirmada = {
+                                        mesaConfirmadaExitosa = mesaObj
+                                        com.example.tfi.shared.utils.VibrationHelper.vibrarExito(context)
+                                        dialogo = TipoDialogo.EXITO to "¡Excelente! Te sentaste en la Mesa N° ${mesaObj.numero}. Ya podés ver la carta y realizar tu comanda."
+                                    },
+                                    onNoCoincide = { correcto ->
+                                        com.example.tfi.shared.utils.VibrationHelper.vibrarError(context)
+                                        dialogo = TipoDialogo.ERROR to "Esta no es tu mesa. Te asignaron la Mesa N° $correcto."
+                                    }
+                                )
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth().height(42.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = ExitoVerde),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, ExitoVerde)
+                    ) {
+                        Text("⚡ Simular escaneo de mi mesa (Mesa ${mesaObj?.numero})", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    }
+
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = {
+                            scope.launch {
+                                val otraMesa = MesaRepository.getTodas().firstOrNull { it.id != mesaObj?.id }
+                                    ?: Mesa(id = "otra", numero = if (mesaObj?.numero == 1) 2 else 1, cantidadComensales = 2, tipo = "estandar", disponibilidad = "libre", codigoQr = "MESA:99")
+                                viewModel.confirmarMesaEscaneada(
+                                    context = context,
+                                    entradaId = miEntrada.id,
+                                    mesaEscaneada = otraMesa,
+                                    onConfirmada = {
+                                        dialogo = TipoDialogo.EXITO to "Confirmada"
+                                    },
+                                    onNoCoincide = { correcto ->
+                                        com.example.tfi.shared.utils.VibrationHelper.vibrarError(context)
+                                        dialogo = TipoDialogo.ERROR to
+                                            if (correcto != null) "Esta no es tu mesa. Te asignaron la Mesa N° $correcto. Por favor dirigite hacia ella."
+                                            else "Esta no es la mesa que te fue asignada."
+                                    }
+                                )
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth().height(42.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = ErrorRojo),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, ErrorRojo)
+                    ) {
+                        Text("⚡ Simular escaneo de otra mesa (validar error)", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
             }
         }
     }

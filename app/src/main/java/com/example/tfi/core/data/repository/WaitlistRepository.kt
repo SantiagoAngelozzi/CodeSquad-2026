@@ -2,6 +2,7 @@ package com.example.tfi.core.data.repository
 
 import android.util.Log
 import com.example.tfi.core.data.SupabaseClient
+import com.example.tfi.core.data.model.EstadoMesa
 import com.example.tfi.core.data.model.ListaEspera
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.query.Order
@@ -200,5 +201,89 @@ object WaitlistRepository {
         } catch (e: Exception) {
             Log.e(TAG, "Error al eliminar de Supabase lista_espera para id=$id: ${e.message}", e)
         }
+    }
+
+    /** Obtiene todas las asignaciones activas (asignadas o atendidas) */
+    suspend fun getAsignacionesActivas(): List<ListaEspera> {
+        return try {
+            val remotas = db.from("lista_espera")
+                .select {
+                    filter {
+                        or {
+                            eq("estado", "asignada")
+                            eq("estado", "atendida")
+                        }
+                    }
+                }
+                .decodeList<ListaEspera>()
+            remotas.forEach { remota ->
+                val idx = listaLocal.indexOfFirst { it.id == remota.id }
+                if (idx != -1) listaLocal[idx] = remota else listaLocal.add(remota)
+            }
+            remotas
+        } catch (e: Exception) {
+            Log.e(TAG, "Error al consultar asignaciones activas en Supabase: ${e.message}")
+            listaLocal.filter { it.estado == "asignada" || it.estado == "atendida" }
+        }
+    }
+
+    /** Obtiene el comensal asignado o sentado en una mesa determinada. */
+    suspend fun getClientePorMesa(mesaId: String): ListaEspera? {
+        val local = listaLocal.firstOrNull { it.mesaId == mesaId && (it.estado == "asignada" || it.estado == "atendida") }
+        if (local != null) return local
+
+        return try {
+            val res = db.from("lista_espera")
+                .select {
+                    filter {
+                        eq("mesa_id", mesaId)
+                        or {
+                            eq("estado", "asignada")
+                            eq("estado", "atendida")
+                        }
+                    }
+                    order("creado_en", Order.DESCENDING)
+                }
+                .decodeList<ListaEspera>()
+                .firstOrNull()
+
+            if (res != null) {
+                val idx = listaLocal.indexOfFirst { it.id == res.id }
+                if (idx != -1) listaLocal[idx] = res else listaLocal.add(res)
+            }
+            res
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /** Desocupa la mesa liberando la asignación del comensal. */
+    suspend fun desocuparMesa(mesaId: String) {
+        // 1. Cancelar comensales asociados en memoria local
+        for (i in listaLocal.indices) {
+            if (listaLocal[i].mesaId == mesaId && (listaLocal[i].estado == "asignada" || listaLocal[i].estado == "atendida")) {
+                listaLocal[i] = listaLocal[i].copy(estado = "cancelada")
+            }
+        }
+
+        // 2. Actualizar en Supabase lista_espera
+        try {
+            db.from("lista_espera")
+                .update({ set("estado", "cancelada") }) {
+                    filter {
+                        eq("mesa_id", mesaId)
+                        or {
+                            eq("estado", "asignada")
+                            eq("estado", "atendida")
+                        }
+                    }
+                }
+            Log.d(TAG, "Mesa $mesaId desocupada en Supabase lista_espera")
+        } catch (e: Exception) {
+            Log.e(TAG, "Error al desocupar comensal en Supabase para mesa $mesaId: ${e.message}", e)
+        }
+
+        // 3. Liberar la mesa en MesaRepository
+        MesaRepository.actualizarDisponibilidad(mesaId, EstadoMesa.LIBRE.value)
     }
 }

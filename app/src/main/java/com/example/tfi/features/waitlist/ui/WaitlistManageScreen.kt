@@ -24,6 +24,7 @@ import coil.compose.AsyncImage
 import com.example.tfi.core.data.model.ListaEspera
 import com.example.tfi.core.data.model.Mesa
 import com.example.tfi.core.data.repository.MesaRepository
+import com.example.tfi.core.data.repository.WaitlistRepository
 import com.example.tfi.core.theme.*
 import com.example.tfi.shared.utils.VibrationHelper
 import com.example.tfi.features.waitlist.WaitlistUiState
@@ -39,6 +40,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun WaitlistManageScreen(
     onVolver: () -> Unit,
+    onVerMesas: () -> Unit = {},
     viewModel: WaitlistViewModel = viewModel()
 ) {
     val context = LocalContext.current
@@ -209,16 +211,28 @@ fun WaitlistManageScreen(
         // Cabecera uniforme
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            BotonVolverAtras(onVolver = onVolver)
-            Spacer(Modifier.width(6.dp))
-            Text(
-                text = "Lista de espera - Mètre",
-                color = MarronOscuro,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                BotonVolverAtras(onVolver = onVolver)
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = "Lista de espera",
+                    color = MarronOscuro,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            OutlinedButton(
+                onClick = onVerMesas,
+                shape = RoundedCornerShape(10.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MarronOscuro),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Contorno),
+                modifier = Modifier.height(38.dp)
+            ) {
+                Text("Mesas del Salón", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            }
         }
 
         Text(
@@ -262,7 +276,9 @@ fun WaitlistManageScreen(
                         onEliminar = { clienteParaEliminar = entrada },
                         onAsignarMesa = {
                             scope.launch {
-                                mesasLibres = MesaRepository.getLibres()
+                                val todasLibres = MesaRepository.getLibres()
+                                val ocupadasWaitlist = WaitlistRepository.getAsignacionesActivas().mapNotNull { it.mesaId }.toSet()
+                                mesasLibres = todasLibres.filter { it.id !in ocupadasWaitlist }
                                 entradaParaAsignar = entrada
                             }
                         }

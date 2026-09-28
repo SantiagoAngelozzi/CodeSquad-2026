@@ -43,6 +43,7 @@ import com.example.tfi.R
 import com.example.tfi.core.data.SessionManager
 import com.example.tfi.core.data.model.ListaEspera
 import com.example.tfi.core.data.model.Perfil
+import com.example.tfi.core.data.repository.WaitlistRepository
 import com.example.tfi.core.theme.*
 import com.example.tfi.features.waitlist.WaitlistUiState
 import com.example.tfi.features.waitlist.WaitlistViewModel
@@ -108,6 +109,19 @@ fun WaitlistJoinScreen(
                 viewModel.resetearEstado()
             }
             else -> Unit
+        }
+    }
+
+    LaunchedEffect(usuarioEfectivo?.id) {
+        val u = usuarioEfectivo
+        if (u != null) {
+            val entradaExistente = WaitlistRepository.getEntradaActiva(
+                perfilId = u.id,
+                nombre = u.nombreCompleto
+            )
+            if (entradaExistente != null && (entradaExistente.estado == "esperando" || entradaExistente.estado == "asignada")) {
+                onUnidoALista(entradaExistente)
+            }
         }
     }
 

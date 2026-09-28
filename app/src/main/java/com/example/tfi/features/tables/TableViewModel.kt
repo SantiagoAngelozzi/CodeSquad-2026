@@ -3,12 +3,22 @@ package com.example.tfi.features.tables
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.tfi.core.data.model.EstadoMesa
+import com.example.tfi.core.data.model.ListaEspera
 import com.example.tfi.core.data.model.Mesa
 import com.example.tfi.core.data.repository.MesaRepository
+import com.example.tfi.core.data.repository.WaitlistRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+
+/**
+ * Representa una mesa con la información de su comensal ocupante (si existe).
+ */
+data class MesaConOcupante(
+    val mesa: Mesa,
+    val ocupante: ListaEspera? = null
+)
 
 /**
  * Estados posibles de la UI de mesas.
@@ -22,12 +32,15 @@ sealed class TableUiState {
 
 /**
  * ViewModel para la gestión de mesas.
- * Responsable de: listar mesas, cambiar disponibilidad y buscar por QR.
+ * Responsable de: listar mesas con comensales, cambiar disponibilidad, desocupar y buscar por QR.
  */
 class TableViewModel : ViewModel() {
 
     private val _mesas = MutableStateFlow<List<Mesa>>(emptyList())
     val mesas: StateFlow<List<Mesa>> = _mesas.asStateFlow()
+
+    private val _mesasConOcupantes = MutableStateFlow<List<MesaConOcupante>>(emptyList())
+    val mesasConOcupantes: StateFlow<List<MesaConOcupante>> = _mesasConOcupantes.asStateFlow()
 
     private val _uiState = MutableStateFlow<TableUiState>(TableUiState.Idle)
     val uiState: StateFlow<TableUiState> = _uiState.asStateFlow()
@@ -78,12 +91,18 @@ class TableViewModel : ViewModel() {
         }
     }
 
-    /** Carga todas las mesas ordenadas por número. */
+    /** Carga todas las mesas y las vincula con sus comensales en lista_espera. */
     fun cargarMesas() {
         _uiState.value = TableUiState.Loading
         viewModelScope.launch {
             try {
-                _mesas.value = MesaRepository.getTodas()
+                val todas = MesaRepository.getTodas()
+                _mesas.value = todas
+                val asignaciones = WaitlistRepository.getAsignacionesActivas()
+                _mesasConOcupantes.value = todas.map { mesa ->
+                    val ocupante = asignaciones.firstOrNull { it.mesaId == mesa.id }
+                    MesaConOcupante(mesa = mesa, ocupante = ocupante)
+                }
                 _uiState.value = TableUiState.Idle
             } catch (e: Exception) {
                 _uiState.value = TableUiState.Error("Error al cargar mesas: ${e.message}")
@@ -95,9 +114,49 @@ class TableViewModel : ViewModel() {
     fun cargarMesasSilencioso() {
         viewModelScope.launch {
             try {
-                _mesas.value = MesaRepository.getTodas()
+                val todas = MesaRepository.getTodas()
+                _mesas.value = todas
+                val asignaciones = WaitlistRepository.getAsignacionesActivas()
+                _mesasConOcupantes.value = todas.map { mesa ->
+                    val ocupante = asignaciones.firstOrNull { it.mesaId == mesa.id }
+                    MesaConOcupante(mesa = mesa, ocupante = ocupante)
+                }
             } catch (e: Exception) {
                 // Silenciar error transitorio
+            }
+        }
+    }
+
+    /**
+     * Punto 10: Desocupa una mesa y retira al comensal asignado de la lista de espera.
+     */
+    fun desocuparMesaYQuitarCliente(mesaId: String) {
+        _uiState.value = TableUiState.Loading
+        viewModelScope.launch {
+            try {
+                WaitlistRepository.desocuparMesa(mesaId)
+                cargarMesas()
+                _uiState.value = TableUiState.Success
+            } catch (e: Exception) {
+                _uiState.value = TableUiState.Error("Error al desocupar la mesa: ${e.message}")
+            }
+        }
+    }
+
+    /**
+     * Cambia la disponibilidad de una mesa a un estado específico.
+     */
+    fun cambiarDisponibilidad(mesaId: String, nuevoEstado: EstadoMesa) {
+        viewModelScope.launch {
+            try {
+                if (nuevoEstado == EstadoMesa.LIBRE) {
+                    WaitlistRepository.desocuparMesa(mesaId)
+                } else {
+                    MesaRepository.actualizarDisponibilidad(mesaId, nuevoEstado.value)
+                }
+                cargarMesas()
+            } catch (e: Exception) {
+                _uiState.value = TableUiState.Error("Error al actualizar disponibilidad: ${e.message}")
             }
         }
     }
@@ -107,14 +166,10 @@ class TableViewModel : ViewModel() {
      * Llamar cuando el metre/mozo asigna un cliente a una mesa.
      */
     fun ocuparMesa(id: String) {
-        // Actualización optimista inmediata en UI
-        _mesas.value = _mesas.value.map {
-            if (it.id == id) it.copy(disponibilidad = EstadoMesa.OCUPADA.value) else it
-        }
         viewModelScope.launch {
             try {
                 MesaRepository.actualizarDisponibilidad(id, EstadoMesa.OCUPADA.value)
-                _mesas.value = MesaRepository.getTodas()
+                cargarMesas()
             } catch (e: Exception) {
                 _uiState.value = TableUiState.Error("Error al ocupar la mesa: ${e.message}")
             }
@@ -126,18 +181,7 @@ class TableViewModel : ViewModel() {
      * Llamar cuando se finaliza la estadía.
      */
     fun liberarMesa(id: String) {
-        // Actualización optimista inmediata en UI
-        _mesas.value = _mesas.value.map {
-            if (it.id == id) it.copy(disponibilidad = EstadoMesa.LIBRE.value) else it
-        }
-        viewModelScope.launch {
-            try {
-                MesaRepository.actualizarDisponibilidad(id, EstadoMesa.LIBRE.value)
-                _mesas.value = MesaRepository.getTodas()
-            } catch (e: Exception) {
-                _uiState.value = TableUiState.Error("Error al liberar la mesa: ${e.message}")
-            }
-        }
+        desocuparMesaYQuitarCliente(id)
     }
 
     /**
