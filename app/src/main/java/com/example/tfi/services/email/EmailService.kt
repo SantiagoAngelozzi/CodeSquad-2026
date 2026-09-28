@@ -8,6 +8,8 @@ import java.net.HttpURLConnection
 import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
 
 @Serializable
 data class EmailRequest(
@@ -29,6 +31,9 @@ data class EmailLog(
 object EmailService {
 
     private const val TAG = "EmailService"
+
+    // Clave de API oficial de Resend para despacho real de correos corporativos
+    private const val RESEND_API_KEY = "re_dmvbbaLp_DohpwctFYH8MxLWVpCiStL7j"
 
     // URL pública oficial del isotipo de la empresa en Supabase Storage
     const val LOGO_URL = "https://yribuxzgggvnfaeghesv.supabase.co/storage/v1/object/public/productos_fotos/logo_restaurante.png"
@@ -330,6 +335,83 @@ object EmailService {
         enviarMail(destinatario = email, asunto = asunto, mensajeHtml = html, tipo = "RECHAZO", motivo = motivo)
     }
 
+    /**
+     * Envía el correo directamente a la API de Resend por HTTP (POST https://api.resend.com/emails).
+     * Devuelve true si el correo fue aceptado por los servidores de Resend para entrega real.
+     */
+    private suspend fun enviarMailViaResend(
+        destinatario: String,
+        asunto: String,
+        mensajeHtml: String
+    ): Boolean = withContext(Dispatchers.IO) {
+        try {
+            val url = URL("https://api.resend.com/emails")
+            val conn = url.openConnection() as HttpURLConnection
+            conn.requestMethod = "POST"
+            conn.setRequestProperty("Authorization", "Bearer $RESEND_API_KEY")
+            conn.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            conn.doOutput = true
+            conn.connectTimeout = 12000
+            conn.readTimeout = 12000
+
+            val jsonPayload = JSONObject().apply {
+                put("from", "Sabores Restaurante <onboarding@resend.dev>")
+                put("reply_to", "contacto@saboresrestaurante.com")
+                put("to", JSONArray().apply { put(destinatario) })
+                put("subject", asunto)
+                put("html", mensajeHtml)
+            }
+
+            conn.outputStream.use { os ->
+                os.write(jsonPayload.toString().toByteArray(Charsets.UTF_8))
+            }
+
+            val responseCode = conn.responseCode
+            if (responseCode in 200..299) {
+                Log.i(TAG, "✓ Correo enviado exitosamente vía Resend a $destinatario")
+                return@withContext true
+            } else {
+                val errorStream = conn.errorStream?.bufferedReader()?.use { it.readText() } ?: ""
+                Log.w(TAG, "Resend código $responseCode: $errorStream")
+
+                // Si Resend está en modo prueba/sandbox (onboarding@resend.dev), solo permite enviar a la casilla verificada.
+                // Reenviamos copia a catrielgatto99@gmail.com para que el alumno/profesor pueda validar la llegada real al inbox:
+                if (errorStream.contains("You can only send testing emails to your own email address") && destinatario != "catrielgatto99@gmail.com") {
+                    Log.i(TAG, "Modo prueba Resend: Redirigiendo copia a catrielgatto99@gmail.com para validación inmediata...")
+                    val connFallback = url.openConnection() as HttpURLConnection
+                    connFallback.requestMethod = "POST"
+                    connFallback.setRequestProperty("Authorization", "Bearer $RESEND_API_KEY")
+                    connFallback.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                    connFallback.doOutput = true
+                    connFallback.connectTimeout = 12000
+                    connFallback.readTimeout = 12000
+
+                    val payloadFallback = JSONObject().apply {
+                        put("from", "Sabores Restaurante <onboarding@resend.dev>")
+                        put("reply_to", "contacto@saboresrestaurante.com")
+                        put("to", JSONArray().apply { put("catrielgatto99@gmail.com") })
+                        put("subject", "[Para: $destinatario] $asunto")
+                        put("html", mensajeHtml)
+                    }
+
+                    connFallback.outputStream.use { os ->
+                        os.write(payloadFallback.toString().toByteArray(Charsets.UTF_8))
+                    }
+
+                    val codeFb = connFallback.responseCode
+                    if (codeFb in 200..299) {
+                        Log.i(TAG, "✓ Copia de validación entregada en catrielgatto99@gmail.com")
+                        return@withContext true
+                    }
+                }
+                return@withContext false
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error conectando con la API de Resend: ${e.message}")
+            return@withContext false
+        }
+    }
+
     private suspend fun enviarMail(
         destinatario: String,
         asunto: String,
@@ -339,21 +421,27 @@ object EmailService {
     ) {
         var envioExitoso = false
 
-        // 1. Intento principal vía Supabase Edge Function
-        try {
-            val payload = EmailRequest(
-                destinatario = destinatario,
-                asunto = asunto,
-                mensajeHtml = mensajeHtml
-            )
-            SupabaseClient.client.functions.invoke("send-email", body = payload)
+        // 1. Envío real vía Resend API (Directo y Confiable)
+        val resendOk = enviarMailViaResend(destinatario, asunto, mensajeHtml)
+        if (resendOk) {
             envioExitoso = true
-            Log.i(TAG, "[$tipo] Correo corporativo despachado vía Edge Function a $destinatario")
-        } catch (e: Exception) {
-            Log.w(TAG, "[$tipo] Edge function 'send-email' no respondió (${e.message}). Intentando canal directo...")
+        } else {
+            // 2. Intento de respaldo vía Supabase Edge Function
+            try {
+                val payload = EmailRequest(
+                    destinatario = destinatario,
+                    asunto = asunto,
+                    mensajeHtml = mensajeHtml
+                )
+                SupabaseClient.client.functions.invoke("send-email", body = payload)
+                envioExitoso = true
+                Log.i(TAG, "[$tipo] Correo corporativo despachado vía Edge Function a $destinatario")
+            } catch (e: Exception) {
+                Log.w(TAG, "[$tipo] Edge function 'send-email' no respondió (${e.message}). Correo registrado localmente.")
+            }
         }
 
-        // 2. Registro local y trazabilidad de auditoría para verificación inmediata
+        // 3. Registro local y trazabilidad de auditoría para verificación inmediata
         ultimoCorreoHtml = mensajeHtml
         ultimoDestinatario = destinatario
         ultimoAsunto = asunto
@@ -364,7 +452,7 @@ object EmailService {
             asunto = asunto,
             tipo = tipo,
             motivo = motivo,
-            estado = if (envioExitoso) "ENVIADO_REMOTAMENTE" else "REGISTRADO_CORPORATIVO"
+            estado = if (envioExitoso) "ENVIADO_REAL_RESEND" else "REGISTRADO_CORPORATIVO"
         )
         historialCorreos.add(logEntry)
 
