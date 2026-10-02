@@ -246,6 +246,22 @@ class OrdersViewModel : ViewModel() {
         jobSector = null
     }
 
+    /** Punto 16: Marca el pedido en preparación / cocción */
+    fun marcarPedidoEnPreparacion(pedido: Pedido, sector: String) {
+        viewModelScope.launch {
+            try {
+                PedidoRepository.actualizarEstado(pedido.id, EstadoPedido.EN_PREPARACION.value)
+                _pedidosSector.value = if (sector == "cocina") {
+                    PedidoRepository.getPedidosParaCocina()
+                } else {
+                    PedidoRepository.getPedidosParaBar()
+                }
+            } catch (e: Exception) {
+                _uiState.value = OrdersUiState.Error("Error al iniciar cocción: ${e.message}")
+            }
+        }
+    }
+
     /** Marca el pedido como listo para que el mozo lo retire */
     fun marcarPedidoListo(pedido: Pedido, sector: String) {
         viewModelScope.launch {

@@ -1,6 +1,7 @@
 package com.example.tfi.features.orders.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -10,20 +11,32 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.tfi.core.data.model.ItemPedido
 import com.example.tfi.core.data.model.Pedido
 import com.example.tfi.core.theme.*
 import com.example.tfi.features.orders.OrdersViewModel
 import com.example.tfi.shared.components.BotonVolverAtras
-import com.example.tfi.shared.components.CustomButton
+import com.example.tfi.shared.components.CustomDialog
+import com.example.tfi.shared.components.TipoDialogo
+import com.example.tfi.shared.utils.VibrationHelper
 
 /**
  * Pantalla para visualización de comandas derivadas a Cocina (Punto 16) o Bar (Punto 17).
- * Los pedidos confirmados por el mozo aparecen agrupados por mesa con sus respectivos ítems.
+ * Requisitos Punto 16:
+ * 1. El sector cocina recibe los productos correspondientes (platos/comidas y postres; sin bebidas).
+ * 2. Visualización obligatoria de:
+ *    - Número de mesa
+ *    - Fecha con hora y minutos (dd/MM/yyyy HH:mm)
+ *    - Ítems a elaborar en el sector (nombre y cantidad)
+ * 3. Listados agrupados por número de mesa, claramente visibles.
+ * 4. Espaciado ergonómico entre pedidos para fácil manipulación por parte del cocinero.
  */
 @Composable
 fun SectorOrdersScreen(
@@ -31,9 +44,12 @@ fun SectorOrdersScreen(
     onVolver: () -> Unit,
     viewModel: OrdersViewModel = viewModel()
 ) {
+    val context = LocalContext.current
     val sector = if (rol == "cocinero") "cocina" else "bar"
     val tipoProducto = if (rol == "cocinero") "plato" else "bebida"
     val pedidosSector by viewModel.pedidosSector.collectAsState()
+
+    var dialogoConfirmacionListo by remember { mutableStateOf<Pedido?>(null) }
 
     BackHandler {
         onVolver()
@@ -46,6 +62,31 @@ fun SectorOrdersScreen(
         }
     }
 
+    // Filtrar pedidos que contengan ítems para este sector y agrupar por mesa
+    val pedidosAgrupadosPorMesa = remember(pedidosSector, tipoProducto) {
+        pedidosSector
+            .filter { pedido -> pedido.items.any { it.tipoProducto == tipoProducto } }
+            .groupBy { it.numeroMesa }
+            .toSortedMap()
+    }
+
+    CustomDialog(
+        visible = dialogoConfirmacionListo != null,
+        tipo = TipoDialogo.CONFIRMACION,
+        titulo = "Confirmar entrega a mozo",
+        mensaje = "¿Confirmás que todos los ${if (rol == "cocinero") "platos" else "tragos"} de la Mesa N° ${dialogoConfirmacionListo?.numeroMesa} están listos para ser retirados por el mozo?",
+        textBotonOk = "Sí, marcar listo",
+        textBotonCancel = "Cancelar",
+        onAceptar = {
+            dialogoConfirmacionListo?.let { ped ->
+                viewModel.marcarPedidoListo(ped, sector)
+                VibrationHelper.vibrarExito(context)
+            }
+            dialogoConfirmacionListo = null
+        },
+        onCancelar = { dialogoConfirmacionListo = null }
+    )
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -55,7 +96,7 @@ fun SectorOrdersScreen(
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Cabecera
+        // Cabecera estándar del sector
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth()
@@ -70,14 +111,14 @@ fun SectorOrdersScreen(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = if (rol == "cocinero") "Platos pendientes por mesa" else "Bebidas pendientes por mesa",
+                    text = if (rol == "cocinero") "Platos pendientes agrupados por mesa" else "Bebidas pendientes agrupadas por mesa",
                     color = TextoSecundario,
                     fontSize = 13.sp
                 )
             }
         }
 
-        if (pedidosSector.isEmpty()) {
+        if (pedidosAgrupadosPorMesa.isEmpty()) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -87,7 +128,7 @@ fun SectorOrdersScreen(
                 Surface(
                     shape = RoundedCornerShape(16.dp),
                     color = SuperficieCarta,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, BeigeTostado.copy(alpha = 0.6f)),
+                    border = BorderStroke(1.dp, BeigeTostado.copy(alpha = 0.6f)),
                     modifier = Modifier.padding(24.dp)
                 ) {
                     Column(
@@ -95,56 +136,117 @@ fun SectorOrdersScreen(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = "No hay pedidos pendientes en este momento.",
+                            text = if (rol == "cocinero") "No hay platos pendientes en cocina" else "No hay tragos pendientes en el bar",
                             color = MarronOscuro,
-                            fontSize = 16.sp,
+                            fontSize = 17.sp,
                             fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center
                         )
-                        Spacer(Modifier.height(6.dp))
+                        Spacer(Modifier.height(8.dp))
                         Text(
-                            text = "Cuando el mozo confirme una comanda, los ${if (rol == "cocinero") "platos" else "tragos"} aparecerán aquí de forma automática.",
+                            text = "Cuando el mozo confirme los pedidos de los comensales, los ítems de cocina aparecerán aquí automáticamente.",
                             color = TextoSecundario,
                             fontSize = 13.sp,
-                            textAlign = TextAlign.Center
+                            textAlign = TextAlign.Center,
+                            lineHeight = 18.sp
                         )
                     }
                 }
             }
         } else {
+            // Listado scrolleable con separación ergonómica para cocina (Punto 16)
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(22.dp)
             ) {
-                items(pedidosSector, key = { it.id }) { pedido ->
-                    val itemsSector = pedido.items.filter { it.tipoProducto == tipoProducto }
-                    TarjetaPedidoSector(
-                        pedido = pedido,
-                        itemsSector = itemsSector,
-                        onMarcarListo = {
-                            viewModel.marcarPedidoListo(pedido, sector)
+                pedidosAgrupadosPorMesa.forEach { (numeroMesa, listaPedidosMesa) ->
+                    item(key = "mesa_header_$numeroMesa") {
+                        // Encabezado visual destacado de la Mesa
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = Color(0xFFE5EDE1),
+                            border = BorderStroke(1.5.dp, ExitoVerde),
+                            shadowElevation = 0.dp,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text(text = "🍽️", fontSize = 22.sp)
+                                    Text(
+                                        text = "MESA N° $numeroMesa",
+                                        color = ExitoVerde,
+                                        fontSize = 19.sp,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                }
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = SuperficieCartaOscura
+                                ) {
+                                    val cantItems = listaPedidosMesa.sumOf { p ->
+                                        p.items.filter { it.tipoProducto == tipoProducto }.sumOf { it.cantidad }
+                                    }
+                                    Text(
+                                        text = "$cantItems ${if (rol == "cocinero") "plato(s)" else "bebida(s)"}",
+                                        color = MarronOscuro,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                    )
+                                }
+                            }
                         }
-                    )
+                    }
+
+                    // Tarjetas de pedidos de esa mesa, con amplio espacio intermedio
+                    items(listaPedidosMesa, key = { it.id }) { pedido ->
+                        val itemsSector = pedido.items.filter { it.tipoProducto == tipoProducto }
+                        TarjetaComandaCocina(
+                            pedido = pedido,
+                            itemsSector = itemsSector,
+                            onIniciarCoccion = {
+                                viewModel.marcarPedidoEnPreparacion(pedido, sector)
+                                VibrationHelper.vibrarExito(context)
+                            },
+                            onSolicitarListo = {
+                                dialogoConfirmacionListo = pedido
+                            }
+                        )
+                    }
                 }
             }
         }
     }
 }
 
+/**
+ * Tarjeta individual de comanda de cocina (Punto 16).
+ * Diseñada para alta legibilidad y fácil manipulación táctil en cocina.
+ */
 @Composable
-private fun TarjetaPedidoSector(
+private fun TarjetaComandaCocina(
     pedido: Pedido,
-    itemsSector: List<com.example.tfi.core.data.model.ItemPedido>,
-    onMarcarListo: () -> Unit
+    itemsSector: List<ItemPedido>,
+    onIniciarCoccion: () -> Unit,
+    onSolicitarListo: () -> Unit
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
         color = SuperficieCarta,
-        border = androidx.compose.foundation.BorderStroke(1.dp, BeigeTostado.copy(alpha = 0.7f)),
-        shadowElevation = 3.dp
+        border = BorderStroke(1.5.dp, if (pedido.estado == "en_preparacion") NaranjaTermacota else BeigeTostado),
+        shadowElevation = 2.dp
     ) {
         Column(
             modifier = Modifier
@@ -152,56 +254,90 @@ private fun TarjetaPedidoSector(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Fila superior: Mesa y comensal
+            // 1. Fila de Mesa y Estado actual
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
-                    Text(
-                        text = "Mesa N° ${pedido.numeroMesa}",
-                        color = MarronOscuro,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "Comensal: ${pedido.nombreCliente}",
-                        color = TextoSecundario,
-                        fontSize = 13.sp
-                    )
-                }
+                Text(
+                    text = "Mesa N° ${pedido.numeroMesa} · ${pedido.nombreCliente}",
+                    color = MarronOscuro,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold
+                )
 
                 Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = NaranjaTermacota.copy(alpha = 0.15f),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, NaranjaTermacota.copy(alpha = 0.4f))
+                    color = if (pedido.estado == "en_preparacion") Color(0xFFF3DFD5) else Color(0xFFEFE7DE),
+                    border = BorderStroke(1.dp, if (pedido.estado == "en_preparacion") NaranjaTermacota else Contorno)
                 ) {
                     Text(
-                        text = "⏱ ~${pedido.tiempoEstimadoMin} min",
-                        color = NaranjaTermacota,
+                        text = if (pedido.estado == "en_preparacion") "👨‍🍳 En Cocina" else "⏳ Confirmado",
+                        color = if (pedido.estado == "en_preparacion") NaranjaTermacota else MarronOscuro,
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.sp,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                     )
                 }
             }
 
+            // 2. Fecha (con hora y minutos) explícita (Punto 16)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(text = "🕒", fontSize = 14.sp)
+                    Text(
+                        text = "Fecha: ${pedido.fechaHoraFormateada}",
+                        color = MarronOscuro,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
+                Text(
+                    text = "⏱ Demora: ~${pedido.tiempoEstimadoMin} min",
+                    color = TextoSecundario,
+                    fontSize = 12.sp
+                )
+            }
+
             HorizontalDivider(color = BeigeTostado.copy(alpha = 0.5f), thickness = 1.dp)
 
-            // Lista de ítems del sector
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            // 3. Ítems a elaborar en el sector (nombre y cantidad) (Punto 16)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 itemsSector.forEach { item ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = BotonPrimario.copy(alpha = 0.15f),
+                            border = BorderStroke(1.dp, BotonPrimario.copy(alpha = 0.5f))
+                        ) {
+                            Text(
+                                text = "${item.cantidad}x",
+                                color = BotonPrimario,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
+
                         Text(
-                            text = "${item.cantidad}x  ${item.nombre}",
+                            text = item.nombre,
                             color = MarronOscuro,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.SemiBold
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f)
                         )
                     }
                 }
@@ -209,12 +345,47 @@ private fun TarjetaPedidoSector(
 
             Spacer(Modifier.height(4.dp))
 
-            // Botón Marcar Listo
-            CustomButton(
-                texto = "✓ Marcar Listo para Servir",
-                onClick = onMarcarListo,
-                modifier = Modifier.fillMaxWidth().height(44.dp)
-            )
+            // 4. Botones de acción táctiles y ergonómicos de gran tamaño (Punto 16)
+            if (pedido.estado == "confirmado") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = onIniciarCoccion,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = NaranjaTermacota),
+                        border = BorderStroke(1.5.dp, NaranjaTermacota)
+                    ) {
+                        Text("👨‍🍳 En Preparación", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    }
+
+                    Button(
+                        onClick = onSolicitarListo,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = ExitoVerde, contentColor = CremaClaro)
+                    ) {
+                        Text("✓ Listo p/ Servir", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    }
+                }
+            } else {
+                Button(
+                    onClick = onSolicitarListo,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = ExitoVerde, contentColor = CremaClaro)
+                ) {
+                    Text("✓ Marcar Todo Listo para Servir", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                }
+            }
         }
     }
 }

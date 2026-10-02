@@ -150,23 +150,32 @@ object PedidoRepository {
 
     /** Crea un nuevo pedido con sus ítems. */
     suspend fun crearPedido(pedido: Pedido): Pedido {
-        pedidosLocales.removeAll { it.id == pedido.id }
-        pedidosLocales.add(pedido)
+        val timestamp = if (pedido.creadoEn.isNullOrBlank()) {
+            java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", java.util.Locale.US).apply {
+                timeZone = java.util.TimeZone.getTimeZone("UTC")
+            }.format(java.util.Date())
+        } else {
+            pedido.creadoEn
+        }
+        val pedidoConFecha = pedido.copy(creadoEn = timestamp)
+
+        pedidosLocales.removeAll { it.id == pedidoConFecha.id }
+        pedidosLocales.add(pedidoConFecha)
 
         return try {
             val pedidoCreado = db.from("pedidos")
-                .insert(pedido.copy(items = emptyList())) { select() }
+                .insert(pedidoConFecha.copy(items = emptyList())) { select() }
                 .decodeSingle<Pedido>()
 
-            if (pedido.items.isNotEmpty()) {
-                val itemsConPedidoId = pedido.items.map { it.copy(pedidoId = pedidoCreado.id) }
+            if (pedidoConFecha.items.isNotEmpty()) {
+                val itemsConPedidoId = pedidoConFecha.items.map { it.copy(pedidoId = pedidoCreado.id) }
                 db.from("pedido_items").insert(itemsConPedidoId)
                 pedidoCreado.copy(items = itemsConPedidoId)
             } else {
                 pedidoCreado
             }
         } catch (e: Exception) {
-            pedido
+            pedidoConFecha
         }
     }
 

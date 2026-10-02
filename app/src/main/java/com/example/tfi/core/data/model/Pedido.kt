@@ -58,4 +58,36 @@ data class Pedido(
     val esPendiente: Boolean get() = estadoEnum == EstadoPedido.PENDIENTE
     val esRechazado: Boolean get() = estadoEnum == EstadoPedido.RECHAZADO
     val esConfirmado: Boolean get() = estadoEnum == EstadoPedido.CONFIRMADO
+
+    /**
+     * Formatea la fecha y hora de emisión del pedido en formato 'dd/MM/yyyy HH:mm' (Punto 16).
+     */
+    val fechaHoraFormateada: String
+        get() {
+            if (creadoEn.isNullOrBlank()) {
+                val sdf = java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", java.util.Locale.getDefault())
+                return sdf.format(java.util.Date())
+            }
+            return try {
+                val fecha = try {
+                    java.time.Instant.parse(creadoEn).let { java.util.Date.from(it) }
+                } catch (_: Exception) {
+                    val limpia = creadoEn.replace(" ", "T")
+                    val sdf = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.US).apply {
+                        timeZone = java.util.TimeZone.getTimeZone("UTC")
+                    }
+                    sdf.parse(limpia.take(19))
+                }
+                if (fecha != null) {
+                    java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", java.util.Locale.getDefault()).format(fecha)
+                } else if (creadoEn.contains("T")) {
+                    creadoEn.take(16).replace("T", " ")
+                } else {
+                    creadoEn.take(16)
+                }
+            } catch (_: Exception) {
+                val sdf = java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", java.util.Locale.getDefault())
+                sdf.format(java.util.Date())
+            }
+        }
 }

@@ -184,6 +184,20 @@ object NotificationService {
         )
     }
 
+    /** Puntos 16 y 17: Aviso al Cocinero o Bartender de comanda derivada a su sector */
+    fun notificarNuevaComandaSector(context: Context, numeroMesa: Int, sector: String) {
+        val sectorNombre = if (sector == "cocina") "Cocina" else "Bar"
+        val idNotif = if (sector == "cocina") 3101 else 3102
+        mostrarNotificacion(
+            context = context,
+            id = idNotif,
+            titulo = "Nueva comanda para $sectorNombre · Mesa $numeroMesa",
+            mensaje = "Hay nuevos productos confirmados para preparar en $sectorNombre.",
+            pantallaDestino = "COMANDAS_SECTOR",
+            extraNumero = numeroMesa
+        )
+    }
+
     /** Punto 13: Notificación al cliente de que su pedido fue aprobado */
     fun notificarPedidoAprobado(context: Context, numeroMesa: Int) {
         mostrarNotificacion(

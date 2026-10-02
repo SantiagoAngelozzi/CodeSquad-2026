@@ -27,6 +27,8 @@ class AppNotificationService : Service() {
     private val clientesNotificados = mutableSetOf<String>()
     private val waitlistNotificados = mutableSetOf<String>()
     private val pedidosMozoNotificados = mutableSetOf<String>()
+    private val pedidosCocinaNotificados = mutableSetOf<String>()
+    private val pedidosBarNotificados = mutableSetOf<String>()
     private val pedidosClienteEstados = mutableMapOf<String, String>() // pedidoId -> lastEstado
     private val chatNotificados = mutableSetOf<String>()
 
@@ -117,6 +119,28 @@ class AppNotificationService : Service() {
                                         numeroMesa = numMesa,
                                         esRespuestaMozo = false
                                     )
+                                }
+                            }
+                        }
+
+                        "cocinero" -> {
+                            // Punto 16: Notificación push al Cocinero cuando ingresa una comanda con platos confirmados
+                            val comandasCocina = PedidoRepository.getPedidosParaCocina()
+                            for (pedido in comandasCocina) {
+                                if (!pedidosCocinaNotificados.contains(pedido.id)) {
+                                    pedidosCocinaNotificados.add(pedido.id)
+                                    NotificationService.notificarNuevaComandaSector(applicationContext, pedido.numeroMesa, "cocina")
+                                }
+                            }
+                        }
+
+                        "cantinero" -> {
+                            // Punto 17: Notificación push al Cantinero cuando ingresa una comanda con bebidas confirmadas
+                            val comandasBar = PedidoRepository.getPedidosParaBar()
+                            for (pedido in comandasBar) {
+                                if (!pedidosBarNotificados.contains(pedido.id)) {
+                                    pedidosBarNotificados.add(pedido.id)
+                                    NotificationService.notificarNuevaComandaSector(applicationContext, pedido.numeroMesa, "bar")
                                 }
                             }
                         }

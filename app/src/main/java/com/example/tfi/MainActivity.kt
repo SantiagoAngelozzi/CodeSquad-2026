@@ -186,6 +186,11 @@ private fun AppFlow(
                     pantalla = Pantalla.WaiterOrders(perfil)
                 }
             }
+            "COMANDAS_SECTOR" -> {
+                if (perfil != null && (perfil.rol == "cocinero" || perfil.rol == "cantinero")) {
+                    pantalla = Pantalla.SectorOrders(perfil.rol, perfil)
+                }
+            }
             "CHAT" -> {
                 if (perfil != null && !extraId.isNullOrBlank()) {
                     scope.launch {

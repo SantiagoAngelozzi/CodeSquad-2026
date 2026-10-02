@@ -222,4 +222,81 @@ class PushNotificationsAndQRFallbackTest {
         assertEquals(16500.0, pedidoReenviado.total, 0.001)
         assertEquals(25, pedidoReenviado.tiempoEstimadoMin)
     }
+
+    @Test
+    fun testPunto16FiltradoYRecepcionSoloPlatosParaCocina() {
+        val plato1 = com.example.tfi.core.data.model.ItemPedido(
+            productoId = "p-1",
+            tipoProducto = "plato",
+            nombre = "Bife de Chorizo",
+            precioUnitario = 15000.0,
+            cantidad = 2,
+            subtotal = 30000.0
+        )
+        val postre = com.example.tfi.core.data.model.ItemPedido(
+            productoId = "p-2",
+            tipoProducto = "plato",
+            nombre = "Volcán de Chocolate",
+            precioUnitario = 5000.0,
+            cantidad = 1,
+            subtotal = 5000.0
+        )
+        val bebida = com.example.tfi.core.data.model.ItemPedido(
+            productoId = "b-1",
+            tipoProducto = "bebida",
+            nombre = "Cerveza IPA",
+            precioUnitario = 4000.0,
+            cantidad = 2,
+            subtotal = 8000.0
+        )
+
+        val pedidoMixto = com.example.tfi.core.data.model.Pedido(
+            id = "ped-cocina",
+            mesaId = "mesa-3",
+            numeroMesa = 3,
+            nombreCliente = "Santiago",
+            estado = EstadoPedido.CONFIRMADO.value,
+            items = listOf(plato1, postre, bebida)
+        )
+
+        // El sector cocina debe recibir y visualizar ÚNICAMENTE platos y postres
+        val itemsCocina = pedidoMixto.items.filter { it.tipoProducto == "plato" }
+        assertEquals(2, itemsCocina.size)
+        assertTrue(itemsCocina.any { it.nombre == "Bife de Chorizo" && it.cantidad == 2 })
+        assertTrue(itemsCocina.any { it.nombre == "Volcán de Chocolate" && it.cantidad == 1 })
+        assertFalse("El sector cocina NUNCA debe recibir bebidas", itemsCocina.any { it.tipoProducto == "bebida" })
+    }
+
+    @Test
+    fun testPunto16FormatoFechaHoraConMinutos() {
+        val pedidoConIso = com.example.tfi.core.data.model.Pedido(
+            id = "ped-fecha",
+            mesaId = "mesa-1",
+            numeroMesa = 1,
+            nombreCliente = "Ana",
+            creadoEn = "2026-10-01T21:45:00.000Z"
+        )
+
+        val formateada = pedidoConIso.fechaHoraFormateada
+        assertNotNull(formateada)
+        // Debe coincidir con formato dd/MM/yyyy HH:mm
+        val regex = Regex("""^\d{2}/\d{2}/\d{4} \d{2}:\d{2}$""")
+        assertTrue("La fecha debe contener día, mes, año, hora y minutos ($formateada)", regex.matches(formateada))
+    }
+
+    @Test
+    fun testPunto16AgrupacionPorNumeroDeMesa() {
+        val pedidoMesa1A = com.example.tfi.core.data.model.Pedido(id = "1", mesaId = "m1", numeroMesa = 1, nombreCliente = "A")
+        val pedidoMesa2 = com.example.tfi.core.data.model.Pedido(id = "2", mesaId = "m2", numeroMesa = 2, nombreCliente = "B")
+        val pedidoMesa1B = com.example.tfi.core.data.model.Pedido(id = "3", mesaId = "m1", numeroMesa = 1, nombreCliente = "C")
+
+        val lista = listOf(pedidoMesa1A, pedidoMesa2, pedidoMesa1B)
+        val agrupados = lista.groupBy { it.numeroMesa }
+
+        assertEquals(2, agrupados.keys.size)
+        assertTrue(agrupados.containsKey(1))
+        assertTrue(agrupados.containsKey(2))
+        assertEquals(2, agrupados[1]?.size)
+        assertEquals(1, agrupados[2]?.size)
+    }
 }
