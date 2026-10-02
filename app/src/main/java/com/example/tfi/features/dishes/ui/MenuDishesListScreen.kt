@@ -338,10 +338,8 @@ fun MenuDishesListScreen(
                             letterSpacing = 0.5.sp
                         )
                         Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(text = "⏱", fontSize = 18.sp)
                             Text(
                                 text = if (tiempoMaximoPedido > 0) "$tiempoMaximoPedido min (más largo)" else "0 min",
                                 color = CremaClaro,
@@ -497,7 +495,7 @@ private fun PlatoCard(
                         fontWeight = FontWeight.ExtraBold
                     )
                     Text(
-                        text = "⏱ ${plato.tiempoElaboracionMin} min de elaboración",
+                        text = "${plato.tiempoElaboracionMin} min de elaboración",
                         color = TextoSecundario,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium

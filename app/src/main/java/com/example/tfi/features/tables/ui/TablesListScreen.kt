@@ -23,6 +23,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.painterResource
+import com.example.tfi.R
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
@@ -539,13 +541,26 @@ private fun TarjetaGestionMesa(
                                 color = TextoSecundario,
                                 fontSize = 12.sp
                             )
-                            Text(
-                                text = if (ocupante.estado == "asignada") "⏳ Aguardando confirmación en mesa"
-                                       else "🍽️ En salón (comanda activa)",
-                                color = if (ocupante.estado == "asignada") NaranjaTermacota else ExitoVerde,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                if (ocupante.estado != "asignada") {
+                                    Icon(
+                                        painter = painterResource(id = R.drawable.food),
+                                        contentDescription = null,
+                                        tint = ExitoVerde,
+                                        modifier = Modifier.size(12.dp)
+                                    )
+                                }
+                                Text(
+                                    text = if (ocupante.estado == "asignada") "Aguardando confirmación en mesa"
+                                           else "En salón (comanda activa)",
+                                    color = if (ocupante.estado == "asignada") NaranjaTermacota else ExitoVerde,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
                         }
                     }
                 }

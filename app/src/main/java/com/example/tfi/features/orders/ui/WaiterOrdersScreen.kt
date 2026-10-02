@@ -314,7 +314,7 @@ private fun CardPedidoPendiente(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "⏱ Aprox: ~${pedido.tiempoEstimadoMin} min",
+                    text = "Aprox: ~${pedido.tiempoEstimadoMin} min",
                     color = TextoSecundario,
                     fontSize = 13.sp
                 )

@@ -17,6 +17,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.painterResource
+import com.example.tfi.R
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.tfi.core.data.model.ItemPedido
 import com.example.tfi.core.data.model.Pedido
@@ -182,7 +184,12 @@ fun SectorOrdersScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Text(text = "🍽️", fontSize = 22.sp)
+                                    Icon(
+                                        painter = painterResource(id = R.drawable.food),
+                                        contentDescription = null,
+                                        tint = ExitoVerde,
+                                        modifier = Modifier.size(22.dp)
+                                    )
                                     Text(
                                         text = "MESA N° $numeroMesa",
                                         color = ExitoVerde,
@@ -272,13 +279,26 @@ private fun TarjetaComandaCocina(
                     color = if (pedido.estado == "en_preparacion") Color(0xFFF3DFD5) else Color(0xFFEFE7DE),
                     border = BorderStroke(1.dp, if (pedido.estado == "en_preparacion") NaranjaTermacota else Contorno)
                 ) {
-                    Text(
-                        text = if (pedido.estado == "en_preparacion") "👨‍🍳 En Cocina" else "⏳ Confirmado",
-                        color = if (pedido.estado == "en_preparacion") NaranjaTermacota else MarronOscuro,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp,
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                    )
+                    ) {
+                        if (pedido.estado == "en_preparacion") {
+                            Icon(
+                                painter = painterResource(id = R.drawable.cocinero),
+                                contentDescription = null,
+                                tint = NaranjaTermacota,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+                        Text(
+                            text = if (pedido.estado == "en_preparacion") "En Cocina" else "Confirmado",
+                            color = if (pedido.estado == "en_preparacion") NaranjaTermacota else MarronOscuro,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp
+                        )
+                    }
                 }
             }
 
@@ -288,21 +308,15 @@ private fun TarjetaComandaCocina(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(text = "🕒", fontSize = 14.sp)
-                    Text(
-                        text = "Fecha: ${pedido.fechaHoraFormateada}",
-                        color = MarronOscuro,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
+                Text(
+                    text = "Fecha: ${pedido.fechaHoraFormateada}",
+                    color = MarronOscuro,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
 
                 Text(
-                    text = "⏱ Demora: ~${pedido.tiempoEstimadoMin} min",
+                    text = "Demora: ~${pedido.tiempoEstimadoMin} min",
                     color = TextoSecundario,
                     fontSize = 12.sp
                 )
@@ -360,7 +374,14 @@ private fun TarjetaComandaCocina(
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = NaranjaTermacota),
                         border = BorderStroke(1.5.dp, NaranjaTermacota)
                     ) {
-                        Text("👨‍🍳 En Preparación", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Icon(
+                            painter = painterResource(id = R.drawable.cocinero),
+                            contentDescription = null,
+                            tint = NaranjaTermacota,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("En Preparación", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
 
                     Button(

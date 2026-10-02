@@ -23,6 +23,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.ui.res.painterResource
+import com.example.tfi.R
 import com.example.tfi.core.data.model.Mesa
 import com.example.tfi.core.data.model.Pedido
 import com.example.tfi.core.data.model.Perfil
@@ -126,9 +128,11 @@ fun OrderStatusScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Text(
-                            text = "🍽️",
-                            fontSize = 42.sp
+                        Icon(
+                            painter = painterResource(id = R.drawable.food),
+                            contentDescription = null,
+                            tint = MarronOscuro,
+                            modifier = Modifier.size(42.dp)
                         )
                         Text(
                             text = "Sin pedido en curso",
@@ -265,7 +269,7 @@ fun OrderStatusScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "⏱ Tiempo total estimado: ",
+                                    text = "Tiempo total estimado: ",
                                     color = TextoSecundario,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Medium
@@ -297,7 +301,13 @@ fun OrderStatusScreen(
                             .weight(1f)
                             .height(44.dp)
                     ) {
-                        Text("💬 Consulta al Mozo", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Icon(
+                            painter = painterResource(id = R.drawable.chat),
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Consulta al Mozo", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
 
                     OutlinedButton(
@@ -311,7 +321,14 @@ fun OrderStatusScreen(
                             .weight(1f)
                             .height(44.dp)
                     ) {
-                        Text("🍽️ Ver Carta", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Icon(
+                            painter = painterResource(id = R.drawable.food),
+                            contentDescription = null,
+                            tint = NaranjaTermacota,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Ver Carta", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
                 }
             }
@@ -326,42 +343,42 @@ private fun EstadoBannerCard(
 ) {
     val (titulo, descripcion, colorFondo, colorBorde, colorTexto) = when (pedido.estado) {
         "pendiente" -> Tuple5(
-            "Esperando confirmación del mozo ⏳",
+            "Esperando confirmación del mozo",
             "Tu comanda fue enviada al mozo. En breve la revisará para habilitar su elaboración en cocina y bar.",
             SuperficieCarta,
             BeigeTostado,
             MarronOscuro
         )
         "confirmado" -> Tuple5(
-            "¡Comanda confirmada por el mozo! 👨‍🍳",
+            "¡Comanda confirmada por el mozo!",
             "El mozo aprobó el pedido. Ya fue derivado a los sectores de cocina y barra.",
             Color(0xFFE5EDE1),
             ExitoVerde,
             ExitoVerde
         )
         "en_preparacion" -> Tuple5(
-            "En preparación en cocina y barra 🍳🍹",
+            "En preparación en cocina y barra",
             "Nuestros chefs y barman están elaborando tus platos y bebidas en este momento.",
             Color(0xFFF3DFD5),
             NaranjaTermacota,
             NaranjaTermacota
         )
         "listo" -> Tuple5(
-            "¡Tu pedido está listo para servir! 🍽️",
+            "¡Tu pedido está listo para servir!",
             "La comida y bebida ya salieron de la cocina. El mozo las está acercando a tu mesa.",
             Color(0xFFE5EDE1),
             ExitoVerde,
             ExitoVerde
         )
         "entregado" -> Tuple5(
-            "Pedido entregado en mesa ✓",
+            "Pedido entregado en mesa",
             "¡Que disfrutes tu comida! Si necesitás algo más, podés consultar al mozo o pedir de la carta.",
             SuperficieCarta,
             BeigeTostado,
             MarronOscuro
         )
         "rechazado" -> Tuple5(
-            "Comanda no confirmada por el mozo ⚠️",
+            "Comanda no confirmada por el mozo",
             "Motivo: ${pedido.motivoRechazo ?: "Por favor revisá los productos seleccionados."}",
             Color(0xFFF5D8D6),
             ErrorRojo,
@@ -389,12 +406,31 @@ private fun EstadoBannerCard(
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text(
-                text = titulo,
-                color = colorTexto,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                val bannerIcon = when (pedido.estado) {
+                    "confirmado" -> R.drawable.cocinero
+                    "listo" -> R.drawable.food
+                    "rechazado" -> R.drawable.warning
+                    else -> null
+                }
+                if (bannerIcon != null) {
+                    Icon(
+                        painter = painterResource(id = bannerIcon),
+                        contentDescription = null,
+                        tint = colorTexto,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                Text(
+                    text = titulo,
+                    color = colorTexto,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
             Text(
                 text = descripcion,
                 color = MarronOscuro,
@@ -413,7 +449,13 @@ private fun EstadoBannerCard(
                     ),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("✏️ Modificar y Reenviar Comanda", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Icon(
+                        painter = painterResource(id = R.drawable.pen),
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Modificar y Reenviar Comanda", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 }
             }
         }

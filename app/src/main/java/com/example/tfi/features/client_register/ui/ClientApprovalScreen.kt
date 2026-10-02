@@ -18,6 +18,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.painterResource
+import com.example.tfi.R
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -320,7 +322,12 @@ fun ClientApprovalScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text("✉", fontSize = 16.sp, color = MarronOscuro)
+                        Icon(
+                            painter = painterResource(id = R.drawable.mail),
+                            contentDescription = null,
+                            tint = MarronOscuro,
+                            modifier = Modifier.size(16.dp)
+                        )
                         Text(
                             text = "Ver último correo emitido (${if (EmailService.ultimoTipo == "RECHAZO") "Rechazo" else "Aprobación"})",
                             color = MarronOscuro,

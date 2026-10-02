@@ -143,10 +143,11 @@ fun LoginScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text(
-                                text = "⚠",
-                                fontSize = 18.sp,
-                                color = ErrorRojo
+                            Icon(
+                                painter = painterResource(id = R.drawable.warning),
+                                contentDescription = null,
+                                tint = ErrorRojo,
+                                modifier = Modifier.size(18.dp)
                             )
                             Text(
                                 text = errorCredenciales ?: "Credenciales incorrectas. Verificá tu correo y contraseña.",

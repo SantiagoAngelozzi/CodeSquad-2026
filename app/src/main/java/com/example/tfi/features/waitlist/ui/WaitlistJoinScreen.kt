@@ -273,7 +273,12 @@ fun WaitlistJoinScreen(
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("💡", fontSize = 18.sp)
+                        Icon(
+                            painter = painterResource(id = R.drawable.luz),
+                            contentDescription = null,
+                            tint = NaranjaTermacota,
+                            modifier = Modifier.size(18.dp)
+                        )
                         Spacer(Modifier.width(8.dp))
                         Text(
                             text = "¿Cómo acceder como cliente anónimo?",
@@ -431,8 +436,15 @@ fun WaitlistJoinScreen(
                             },
                             modifier = Modifier.align(Alignment.End)
                         ) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.rapido),
+                                contentDescription = null,
+                                tint = NaranjaTermacota,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(Modifier.width(4.dp))
                             Text(
-                                text = "⚡ Simular QR de Entrada (Demo rápida)",
+                                text = "Simular QR de Entrada (Demo rápida)",
                                 color = NaranjaTermacota,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold
@@ -483,12 +495,25 @@ fun WaitlistJoinScreen(
                             .fillMaxWidth()
                             .height(44.dp)
                     ) {
-                        Text(
-                            text = if (qrEscaneado) "📊 Ver resultados de encuestas previas" else "🔒 Ver resultados de encuestas (Requiere Paso 1)",
-                            fontSize = 13.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (qrEscaneado) MarronOscuro else TextoSecundario
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            if (!qrEscaneado) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.lock),
+                                    contentDescription = null,
+                                    tint = TextoSecundario,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                            }
+                            Text(
+                                text = if (qrEscaneado) "Ver resultados de encuestas previas" else "Ver resultados de encuestas (Requiere Paso 1)",
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (qrEscaneado) MarronOscuro else TextoSecundario
+                            )
+                        }
                     }
                 }
             }
@@ -553,7 +578,12 @@ fun WaitlistJoinScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text("🔒", fontSize = 32.sp)
+                            Icon(
+                                painter = painterResource(id = R.drawable.lock),
+                                contentDescription = null,
+                                tint = TextoSecundario,
+                                modifier = Modifier.size(32.dp)
+                            )
                             Text(
                                 text = "Paso 2 Bloqueado: Carga de Datos",
                                 color = TextoSecundario,

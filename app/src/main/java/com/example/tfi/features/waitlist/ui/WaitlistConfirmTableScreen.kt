@@ -13,6 +13,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.painterResource
+import com.example.tfi.R
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.tfi.core.data.model.ListaEspera
 import com.example.tfi.core.data.model.Mesa
@@ -219,7 +221,14 @@ fun WaitlistConfirmTableScreen(
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = ExitoVerde),
                         border = androidx.compose.foundation.BorderStroke(1.dp, ExitoVerde)
                     ) {
-                        Text("⚡ Simular escaneo de mi mesa (Mesa ${mesaObj?.numero})", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Icon(
+                            painter = painterResource(id = R.drawable.rapido),
+                            contentDescription = null,
+                            tint = ExitoVerde,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text("Simular escaneo de mi mesa (Mesa ${mesaObj?.numero})", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     }
 
                     Spacer(Modifier.height(8.dp))
@@ -249,7 +258,14 @@ fun WaitlistConfirmTableScreen(
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = ErrorRojo),
                         border = androidx.compose.foundation.BorderStroke(1.dp, ErrorRojo)
                     ) {
-                        Text("⚡ Simular escaneo de otra mesa (validar error)", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Icon(
+                            painter = painterResource(id = R.drawable.rapido),
+                            contentDescription = null,
+                            tint = ErrorRojo,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text("Simular escaneo de otra mesa (validar error)", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }

@@ -26,6 +26,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.painterResource
+import com.example.tfi.R
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
@@ -211,7 +213,12 @@ fun OrderEditScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(text = "⚠️", fontSize = 20.sp)
+                        Icon(
+                            painter = painterResource(id = R.drawable.warning),
+                            contentDescription = null,
+                            tint = ErrorRojo,
+                            modifier = Modifier.size(20.dp)
+                        )
                         Text(
                             text = "Motivo del rechazo del mozo:",
                             color = ErrorRojo,
@@ -434,7 +441,7 @@ fun OrderEditScreen(
                             fontSize = 13.sp
                         )
                         Text(
-                            text = "⏱ ~$tiempoEstimadoTotal min",
+                            text = "~$tiempoEstimadoTotal min",
                             color = TextoSecundario,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold
@@ -678,7 +685,7 @@ private fun ModalSelectorCarta(
                                                 fontWeight = FontWeight.Bold
                                             )
                                             Text(
-                                                text = "⏱ ~${item.tiempoMin}m",
+                                                text = "~${item.tiempoMin}m",
                                                 color = TextoSecundario,
                                                 fontSize = 11.sp
                                             )

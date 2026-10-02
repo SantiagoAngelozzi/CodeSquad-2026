@@ -175,9 +175,9 @@ fun TableOrderMenuScreen(
             append("¿Deseás enviar el pedido para todos los comensales de la Mesa N° ${mesa.numero}?\n\n")
             append(detalleItems)
             append(masItems)
-            append("\n\n⏱ Tiempo total estimado: $tiempoMaximoMinutos min")
-            append("\n💰 Total acumulado: $${String.format("%.2f", totalAcumulado)}")
-            append("\n\n⚠️ El pedido quedará a la espera de la confirmación del mozo antes de enviarse a cocina.")
+            append("\n\nTiempo total estimado: $tiempoMaximoMinutos min")
+            append("\nTotal acumulado: $${String.format("%.2f", totalAcumulado)}")
+            append("\n\nEl pedido quedará a la espera de la confirmación del mozo antes de enviarse a cocina.")
         }
         CustomDialog(
             visible = true,
@@ -272,7 +272,13 @@ fun TableOrderMenuScreen(
                             border = androidx.compose.foundation.BorderStroke(1.dp, BeigeTostado),
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
                         ) {
-                            Text("📋 Estado", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Icon(
+                                painter = painterResource(id = R.drawable.state),
+                                contentDescription = null,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Estado", fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         }
 
                         // Botón de Consulta al Mozo (Punto 11)
@@ -285,7 +291,13 @@ fun TableOrderMenuScreen(
                             ),
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
                         ) {
-                            Text("💬 Mozo", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Icon(
+                                painter = painterResource(id = R.drawable.chat),
+                                contentDescription = null,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Mozo", fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         }
                     }
                 }
@@ -301,10 +313,17 @@ fun TableOrderMenuScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 14.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.food),
+                        contentDescription = null,
+                        tint = NaranjaTermacota,
+                        modifier = Modifier.size(14.dp)
+                    )
                     Text(
-                        text = "🍽️ Comanda para todos los comensales · Mesa N° ${mesa.numero}",
+                        text = "Comanda para todos los comensales · Mesa N° ${mesa.numero}",
                         color = MarronOscuro,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold
@@ -523,7 +542,7 @@ fun TableOrderMenuScreen(
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                text = if (tiempoMaximoMinutos > 0) "⏱ Estimado: ~$tiempoMaximoMinutos min" else "⏱ Estimado: 0 min",
+                                text = if (tiempoMaximoMinutos > 0) "Estimado: ~$tiempoMaximoMinutos min" else "Estimado: 0 min",
                                 color = MarronOscuro,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold
@@ -801,7 +820,7 @@ private fun CardProductoCompacta(
                     color = BeigeTostado.copy(alpha = 0.35f)
                 ) {
                     Text(
-                        text = "⏱ ${producto.tiempoMin} min",
+                        text = "${producto.tiempoMin} min",
                         color = MarronOscuro,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,

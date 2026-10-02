@@ -768,7 +768,13 @@ private fun HomePlaceholder(
                                     modifier = Modifier.weight(1f),
                                     contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
                                 ) {
-                                    Text("💬 Mozo", fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                                    Icon(
+                                        painter = painterResource(id = R.drawable.chat),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("Mozo", fontWeight = FontWeight.Bold, fontSize = 11.sp)
                                 }
                                 Button(
                                     onClick = {
@@ -779,7 +785,13 @@ private fun HomePlaceholder(
                                     modifier = Modifier.weight(1f),
                                     contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
                                 ) {
-                                    Text("📋 Estado", fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                                    Icon(
+                                        painter = painterResource(id = R.drawable.state),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("Estado", fontWeight = FontWeight.Bold, fontSize = 11.sp)
                                 }
                             }
                         }
@@ -805,7 +817,12 @@ private fun HomePlaceholder(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text(text = "⚠️", fontSize = 18.sp)
+                                Icon(
+                                    painter = painterResource(id = R.drawable.warning),
+                                    contentDescription = null,
+                                    tint = ErrorRojo,
+                                    modifier = Modifier.size(20.dp)
+                                )
                                 Text(
                                     text = "Comanda observada por el mozo",
                                     color = ErrorRojo,
@@ -825,7 +842,13 @@ private fun HomePlaceholder(
                                 colors = ButtonDefaults.buttonColors(containerColor = ErrorRojo, contentColor = CremaClaro),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text("✏️ Modificar y Reenviar Comanda", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                Icon(
+                                    painter = painterResource(id = R.drawable.pen),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Modificar y Reenviar Comanda", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                             }
                         }
                     }

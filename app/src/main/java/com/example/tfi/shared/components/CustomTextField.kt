@@ -6,6 +6,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import com.example.tfi.R
@@ -164,13 +165,24 @@ fun CustomTextField(
 
         // Mensaje de error debajo del campo (nunca Alert)
         if (hayError) {
-            Text(
-                text = "⚠ $mensajeError",
-                color = ErrorRojo,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier.padding(start = 16.dp, top = 4.dp)
-            )
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.warning),
+                    contentDescription = null,
+                    tint = ErrorRojo,
+                    modifier = Modifier.size(12.dp)
+                )
+                Text(
+                    text = mensajeError,
+                    color = ErrorRojo,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
         }
     }
 }
