@@ -172,6 +172,18 @@ object NotificationService {
         )
     }
 
+    /** Punto 13: Aviso al Mozo de comanda modificada y reenviada por el cliente */
+    fun notificarPedidoModificadoReenviado(context: Context, numeroMesa: Int) {
+        mostrarNotificacion(
+            context = context,
+            id = 3002,
+            titulo = "Comanda modificada · Mesa $numeroMesa",
+            mensaje = "El cliente ajustó y reenvió su pedido. Tocá para revisarlo y confirmarlo.",
+            pantallaDestino = "COMANDAS_MOZO",
+            extraNumero = numeroMesa
+        )
+    }
+
     /** Punto 13: Notificación al cliente de que su pedido fue aprobado */
     fun notificarPedidoAprobado(context: Context, numeroMesa: Int) {
         mostrarNotificacion(

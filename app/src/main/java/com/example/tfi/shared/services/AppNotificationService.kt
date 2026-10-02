@@ -30,6 +30,14 @@ class AppNotificationService : Service() {
     private val pedidosClienteEstados = mutableMapOf<String, String>() // pedidoId -> lastEstado
     private val chatNotificados = mutableSetOf<String>()
 
+    companion object {
+        private val pedidosRechazadosGlobal = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+
+        fun marcarPedidoRechazado(pedidoId: String) {
+            pedidosRechazadosGlobal.add(pedidoId)
+        }
+    }
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
@@ -73,13 +81,24 @@ class AppNotificationService : Service() {
                         }
 
                         "mozo", "dueno", "supervisor" -> {
-                            // Punto 12: Aviso al Mozo de nueva comanda enviada por una mesa
+                            // Puntos 12 y 13: Aviso al Mozo de comanda nueva o comanda modificada reenviada por la mesa
                             if (rol == "mozo") {
                                 val comandas = PedidoRepository.getPedidosPendientes()
+                                val idsPendientes = comandas.map { it.id }.toSet()
+
+                                // Si una comanda dejó de estar pendiente (ej: fue rechazada o confirmada),
+                                // se limpia de los notificados para volver a avisar si se reenvía modificada.
+                                pedidosMozoNotificados.retainAll(idsPendientes)
+
                                 for (pedido in comandas) {
                                     if (!pedidosMozoNotificados.contains(pedido.id)) {
                                         pedidosMozoNotificados.add(pedido.id)
-                                        NotificationService.notificarNuevoPedido(applicationContext, pedido.numeroMesa)
+                                        if (pedidosRechazadosGlobal.contains(pedido.id)) {
+                                            pedidosRechazadosGlobal.remove(pedido.id)
+                                            NotificationService.notificarPedidoModificadoReenviado(applicationContext, pedido.numeroMesa)
+                                        } else {
+                                            NotificationService.notificarNuevoPedido(applicationContext, pedido.numeroMesa)
+                                        }
                                     }
                                 }
                             }

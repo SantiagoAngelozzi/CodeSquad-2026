@@ -168,6 +168,7 @@ class OrdersViewModel : ViewModel() {
                     nuevoEstado = EstadoPedido.RECHAZADO.value,
                     motivoRechazo = motivo
                 )
+                com.example.tfi.shared.services.AppNotificationService.marcarPedidoRechazado(pedido.id)
                 NotificationService.notificarPedidoRechazado(context, pedido.numeroMesa, motivo)
                 cargarPedidosPendientes()
                 _uiState.value = OrdersUiState.Success()
@@ -181,7 +182,8 @@ class OrdersViewModel : ViewModel() {
     fun reenviarPedidoModificado(
         context: Context,
         pedidoOriginal: Pedido,
-        itemsModificados: List<ItemPedido>
+        itemsModificados: List<ItemPedido>,
+        tiempoEstimadoMin: Int = pedidoOriginal.tiempoEstimadoMin
     ) {
         _uiState.value = OrdersUiState.Loading
         viewModelScope.launch {
@@ -190,6 +192,7 @@ class OrdersViewModel : ViewModel() {
                 val pedidoActualizado = pedidoOriginal.copy(
                     estado = EstadoPedido.PENDIENTE.value,
                     total = totalNuevo,
+                    tiempoEstimadoMin = tiempoEstimadoMin,
                     motivoRechazo = null,
                     items = itemsModificados
                 )

@@ -40,6 +40,7 @@ import com.example.tfi.core.data.model.Mesa
 import com.example.tfi.core.data.model.Pedido
 import com.example.tfi.core.data.model.Perfil
 import com.example.tfi.core.data.repository.MesaRepository
+import com.example.tfi.core.data.repository.PedidoRepository
 import com.example.tfi.core.data.repository.WaitlistRepository
 import com.example.tfi.core.theme.*
 import com.example.tfi.features.auth.ui.LoginScreen
@@ -229,10 +230,17 @@ private fun AppFlow(
                             codigoQr = "MESA:$num",
                             fotoUrl = ""
                         )
-                        if (destino == "ESTADO_PEDIDO") {
-                            pantalla = Pantalla.OrderStatus(mesaObj, perfil)
+                        if (destino == "EDITAR_PEDIDO") {
+                            scope.launch {
+                                val ultimo = PedidoRepository.getUltimoPedidoMesa(mesaId)
+                                if (ultimo != null && ultimo.estado == "rechazado") {
+                                    pantalla = Pantalla.OrderEdit(ultimo, perfil)
+                                } else {
+                                    pantalla = Pantalla.OrderStatus(mesaObj, perfil)
+                                }
+                            }
                         } else {
-                            pantalla = Pantalla.TableOrderMenu(mesaObj, perfil)
+                            pantalla = Pantalla.OrderStatus(mesaObj, perfil)
                         }
                     }
                 }
@@ -422,7 +430,8 @@ private fun AppFlow(
             onVerComandasSector = { rol -> pantalla = Pantalla.SectorOrders(rol, p.perfil) },
             onAbrirChatMozo = { mesa -> pantalla = Pantalla.ChatMesa(mesa, p.perfil, desdeHome = true) },
             onRegistrarCliente = { pantalla = Pantalla.RegistroCliente(p.perfil) },
-            onVerEstadoPedido = { mesa -> pantalla = Pantalla.OrderStatus(mesa, p.perfil) }
+            onVerEstadoPedido = { mesa -> pantalla = Pantalla.OrderStatus(mesa, p.perfil) },
+            onModificarComanda = { pedido -> pantalla = Pantalla.OrderEdit(pedido, p.perfil) }
         )
 
         is Pantalla.AltaProducto -> com.example.tfi.features.product_register.ui.ProductFormScreen(
@@ -574,7 +583,8 @@ private fun HomePlaceholder(
     onVerComandasSector: (String) -> Unit = {},
     onAbrirChatMozo: (Mesa) -> Unit = {},
     onRegistrarCliente: () -> Unit = {},
-    onVerEstadoPedido: (Mesa) -> Unit = {}
+    onVerEstadoPedido: (Mesa) -> Unit = {},
+    onModificarComanda: (Pedido) -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -686,6 +696,8 @@ private fun HomePlaceholder(
             }
 
             if (perfil.rol == "cliente_registrado" || perfil.rol == "cliente_anonimo") {
+                var pedidoRechazadoActivo by remember { mutableStateOf<Pedido?>(null) }
+
                 LaunchedEffect(Unit) {
                     val entrada = WaitlistRepository.getEntradaActiva(perfil.id, perfil.nombreCompleto)
                     val mId = SessionManager.mesaAsignadaId ?: entrada?.mesaId
@@ -702,6 +714,10 @@ private fun HomePlaceholder(
                             codigoQr = "MESA:$num",
                             fotoUrl = ""
                         )
+                        val ult = PedidoRepository.getUltimoPedidoMesa(mId)
+                        if (ult != null && ult.estado == "rechazado") {
+                            pedidoRechazadoActivo = ult
+                        }
                     }
                 }
                 mesaAsignadaNumero?.let { numMesa ->
@@ -760,6 +776,51 @@ private fun HomePlaceholder(
                                 ) {
                                     Text("📋 Estado", fontWeight = FontWeight.Bold, fontSize = 11.sp)
                                 }
+                            }
+                        }
+                    }
+                }
+
+                // Banner destacado si el mozo rechazó la comanda y solicita modificación (Punto 13)
+                pedidoRechazadoActivo?.let { ped ->
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        color = Color(0xFFF5D8D6),
+                        border = androidx.compose.foundation.BorderStroke(1.5.dp, ErrorRojo),
+                        shadowElevation = 0.dp
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(text = "⚠️", fontSize = 18.sp)
+                                Text(
+                                    text = "Comanda observada por el mozo",
+                                    color = ErrorRojo,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            Text(
+                                text = "Motivo: ${ped.motivoRechazo ?: "Por favor revisá los productos y ajustá tu pedido."}",
+                                color = MarronOscuro,
+                                fontSize = 13.sp,
+                                lineHeight = 18.sp
+                            )
+                            Button(
+                                onClick = { onModificarComanda(ped) },
+                                shape = RoundedCornerShape(8.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = ErrorRojo, contentColor = CremaClaro),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("✏️ Modificar y Reenviar Comanda", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                             }
                         }
                     }
