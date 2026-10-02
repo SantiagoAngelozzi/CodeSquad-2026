@@ -188,11 +188,33 @@ fun WaitlistConfirmTableScreen(
 
                 Spacer(Modifier.height(28.dp))
 
-                CustomButton(
-                    texto = "Escanear QR de la mesa",
-                    habilitado = mesaAsignada != null,
-                    onClick = { mostrarScanner = true }
-                )
+                Button(
+                    onClick = { mostrarScanner = true },
+                    enabled = mesaAsignada != null,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = BotonPrimario,
+                        contentColor = TextoSobreBoton,
+                        disabledContainerColor = BeigeTostado,
+                        disabledContentColor = TextoSecundario
+                    ),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.qr),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = "Escanear QR de la mesa",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.5.sp,
+                        textAlign = TextAlign.Center
+                    )
+                }
 
                 if (mesaAsignada != null) {
                     val mesaObj = mesaAsignada

@@ -757,6 +757,12 @@ private fun HomePlaceholder(
                                     modifier = Modifier.weight(1f),
                                     contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
                                 ) {
+                                    Icon(
+                                        painter = painterResource(id = R.drawable.qr),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
                                     Text("Escanear", fontWeight = FontWeight.Bold, fontSize = 11.sp)
                                 }
                                 Button(
@@ -1134,7 +1140,7 @@ private fun HomePlaceholder(
                             BotonAccionCuadrado(
                                 numero = 2,
                                 titulo = "Ocupar Mesa\n(Escanear QR)",
-                                iconoRes = R.drawable.metre,
+                                iconoRes = R.drawable.qr,
                                 modifier = Modifier.weight(1f),
                                 onClick = onEscanearMesa
                             )

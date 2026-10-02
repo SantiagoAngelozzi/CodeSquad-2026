@@ -598,6 +598,12 @@ private fun TarjetaGestionMesa(
                     border = androidx.compose.foundation.BorderStroke(1.dp, Contorno),
                     modifier = Modifier.weight(1f).height(40.dp)
                 ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.qr),
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
                     Text("Ver QR", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 }
 

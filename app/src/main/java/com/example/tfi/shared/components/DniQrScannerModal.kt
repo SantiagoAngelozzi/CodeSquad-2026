@@ -17,6 +17,8 @@ import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.res.painterResource
+import com.example.tfi.R
 import androidx.core.content.ContextCompat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -134,11 +136,22 @@ fun DniQrScannerModal(
                         .padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text(
-                        text = if (mode == ScanMode.DNI) "Escaneando DNI (dorso)" else "Escaneando código QR",
-                        color = Color(0xFFF2A65A),
-                        style = MaterialTheme.typography.titleMedium
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(id = if (mode == ScanMode.DNI) R.drawable.camera_outline else R.drawable.qr),
+                            contentDescription = null,
+                            tint = Color(0xFFF2A65A),
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Text(
+                            text = if (mode == ScanMode.DNI) "Escaneando DNI (dorso)" else "Escaneando código QR",
+                            color = Color(0xFFF2A65A),
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                    }
                     Spacer(Modifier.height(6.dp))
                     Text(
                         text = mensajeEstado,

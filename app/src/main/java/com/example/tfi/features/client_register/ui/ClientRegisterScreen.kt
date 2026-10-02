@@ -288,7 +288,7 @@ fun ClientRegisterScreen(
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Icon(
-                                painter = painterResource(id = R.drawable.cliente),
+                                painter = painterResource(id = R.drawable.camera_outline),
                                 contentDescription = "Icono cámara",
                                 modifier = Modifier.size(42.dp),
                                 tint = NaranjaTermacota
@@ -333,15 +333,25 @@ fun ClientRegisterScreen(
                 onClick = { mostrarScanner = true },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(46.dp),
+                    .height(44.dp),
                 shape = RoundedCornerShape(10.dp),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = NaranjaTermacota),
-                border = androidx.compose.foundation.BorderStroke(1.5.dp, NaranjaTermacota)
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = NaranjaTermacota.copy(alpha = 0.70f)
+                ),
+                border = androidx.compose.foundation.BorderStroke(1.dp, NaranjaTermacota.copy(alpha = 0.45f))
             ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.camera_outline),
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                    tint = NaranjaTermacota.copy(alpha = 0.70f)
+                )
+                Spacer(Modifier.width(6.dp))
                 Text(
-                    text = "📷 Escanear DNI con cámara (autocompletar)",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp
+                    text = "Autocompletar con DNI (usa la cámara)",
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp,
+                    color = NaranjaTermacota.copy(alpha = 0.70f)
                 )
             }
 

@@ -22,6 +22,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -387,13 +388,31 @@ fun AddEmployeeScreen(
 					)
 				}
 
-				CustomButton(
-					texto = "Escanear DNI con cámara",
+				OutlinedButton(
+					onClick = { mostrarScanner = true },
 					modifier = Modifier
 						.fillMaxWidth()
 						.height(44.dp),
-					onClick = { mostrarScanner = true }
-				)
+					shape = RoundedCornerShape(10.dp),
+					colors = ButtonDefaults.outlinedButtonColors(
+						contentColor = NaranjaTermacota.copy(alpha = 0.70f)
+					),
+					border = androidx.compose.foundation.BorderStroke(1.dp, NaranjaTermacota.copy(alpha = 0.45f))
+				) {
+					Icon(
+						painter = painterResource(id = R.drawable.camera_outline),
+						contentDescription = null,
+						modifier = Modifier.size(16.dp),
+						tint = NaranjaTermacota.copy(alpha = 0.70f)
+					)
+					Spacer(Modifier.width(6.dp))
+					Text(
+						text = "Autocompletar con DNI (usa la cámara)",
+						fontWeight = FontWeight.SemiBold,
+						fontSize = 13.sp,
+						color = NaranjaTermacota.copy(alpha = 0.70f)
+					)
+				}
 
 				CustomTextField(
 					valor = email,

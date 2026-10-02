@@ -390,12 +390,21 @@ fun WaitlistJoinScreen(
                                 .background(if (qrEscaneado) ExitoVerde else NaranjaTermacota),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = if (qrEscaneado) "✓" else "1",
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = CremaClaro
-                            )
+                            if (qrEscaneado) {
+                                Text(
+                                    text = "✓",
+                                    fontSize = 20.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = CremaClaro
+                                )
+                            } else {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.qr),
+                                    contentDescription = null,
+                                    tint = CremaClaro,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -421,6 +430,12 @@ fun WaitlistJoinScreen(
                                 if (qrEscaneado) ExitoVerde else NaranjaTermacota
                             )
                         ) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.qr),
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.width(4.dp))
                             Text(if (qrEscaneado) "Reescanear" else "Escanear")
                         }
                     }

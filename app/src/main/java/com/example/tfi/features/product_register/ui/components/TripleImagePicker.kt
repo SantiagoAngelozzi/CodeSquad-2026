@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -36,6 +37,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil.compose.AsyncImage
+import com.example.tfi.R
 import com.example.tfi.core.theme.*
 import com.example.tfi.services.camera.CameraHelper
 import com.example.tfi.shared.components.ZoomableImageDialog
@@ -173,7 +175,7 @@ fun TripleImagePicker(
                     colors = ButtonDefaults.buttonColors(containerColor = NaranjaTermacota)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.PhotoCamera,
+                        painter = painterResource(id = R.drawable.camera_outline),
                         contentDescription = null,
                         tint = CremaClaro,
                         modifier = Modifier.size(20.dp)
