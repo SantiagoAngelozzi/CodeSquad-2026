@@ -26,6 +26,22 @@ object SoundPlayer {
         play(context, R.raw.sound_logout)
     }
 
+    fun playVictoriaWordle(context: Context) {
+        play(context, R.raw.sound_wordle_victoria)
+    }
+
+    fun playLetraAcertada(context: Context) {
+        play(context, R.raw.sound_wordle_letra_acertada)
+    }
+
+    fun playSinAciertos(context: Context) {
+        play(context, R.raw.sound_wordle_sin_aciertos)
+    }
+
+    fun playDerrotaWordle(context: Context) {
+        play(context, R.raw.sound_wordle_derrota)
+    }
+
     private fun play(context: Context, resId: Int) {
         try {
             player?.let {
