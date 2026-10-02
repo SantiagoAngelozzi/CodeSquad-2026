@@ -37,7 +37,7 @@ object SessionManager {
         numeroMesaAsignada = numeroMesa
     }
 
-    /** Marca un juego como jugado y, si ganó, guarda el descuento (el más alto entre todos). */
+    // se queda con el mayor descuento ganado entre todos los juegos jugados en la sesion
     fun registrarIntentoJuego(nombreJuego: String, gano: Boolean, porcentaje: Int) {
         _juegosJugados.value = _juegosJugados.value + nombreJuego
         if (gano) {

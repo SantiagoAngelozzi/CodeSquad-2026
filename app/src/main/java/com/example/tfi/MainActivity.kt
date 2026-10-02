@@ -141,6 +141,8 @@ private sealed class Pantalla {
     data class WaiterOrders(val perfil: Perfil) : Pantalla()
     data class OrderEdit(val pedido: Pedido, val perfil: Perfil) : Pantalla()
     data class SectorOrders(val rol: String, val perfil: Perfil) : Pantalla()
+    data class Juegos(val perfil: Perfil) : Pantalla()
+    data class JuegoWordle(val perfil: Perfil) : Pantalla()
 }
 
 @Composable
@@ -330,6 +332,8 @@ private fun AppFlow(
             is Pantalla.WaiterOrders -> pantalla = Pantalla.Home(p.perfil)
             is Pantalla.OrderEdit -> pantalla = Pantalla.Home(p.perfil)
             is Pantalla.SectorOrders -> pantalla = Pantalla.Home(p.perfil)
+            is Pantalla.Juegos -> pantalla = Pantalla.Home(p.perfil)
+            is Pantalla.JuegoWordle -> pantalla = Pantalla.Juegos(p.perfil)
             else -> Unit
         }
     }
@@ -379,7 +383,8 @@ private fun AppFlow(
             onEscanearMesa = { escaneandoQrMesaParaPerfil = p.perfil },
             onVerComandasSector = { rol -> pantalla = Pantalla.SectorOrders(rol, p.perfil) },
             onAbrirChatMozo = { mesa -> pantalla = Pantalla.ChatMesa(mesa, p.perfil, desdeHome = true) },
-            onRegistrarCliente = { pantalla = Pantalla.RegistroCliente(p.perfil) }
+            onRegistrarCliente = { pantalla = Pantalla.RegistroCliente(p.perfil) },
+            onVerJuegos = { pantalla = Pantalla.Juegos(p.perfil) }
         )
 
         is Pantalla.AltaProducto -> com.example.tfi.features.product_register.ui.ProductFormScreen(
@@ -496,6 +501,15 @@ private fun AppFlow(
             rol = p.rol,
             onVolver = { pantalla = Pantalla.Home(p.perfil) }
         )
+
+        is Pantalla.Juegos -> com.example.tfi.features.games.ui.GamesListScreen(
+            onVolver = { pantalla = Pantalla.Home(p.perfil) },
+            onSeleccionarWordle = { pantalla = Pantalla.JuegoWordle(p.perfil) }
+        )
+
+        is Pantalla.JuegoWordle -> com.example.tfi.features.games.ui.WordleGameScreen(
+            onVolver = { pantalla = Pantalla.Juegos(p.perfil) }
+        )
     }
 }
 
@@ -518,7 +532,8 @@ private fun HomePlaceholder(
     onEscanearMesa: () -> Unit = {},
     onVerComandasSector: (String) -> Unit = {},
     onAbrirChatMozo: (Mesa) -> Unit = {},
-    onRegistrarCliente: () -> Unit = {}
+    onRegistrarCliente: () -> Unit = {},
+    onVerJuegos: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -929,6 +944,28 @@ private fun HomePlaceholder(
                                 modifier = Modifier.weight(1f),
                                 onClick = { onNavigateToLista("bebida") }
                             )
+                        }
+
+                        Spacer(Modifier.height(16.dp))
+
+                        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            Surface(
+                                onClick = onVerJuegos,
+                                modifier = Modifier.width(220.dp).height(56.dp),
+                                shape = RoundedCornerShape(50),
+                                color = NaranjaTermacota,
+                                shadowElevation = 4.dp
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxSize(),
+                                    horizontalArrangement = Arrangement.Center,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text("JUEGOS", fontSize = 20.sp)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("Jugá y ganá", color = CremaClaro, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                                }
+                            }
                         }
                     }
                 }
