@@ -82,6 +82,7 @@ fun WaitlistJoinScreen(
     var mostrarEncuestas by remember { mutableStateOf(false) }
     var captura by remember { mutableStateOf<ImageCapture?>(null) }
     var dialogo by remember { mutableStateOf<Pair<TipoDialogo, String>?>(null) }
+    var fotoParaAgrandar by remember { mutableStateOf<Uri?>(null) }
 
     if (mostrarEncuestas) {
         SurveyResultsScreen(onVolver = { mostrarEncuestas = false })
@@ -138,6 +139,11 @@ fun WaitlistJoinScreen(
                 miEntrada?.let { onUnidoALista(it) } ?: onVolver()
             }
         }
+    )
+
+    ZoomableImageDialog(
+        imageUrl = fotoParaAgrandar,
+        onDismiss = { fotoParaAgrandar = null }
     )
 
     if (mostrarScanner) {
@@ -668,10 +674,14 @@ fun WaitlistJoinScreen(
                                             RoundedCornerShape(16.dp)
                                         )
                                         .clickable {
-                                            if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
-                                                mostrarCamara = true
+                                            if (fotoUri != null) {
+                                                fotoParaAgrandar = fotoUri
                                             } else {
-                                                permisoCamara.launch(Manifest.permission.CAMERA)
+                                                if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                                                    mostrarCamara = true
+                                                } else {
+                                                    permisoCamara.launch(Manifest.permission.CAMERA)
+                                                }
                                             }
                                         },
                                     contentAlignment = Alignment.Center

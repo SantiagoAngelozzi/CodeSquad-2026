@@ -3,6 +3,7 @@ package com.example.tfi.features.waitlist.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -52,6 +53,7 @@ fun WaitlistManageScreen(
     var entradaParaAsignar by remember { mutableStateOf<ListaEspera?>(null) }
     var clienteParaEliminar by remember { mutableStateOf<ListaEspera?>(null) }
     var dialogo by remember { mutableStateOf<Pair<TipoDialogo, String>?>(null) }
+    var fotoSeleccionadaParaAgrandar by remember { mutableStateOf<String?>(null) }
 
     BackHandler {
         onVolver()
@@ -92,6 +94,11 @@ fun WaitlistManageScreen(
     CompanySpinner(
         visible = uiState is WaitlistUiState.Loading,
         mensaje = "Procesando asignación..."
+    )
+
+    ZoomableImageDialog(
+        imageUrl = fotoSeleccionadaParaAgrandar,
+        onDismiss = { fotoSeleccionadaParaAgrandar = null }
     )
 
     CustomDialog(
@@ -273,6 +280,7 @@ fun WaitlistManageScreen(
                 items(lista, key = { it.id }) { entrada ->
                     TarjetaEspera(
                         entrada = entrada,
+                        onFotoClick = { url -> fotoSeleccionadaParaAgrandar = url },
                         onEliminar = { clienteParaEliminar = entrada },
                         onAsignarMesa = {
                             scope.launch {
@@ -292,6 +300,7 @@ fun WaitlistManageScreen(
 @Composable
 private fun TarjetaEspera(
     entrada: ListaEspera,
+    onFotoClick: (String) -> Unit = {},
     onEliminar: () -> Unit,
     onAsignarMesa: () -> Unit
 ) {
@@ -310,10 +319,15 @@ private fun TarjetaEspera(
         ) {
             Box(
                 modifier = Modifier
-                    .size(54.dp)
+                    .size(56.dp)
                     .clip(CircleShape)
                     .background(BeigeTostado)
-                    .border(2.dp, NaranjaTermacota, CircleShape),
+                    .border(2.dp, NaranjaTermacota, CircleShape)
+                    .then(
+                        if (!entrada.fotoUrl.isNullOrBlank()) {
+                            Modifier.clickable { onFotoClick(entrada.fotoUrl) }
+                        } else Modifier
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 if (!entrada.fotoUrl.isNullOrBlank()) {
@@ -333,7 +347,15 @@ private fun TarjetaEspera(
                 }
             }
 
-            Column(modifier = Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .then(
+                        if (!entrada.fotoUrl.isNullOrBlank()) {
+                            Modifier.clickable { onFotoClick(entrada.fotoUrl) }
+                        } else Modifier
+                    )
+            ) {
                 Text(
                     text = entrada.nombre,
                     color = MarronOscuro,
@@ -345,6 +367,14 @@ private fun TarjetaEspera(
                     color = TextoSecundario,
                     fontSize = 13.sp
                 )
+                if (!entrada.fotoUrl.isNullOrBlank()) {
+                    Text(
+                        text = "Tocar para agrandar foto",
+                        color = NaranjaTermacota,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
             }
 
             // Botón Quitar con RoundedCornerShape(10.dp) y borde rojo
