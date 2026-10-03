@@ -80,7 +80,7 @@ class ChatViewModel : ViewModel() {
                 )
                 ChatRepository.enviarMensaje(nuevo)
                 _mensajes.value = ChatRepository.getMensajesPorMesa(mesaId)
-                NotificationService.notificarMensajeChat(context, remitenteNombre, texto.trim())
+                // El aviso al destinatario lo gestiona AppNotificationService
             } catch (e: Exception) {
                 // error manejado
             }

@@ -318,7 +318,7 @@ private fun TarjetaEspera(
             ) {
                 if (!entrada.fotoUrl.isNullOrBlank()) {
                     AsyncImage(
-                        model = entrada.fotoUrl,
+                        model = com.example.tfi.shared.utils.obtenerModeloImagen(entrada.fotoUrl),
                         contentDescription = "Foto ${entrada.nombre}",
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop

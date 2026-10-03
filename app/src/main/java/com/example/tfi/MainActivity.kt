@@ -302,15 +302,13 @@ private fun AppFlow(
                         // Validación requerida (Punto 10):
                         val esCliente = perfilActual.rol == "cliente_registrado" || perfilActual.rol == "cliente_anonimo"
                         if (esCliente) {
-                            // 1. Verificar si la mesa ya está ocupada/asignada por otro comensal
-                            val ocupanteActual = WaitlistRepository.getClientePorMesa(mesa.id)
-                            if (ocupanteActual != null && ocupanteActual.perfilId != perfilActual.id && !ocupanteActual.nombre.equals(perfilActual.nombreCompleto, ignoreCase = true)) {
-                                com.example.tfi.shared.utils.VibrationHelper.vibrarError(context)
-                                dialogoErrorMesa = "Mesa ocupada: La Mesa N° ${mesa.numero} ya está asignada y ocupada por otro comensal (${ocupanteActual.nombre})."
+                            // 1. Si el cliente ya tiene esta misma mesa confirmada en su sesión activa, entra directo
+                            if (SessionManager.mesaAsignadaId == mesa.id) {
+                                pantalla = Pantalla.TableOrderMenu(mesa, perfilActual)
                                 return@launch
                             }
 
-                            // 2. Verificar si el comensal ya está vinculado a otra mesa distinta
+                            // 2. Si el comensal ya está vinculado a otra mesa distinta
                             val mesaPrevia = SessionManager.mesaAsignadaId
                             if (mesaPrevia != null && mesaPrevia != mesa.id) {
                                 val numPrevia = SessionManager.numeroMesaAsignada ?: mesaPrevia
@@ -319,16 +317,35 @@ private fun AppFlow(
                                 return@launch
                             }
 
-                            val entrada = WaitlistRepository.getEntradaActiva(
+                            // 3. Buscar la entrada activa en lista de espera del comensal
+                            var entrada = WaitlistRepository.getEntradaActiva(
                                 perfilId = perfilActual.id,
                                 nombre = perfilActual.nombreCompleto
                             )
+                            if (entrada == null && perfilActual.nombres.isNotBlank()) {
+                                entrada = WaitlistRepository.getEntradaActiva(
+                                    perfilId = null,
+                                    nombre = perfilActual.nombres
+                                )
+                            }
+
+                            val ocupanteActual = WaitlistRepository.getClientePorMesa(mesa.id)
+                            if (entrada == null && ocupanteActual != null) {
+                                val coincide = (ocupanteActual.perfilId != null && ocupanteActual.perfilId == perfilActual.id) ||
+                                        ocupanteActual.id == perfilActual.id ||
+                                        ocupanteActual.nombre.equals(perfilActual.nombreCompleto, ignoreCase = true) ||
+                                        ocupanteActual.nombre.equals(perfilActual.nombres, ignoreCase = true)
+                                if (coincide) {
+                                    entrada = ocupanteActual
+                                }
+                            }
+
                             if (entrada == null) {
                                 com.example.tfi.shared.utils.VibrationHelper.vibrarError(context)
                                 dialogoErrorMesa = "Acceso no permitido: No podés tomar una mesa sin estar previamente en la lista de espera. Primero debés anotarte en la lista y aguardar a que el Mètre te asigne una mesa."
                                 return@launch
                             }
-                            if (entrada.estado == "esperando" || entrada.mesaId == null) {
+                            if (entrada.estado == "esperando" || entrada.mesaId.isNullOrBlank()) {
                                 com.example.tfi.shared.utils.VibrationHelper.vibrarError(context)
                                 dialogoErrorMesa = "Aguardando asignación: Estás en la lista de espera, pero el Mètre aún no te asignó una mesa. Por favor esperá la asignación para poder sentarte."
                                 return@launch
@@ -340,6 +357,14 @@ private fun AppFlow(
                                 dialogoErrorMesa = "Mesa equivocada: Esta no es tu mesa asignada. El Mètre te asignó la Mesa N° $numAsig. Por favor acercate a tu mesa."
                                 return@launch
                             }
+
+                            // 4. Si la mesa está atendida/ocupada por OTRO comensal distinto
+                            if (ocupanteActual != null && ocupanteActual.id != entrada.id && ocupanteActual.estado == "atendida") {
+                                com.example.tfi.shared.utils.VibrationHelper.vibrarError(context)
+                                dialogoErrorMesa = "Mesa ocupada: La Mesa N° ${mesa.numero} ya está ocupada por otro comensal (${ocupanteActual.nombre})."
+                                return@launch
+                            }
+
                             // Si coincide: marcar atendida, mesa ocupada y guardar sesión
                             WaitlistRepository.marcarAtendida(entrada.id)
                             MesaRepository.actualizarDisponibilidad(mesa.id, com.example.tfi.core.data.model.EstadoMesa.OCUPADA.value)

@@ -285,5 +285,8 @@ object WaitlistRepository {
 
         // 3. Liberar la mesa en MesaRepository
         MesaRepository.actualizarDisponibilidad(mesaId, EstadoMesa.LIBRE.value)
+
+        // 4. Finalizar y cerrar los pedidos/comandas de la mesa (Punto 4)
+        PedidoRepository.cerrarPedidosDeMesa(mesaId)
     }
 }

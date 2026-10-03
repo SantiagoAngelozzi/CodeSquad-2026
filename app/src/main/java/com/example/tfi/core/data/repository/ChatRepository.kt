@@ -3,6 +3,7 @@ package com.example.tfi.core.data.repository
 import android.util.Log
 import com.example.tfi.core.data.SupabaseClient
 import com.example.tfi.core.data.model.MensajeChat
+import com.example.tfi.shared.utils.CryptoHelper
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.query.Order
 import java.text.SimpleDateFormat
@@ -13,6 +14,7 @@ import java.util.TimeZone
 /**
  * Repositorio para la mensajería del chat entre mesa (cliente) y mozo.
  * Ordena rigurosamente los mensajes de forma cronológica ascendente según `creado_en`.
+ * Cifra los mensajes en Supabase para privacidad y auditoría.
  */
 object ChatRepository {
 
@@ -66,7 +68,7 @@ object ChatRepository {
         }
     }
 
-    /** Obtiene los mensajes de una mesa ordenados cronológicamente por creado_en. */
+    /** Obtiene los mensajes de una mesa ordenados cronológicamente por creado_en, descifrándolos. */
     suspend fun getMensajesPorMesa(mesaId: String): List<MensajeChat> {
         return try {
             val remotos = db.from("mensajes_chat")
@@ -75,6 +77,7 @@ object ChatRepository {
                     order("creado_en", Order.ASCENDING)
                 }
                 .decodeList<MensajeChat>()
+                .map { it.copy(mensaje = CryptoHelper.desencriptar(it.mensaje)) }
             sincronizarLocal(remotos).filter { it.mesaId == mesaId }
         } catch (e: Exception) {
             Log.e(TAG, "Error consultando mensajes_chat en Supabase: ${e.message}", e)
@@ -82,7 +85,7 @@ object ChatRepository {
         }
     }
 
-    /** Envía un nuevo mensaje al chat de la mesa asegurando timestamp ISO UTC. */
+    /** Envía un nuevo mensaje al chat de la mesa asegurando timestamp ISO UTC y cifrado en Supabase. */
     suspend fun enviarMensaje(mensaje: MensajeChat): MensajeChat {
         val mensajeConFecha = if (mensaje.creadoEn.isNullOrBlank()) {
             val isoFecha = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply {
@@ -97,23 +100,25 @@ object ChatRepository {
         mensajesLocales.add(mensajeConFecha)
 
         return try {
+            val mensajeParaSupabase = mensajeConFecha.copy(mensaje = CryptoHelper.encriptar(mensajeConFecha.mensaje))
             val guardado = db.from("mensajes_chat")
-                .insert(mensajeConFecha) { select() }
+                .insert(mensajeParaSupabase) { select() }
                 .decodeSingle<MensajeChat>()
+            val guardadoDescifrado = guardado.copy(mensaje = mensajeConFecha.mensaje)
             val idx = mensajesLocales.indexOfFirst { it.id == mensajeConFecha.id }
             if (idx != -1) {
-                mensajesLocales[idx] = guardado
+                mensajesLocales[idx] = guardadoDescifrado
             } else {
-                mensajesLocales.add(guardado)
+                mensajesLocales.add(guardadoDescifrado)
             }
-            guardado
+            guardadoDescifrado
         } catch (e: Exception) {
             Log.e(TAG, "Error enviando mensaje a Supabase: ${e.message}", e)
             mensajeConFecha
         }
     }
 
-    /** Obtiene los mensajes más recientes de cualquier mesa para observadores y notificaciones. */
+    /** Obtiene los mensajes más recientes de cualquier mesa para observadores y notificaciones, descifrándolos. */
     suspend fun getUltimosMensajes(limit: Long = 20): List<MensajeChat> {
         return try {
             val remotos = db.from("mensajes_chat")
@@ -122,6 +127,7 @@ object ChatRepository {
                     limit(limit)
                 }
                 .decodeList<MensajeChat>()
+                .map { it.copy(mensaje = CryptoHelper.desencriptar(it.mensaje)) }
             remotos
         } catch (e: Exception) {
             mensajesLocales.takeLast(limit.toInt())

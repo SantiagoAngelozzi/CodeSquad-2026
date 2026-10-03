@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.painterResource
 import com.example.tfi.R
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.example.tfi.core.data.model.Bebida
@@ -175,6 +176,7 @@ fun OrderEditScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 24.dp)
+                .imePadding()
                 .verticalScroll(rememberScrollState())
         ) {
             Spacer(
@@ -542,11 +544,15 @@ private fun ModalSelectorCarta(
         }
     }
 
-    Dialog(onDismissRequest = onCerrar) {
+    Dialog(
+        onDismissRequest = onCerrar,
+        properties = DialogProperties(decorFitsSystemWindows = false)
+    ) {
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .fillMaxHeight(0.85f),
+                .fillMaxHeight(0.85f)
+                .imePadding(),
             shape = RoundedCornerShape(16.dp),
             color = SuperficieCarta,
             shadowElevation = 8.dp

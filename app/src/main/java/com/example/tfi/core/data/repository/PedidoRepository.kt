@@ -232,4 +232,30 @@ object PedidoRepository {
             pedido
         }
     }
+
+    /**
+     * Cierra y finaliza todas las comandas y pedidos activos vinculados a una mesa
+     * cuando la mesa es liberada o desocupada (Punto 4).
+     */
+    suspend fun cerrarPedidosDeMesa(mesaId: String) {
+        // 1. En memoria local
+        for (i in pedidosLocales.indices) {
+            if (pedidosLocales[i].mesaId == mesaId && pedidosLocales[i].estado != "entregado" && pedidosLocales[i].estado != "rechazado") {
+                pedidosLocales[i] = pedidosLocales[i].copy(estado = "entregado")
+            }
+        }
+
+        // 2. En Supabase
+        try {
+            db.from("pedidos")
+                .update({ set("estado", "entregado") }) {
+                    filter {
+                        eq("mesa_id", mesaId)
+                        isIn("estado", listOf("pendiente", "confirmado", "en_preparacion", "listo", "modificado"))
+                    }
+                }
+        } catch (e: Exception) {
+            android.util.Log.e("PedidoRepository", "Error cerrando pedidos de mesa $mesaId: ${e.message}")
+        }
+    }
 }

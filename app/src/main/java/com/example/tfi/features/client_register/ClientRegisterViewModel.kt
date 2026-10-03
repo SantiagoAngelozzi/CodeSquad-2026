@@ -98,7 +98,15 @@ class ClientRegisterViewModel : ViewModel() {
                     estado = "pendiente"
                 )
                 PerfilRepository.insertar(nuevo)
-                NotificationService.notificarNuevoCliente(context, "${nuevo.nombres} ${nuevo.apellidos}")
+                try {
+                    com.example.tfi.services.email.EmailService.enviarMailRegistroRecibido(
+                        email = emailLimpio,
+                        nombre = "${nuevo.nombres} ${nuevo.apellidos}".trim()
+                    )
+                } catch (eMail: Exception) {
+                    android.util.Log.w("ClientRegister", "Aviso al despachar correo de registro: ${eMail.message}")
+                }
+                // El aviso al Supervisor/Dueño lo gestiona AppNotificationService en su dispositivo
                 _uiState.value = ClientRegisterUiState.Success
 
             } catch (e: Exception) {

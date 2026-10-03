@@ -100,6 +100,7 @@ fun ProductFormScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 24.dp)
+                .imePadding()
                 .verticalScroll(rememberScrollState())
         ) {
             Spacer(modifier = Modifier

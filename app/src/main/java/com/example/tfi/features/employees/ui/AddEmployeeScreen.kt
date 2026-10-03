@@ -231,6 +231,8 @@ fun AddEmployeeScreen(
 			.fillMaxSize()
 			.background(FondoApp)
 			.statusBarsPadding()
+			.navigationBarsPadding()
+			.imePadding()
 			.padding(horizontal = 16.dp, vertical = 10.dp),
 		verticalArrangement = Arrangement.spacedBy(8.dp)
 	) {

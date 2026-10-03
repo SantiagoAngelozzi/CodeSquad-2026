@@ -194,6 +194,146 @@ object EmailService {
     }
 
     /**
+     * Envía un correo electrónico corporativo al cliente confirmando la recepción de su solicitud
+     * de registro y notificándole que su cuenta está pendiente de aprobación por supervisión.
+     */
+    suspend fun enviarMailRegistroRecibido(email: String, nombre: String) {
+        val asunto = "Solicitud de registro recibida · Sabores Restaurante"
+        val html = """
+            <!DOCTYPE html>
+            <html lang="es">
+            <head>
+                <meta charset="utf-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                <style>
+                    @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Montserrat:wght@400;500;600;700&display=swap');
+                    body {
+                        font-family: 'Montserrat', 'Segoe UI', Helvetica, Arial, sans-serif;
+                        background-color: #F4E2CD;
+                        margin: 0;
+                        padding: 24px 12px;
+                        color: #21120B;
+                    }
+                    .container {
+                        max-width: 580px;
+                        margin: 0 auto;
+                        background-color: #FFFFFF;
+                        border-radius: 16px;
+                        overflow: hidden;
+                        border: 1px solid #DEB285;
+                        box-shadow: 0 6px 20px rgba(33, 18, 11, 0.12);
+                    }
+                    .header {
+                        background: linear-gradient(135deg, #21120B 0%, #381E13 100%);
+                        color: #F4E2CD;
+                        text-align: center;
+                        padding: 32px 20px;
+                    }
+                    .logo-img {
+                        width: 82px;
+                        height: 82px;
+                        border-radius: 50%;
+                        border: 3px solid #DEB285;
+                        margin-bottom: 12px;
+                        display: inline-block;
+                        background-color: #21120B;
+                    }
+                    .header h1 {
+                        font-family: 'Cinzel', 'Georgia', serif;
+                        margin: 0;
+                        font-size: 26px;
+                        color: #BE4822;
+                        letter-spacing: 2px;
+                    }
+                    .header p {
+                        margin: 8px 0 0 0;
+                        font-size: 13px;
+                        color: #DEB285;
+                        letter-spacing: 0.5px;
+                    }
+                    .content {
+                        padding: 32px 28px;
+                        font-size: 15px;
+                        line-height: 1.65;
+                        color: #21120B;
+                    }
+                    .badge-pendiente {
+                        display: inline-block;
+                        background-color: #E65100;
+                        color: #FFFFFF;
+                        padding: 7px 16px;
+                        border-radius: 20px;
+                        font-weight: 700;
+                        font-size: 12px;
+                        letter-spacing: 1px;
+                        margin-bottom: 16px;
+                    }
+                    .card-info {
+                        background-color: #FFF3E0;
+                        border-left: 5px solid #E65100;
+                        padding: 16px 20px;
+                        border-radius: 8px;
+                        margin: 22px 0;
+                        font-size: 14px;
+                    }
+                    ul {
+                        padding-left: 20px;
+                        margin: 14px 0;
+                    }
+                    li {
+                        margin-bottom: 8px;
+                    }
+                    .footer {
+                        background-color: #EDD3B8;
+                        text-align: center;
+                        padding: 20px;
+                        font-size: 12px;
+                        color: #6B4A2A;
+                        border-top: 1px solid #DEB285;
+                    }
+                </style>
+            </head>
+            <body>
+                <div class="container">
+                    <div class="header">
+                        <img src="$LOGO_URL" alt="Logo Sabores" class="logo-img" />
+                        <h1>SABORES RESTAURANTE</h1>
+                        <p>Gestión Gastronómica Oficial · CodeSquad 2026</p>
+                    </div>
+                    <div class="content">
+                        <div class="badge-pendiente">⏳ SOLICITUD EN REVISIÓN</div>
+                        <h2>¡Hola, $nombre!</h2>
+                        <p>Recibimos exitosamente tu solicitud de registro como Cliente Registrado en <strong>Sabores Restaurante</strong>.</p>
+                        
+                        <div class="card-info">
+                            <strong>Datos de tu registro:</strong><br>
+                            • Email registrado: <strong>$email</strong><br>
+                            • Tipo de cuenta: <strong>Cliente Registrado</strong><br>
+                            • Estado actual: <strong>Pendiente de revisión por supervisión</strong>
+                        </div>
+
+                        <p>Nuestro equipo de supervisión revisará tu documentación y fotografía a la brevedad. Una vez que tu cuenta sea aprobada:</p>
+                        <ul>
+                            <li>Recibirás un <strong>correo de confirmación de activación</strong>.</li>
+                            <li>Podrás <strong>iniciar sesión</strong> directamente en la aplicación con tu email y contraseña.</li>
+                            <li>Tendrás acceso completo a la <strong>carta interactiva</strong>, <strong>chat con mozos</strong> y <strong>juegos exclusivos con descuentos</strong>.</li>
+                        </ul>
+
+                        <p>¡Muchas gracias por elegir Sabores Restaurante!</p>
+                    </div>
+                    <div class="footer">
+                        Sabores Restaurante · Contacto: contacto@saboresrestaurante.com<br>
+                        Av. Mitre 750, Avellaneda · Buenos Aires
+                    </div>
+                </div>
+            </body>
+            </html>
+        """.trimIndent()
+
+        enviarMail(destinatario = email, asunto = asunto, mensajeHtml = html, tipo = "REGISTRO_PENDIENTE")
+    }
+
+    /**
      * Envía un correo electrónico corporativo de rechazo de cuenta indicando el motivo explícito.
      * Incorpora el logo oficial, tipografía web elegante (Cinzel + Montserrat), paleta de colores
      * contrastante en carmesí/rojo oscuro (#8B1A0A, #3A0808, #FFEBEE) claramente diferenciada

@@ -141,11 +141,15 @@ fun ClientApprovalScreen(
 
     // Modal con motivo obligatorio para Rechazar cliente
     clienteSeleccionadoParaRechazar?.let { cliente ->
-        Dialog(onDismissRequest = { clienteSeleccionadoParaRechazar = null }) {
+        Dialog(
+            onDismissRequest = { clienteSeleccionadoParaRechazar = null },
+            properties = DialogProperties(decorFitsSystemWindows = false)
+        ) {
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = SuperficieCarta,
-                shadowElevation = 8.dp
+                shadowElevation = 8.dp,
+                modifier = Modifier.imePadding()
             ) {
                 Column(
                     modifier = Modifier

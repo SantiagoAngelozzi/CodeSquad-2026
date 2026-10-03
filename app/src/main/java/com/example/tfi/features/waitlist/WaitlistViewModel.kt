@@ -62,6 +62,27 @@ class WaitlistViewModel : ViewModel() {
         }
     }
 
+    private fun optimizarFotoBytes(bytes: ByteArray): ByteArray {
+        return try {
+            val original = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return bytes
+            val maxDim = 480
+            val scale = if (original.width > maxDim || original.height > maxDim) {
+                val ratio = original.width.toFloat() / original.height.toFloat()
+                if (ratio > 1) {
+                    android.graphics.Bitmap.createScaledBitmap(original, maxDim, (maxDim / ratio).toInt(), true)
+                } else {
+                    android.graphics.Bitmap.createScaledBitmap(original, (maxDim * ratio).toInt(), maxDim, true)
+                }
+            } else original
+
+            val stream = java.io.ByteArrayOutputStream()
+            scale.compress(android.graphics.Bitmap.CompressFormat.JPEG, 75, stream)
+            stream.toByteArray()
+        } catch (_: Exception) {
+            bytes
+        }
+    }
+
     /** Punto 9: Un cliente (anónimo o registrado) se anota en la lista de espera. */
     fun anunciarse(
         context: Context,
@@ -76,7 +97,13 @@ class WaitlistViewModel : ViewModel() {
             try {
                 var urlFinal = fotoUrl
                 if (urlFinal.isNullOrBlank() && fotoBytes != null && fotoBytes.isNotEmpty()) {
-                    urlFinal = subirFotoAnonimoAStorage(fotoBytes)
+                    val optBytes = optimizarFotoBytes(fotoBytes)
+                    urlFinal = subirFotoAnonimoAStorage(optBytes)
+                    // Fallback seguro: Si falla storage, persistir Data URI Base64 para que siempre tenga foto
+                    if (urlFinal.isNullOrBlank()) {
+                        val base64 = android.util.Base64.encodeToString(optBytes, android.util.Base64.NO_WRAP)
+                        urlFinal = "data:image/jpeg;base64,$base64"
+                    }
                 }
 
                 val nueva = ListaEspera(
@@ -89,7 +116,7 @@ class WaitlistViewModel : ViewModel() {
                 )
                 val creada = WaitlistRepository.insertar(nueva)
                 _miEntrada.value = creada
-                NotificationService.notificarNuevoCliente(context, nombre.trim())
+                // El aviso al Mètre lo gestiona AppNotificationService en el receptor
                 _uiState.value = WaitlistUiState.Success
             } catch (e: Exception) {
                 _uiState.value = WaitlistUiState.Error("No se pudo unir a la lista de espera: ${e.message}")
@@ -163,7 +190,7 @@ class WaitlistViewModel : ViewModel() {
 
                 WaitlistRepository.asignarMesa(entradaId, mesa.id)
                 MesaRepository.actualizarDisponibilidad(mesa.id, EstadoMesa.OCUPADA.value)
-                NotificationService.notificarMesaAsignada(context, mesa.numero)
+                // El aviso al cliente lo gestiona AppNotificationService en su dispositivo
                 cargarListaEspera()
                 _uiState.value = WaitlistUiState.Success
             } catch (e: Exception) {

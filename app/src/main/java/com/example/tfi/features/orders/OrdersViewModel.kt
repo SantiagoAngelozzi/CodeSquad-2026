@@ -69,7 +69,7 @@ class OrdersViewModel : ViewModel() {
                 )
                 val creado = PedidoRepository.crearPedido(nuevoPedido)
                 _pedidoActualMesa.value = creado
-                NotificationService.notificarNuevoPedido(context, numeroMesa)
+                // El aviso al Mozo lo gestiona AppNotificationService en el dispositivo destinatario
                 _uiState.value = OrdersUiState.Success(creado)
             } catch (e: Exception) {
                 _uiState.value = OrdersUiState.Error("Error al registrar el pedido: ${e.message}")
@@ -149,7 +149,7 @@ class OrdersViewModel : ViewModel() {
         viewModelScope.launch {
             try {
                 PedidoRepository.actualizarEstado(pedido.id, EstadoPedido.CONFIRMADO.value)
-                NotificationService.notificarPedidoAprobado(context, pedido.numeroMesa)
+                // El aviso al comensal lo gestiona AppNotificationService en su dispositivo
                 cargarPedidosPendientes()
                 _uiState.value = OrdersUiState.Success()
             } catch (e: Exception) {
@@ -169,7 +169,7 @@ class OrdersViewModel : ViewModel() {
                     motivoRechazo = motivo
                 )
                 com.example.tfi.shared.services.AppNotificationService.marcarPedidoRechazado(pedido.id)
-                NotificationService.notificarPedidoRechazado(context, pedido.numeroMesa, motivo)
+                // El aviso de rechazo al comensal lo gestiona AppNotificationService en su dispositivo
                 cargarPedidosPendientes()
                 _uiState.value = OrdersUiState.Success()
             } catch (e: Exception) {
@@ -198,7 +198,7 @@ class OrdersViewModel : ViewModel() {
                 )
                 val guardado = PedidoRepository.actualizarPedido(pedidoActualizado)
                 _pedidoActualMesa.value = guardado
-                NotificationService.notificarNuevoPedido(context, pedidoOriginal.numeroMesa)
+                // El aviso de reenviado al mozo lo gestiona AppNotificationService
                 _uiState.value = OrdersUiState.Success(guardado)
             } catch (e: Exception) {
                 _uiState.value = OrdersUiState.Error("Error al reenviar comanda: ${e.message}")

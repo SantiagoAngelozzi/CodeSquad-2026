@@ -118,9 +118,8 @@ fun ClientRegisterScreen(
     LaunchedEffect(uiState) {
         when (val estado = uiState) {
             is ClientRegisterUiState.Success -> {
-                NotificationService.notificarNuevoCliente(context, "$nombres $apellidos".trim())
                 dialogo = TipoDialogo.EXITO to
-                    "Tu registro quedó pendiente de aprobación. Un encargado revisará tus datos."
+                    "Tu registro quedó pendiente de aprobación. Te enviamos un correo con los detalles de tu solicitud."
                 viewModel.resetearEstado()
             }
             is ClientRegisterUiState.Error -> {
@@ -228,6 +227,7 @@ fun ClientRegisterScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 24.dp)
+                .imePadding()
                 .verticalScroll(rememberScrollState())
         ) {
             Spacer(

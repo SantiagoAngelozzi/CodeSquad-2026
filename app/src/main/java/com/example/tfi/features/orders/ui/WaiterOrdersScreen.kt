@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.tfi.core.data.model.Pedido
 import com.example.tfi.core.theme.*
@@ -80,11 +81,15 @@ fun WaiterOrdersScreen(
 
     // Diálogo modal para ingresar el motivo de rechazo
     pedidoParaRechazar?.let { pedido ->
-        Dialog(onDismissRequest = { pedidoParaRechazar = null }) {
+        Dialog(
+            onDismissRequest = { pedidoParaRechazar = null },
+            properties = DialogProperties(decorFitsSystemWindows = false)
+        ) {
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = SuperficieCarta,
-                shadowElevation = 6.dp
+                shadowElevation = 6.dp,
+                modifier = Modifier.imePadding()
             ) {
                 Column(
                     modifier = Modifier
