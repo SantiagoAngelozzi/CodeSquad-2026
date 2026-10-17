@@ -52,12 +52,31 @@ class AppNotificationService : Service() {
         return START_STICKY
     }
 
+    private var ultimoUsuarioId: String? = null
+
     private fun iniciarObservador() {
         serviceScope.launch {
             while (isActive) {
                 try {
                     val usuario = SessionManager.usuario
                     val rol = usuario?.rol
+
+                    // Al cambiar de usuario o cerrar sesión, reiniciar la memoria de notificados
+                    if (usuario?.id != ultimoUsuarioId) {
+                        ultimoUsuarioId = usuario?.id
+                        clientesNotificados.clear()
+                        waitlistNotificados.clear()
+                        pedidosMozoNotificados.clear()
+                        pedidosCocinaNotificados.clear()
+                        pedidosBarNotificados.clear()
+                        pedidosClienteEstados.clear()
+                        chatNotificados.clear()
+                    }
+
+                    if (usuario == null) {
+                        delay(2800)
+                        continue
+                    }
 
                     when (rol) {
                         "dueno", "supervisor" -> {
@@ -108,7 +127,7 @@ class AppNotificationService : Service() {
                             // Punto 11: Aviso a los Mozos de nuevas consultas enviadas por comensales (Dispositivo 1 y 4)
                             val ultimosMensajes = ChatRepository.getUltimosMensajes(limit = 15)
                             for (msg in ultimosMensajes) {
-                                if (!msg.esMozo && !chatNotificados.contains(msg.id)) {
+                                if (!msg.esMozo && !chatNotificados.contains(msg.id) && msg.remitenteId != usuario.id) {
                                     chatNotificados.add(msg.id)
                                     val numMesa = MesaRepository.getPorId(msg.mesaId)?.numero
                                     NotificationService.notificarMensajeChat(
@@ -179,7 +198,7 @@ class AppNotificationService : Service() {
                                 val mensajes = ChatRepository.getMensajesPorMesa(mesaId)
                                 val numMesa = SessionManager.numeroMesaAsignada ?: MesaRepository.getPorId(mesaId)?.numero ?: 1
                                 for (msg in mensajes) {
-                                    if (msg.esMozo && !chatNotificados.contains(msg.id)) {
+                                    if (msg.esMozo && !chatNotificados.contains(msg.id) && msg.remitenteId != usuario.id) {
                                         chatNotificados.add(msg.id)
                                         NotificationService.notificarMensajeChat(
                                             context = applicationContext,

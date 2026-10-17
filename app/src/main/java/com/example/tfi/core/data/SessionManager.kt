@@ -45,6 +45,24 @@ object SessionManager {
         numeroMesaAsignada = null
     }
 
+    private val _descuentoGanado = MutableStateFlow<com.example.tfi.features.games.model.DescuentoJuego?>(null)
+    val descuentoGanado: StateFlow<com.example.tfi.features.games.model.DescuentoJuego?> = _descuentoGanado.asStateFlow()
+
+    private val _juegosJugados = MutableStateFlow<Set<String>>(emptySet())
+    val juegosJugados: StateFlow<Set<String>> = _juegosJugados.asStateFlow()
+
+    fun registrarIntentoJuego(nombreJuego: String, gano: Boolean, porcentaje: Int) {
+        _juegosJugados.value = _juegosJugados.value + nombreJuego
+        if (gano) {
+            val actual = _descuentoGanado.value
+            if (actual == null || porcentaje > actual.porcentaje) {
+                _descuentoGanado.value = com.example.tfi.features.games.model.DescuentoJuego(nombreJuego, porcentaje)
+            }
+        }
+    }
+
+    fun yaJugo(nombreJuego: String): Boolean = _juegosJugados.value.contains(nombreJuego)
+
     /**
      * Cierra la sesión y limpia el estado.
      */
@@ -52,5 +70,7 @@ object SessionManager {
         _usuarioActual.value = null
         mesaAsignadaId = null
         numeroMesaAsignada = null
+        _descuentoGanado.value = null
+        _juegosJugados.value = emptySet()
     }
 }

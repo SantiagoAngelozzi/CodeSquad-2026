@@ -146,6 +146,8 @@ private sealed class Pantalla {
     data class WaiterOrders(val perfil: Perfil) : Pantalla()
     data class OrderEdit(val pedido: Pedido, val perfil: Perfil) : Pantalla()
     data class SectorOrders(val rol: String, val perfil: Perfil) : Pantalla()
+    data class Juegos(val perfil: Perfil) : Pantalla()
+    data class JuegoWordle(val perfil: Perfil) : Pantalla()
 }
 
 @Composable
@@ -410,6 +412,8 @@ private fun AppFlow(
             is Pantalla.WaiterOrders -> pantalla = Pantalla.Home(p.perfil)
             is Pantalla.OrderEdit -> pantalla = Pantalla.Home(p.perfil)
             is Pantalla.SectorOrders -> pantalla = Pantalla.Home(p.perfil)
+            is Pantalla.Juegos -> pantalla = Pantalla.Home(p.perfil)
+            is Pantalla.JuegoWordle -> pantalla = Pantalla.Juegos(p.perfil)
             else -> Unit
         }
     }
@@ -461,7 +465,8 @@ private fun AppFlow(
             onAbrirChatMozo = { mesa -> pantalla = Pantalla.ChatMesa(mesa, p.perfil, desdeHome = true) },
             onRegistrarCliente = { pantalla = Pantalla.RegistroCliente(p.perfil) },
             onVerEstadoPedido = { mesa -> pantalla = Pantalla.OrderStatus(mesa, p.perfil) },
-            onModificarComanda = { pedido -> pantalla = Pantalla.OrderEdit(pedido, p.perfil) }
+            onModificarComanda = { pedido -> pantalla = Pantalla.OrderEdit(pedido, p.perfil) },
+            onVerJuegos = { pantalla = Pantalla.Juegos(p.perfil) }
         )
 
         is Pantalla.AltaProducto -> com.example.tfi.features.product_register.ui.ProductFormScreen(
@@ -509,6 +514,7 @@ private fun AppFlow(
                     rol = "cliente_anonimo",
                     estado = "aprobado"
                 )
+                SessionManager.iniciarSesion(perfilDestino)
                 pantalla = Pantalla.WaitlistConfirmTable(entrada, perfilDestino)
             }
         )
@@ -543,6 +549,7 @@ private fun AppFlow(
             onVolver = { pantalla = Pantalla.Home(p.perfil) },
             onAbrirChat = { pantalla = Pantalla.ChatMesa(p.mesa, p.perfil) },
             onVerCarta = { pantalla = Pantalla.TableOrderMenu(p.mesa, p.perfil) },
+            onIrAJuegos = { pantalla = Pantalla.Juegos(p.perfil) },
             onModificarComanda = { pedido -> pantalla = Pantalla.OrderEdit(pedido, p.perfil) }
         )
 
@@ -590,6 +597,16 @@ private fun AppFlow(
             rol = p.rol,
             onVolver = { pantalla = Pantalla.Home(p.perfil) }
         )
+
+        is Pantalla.Juegos -> com.example.tfi.features.games.ui.GamesListScreen(
+            perfil = p.perfil,
+            onVolver = { pantalla = Pantalla.Home(p.perfil) },
+            onSeleccionarWordle = { pantalla = Pantalla.JuegoWordle(p.perfil) }
+        )
+
+        is Pantalla.JuegoWordle -> com.example.tfi.features.games.ui.WordleGameScreen(
+            onVolver = { pantalla = Pantalla.Juegos(p.perfil) }
+        )
     }
 }
 
@@ -614,7 +631,8 @@ private fun HomePlaceholder(
     onAbrirChatMozo: (Mesa) -> Unit = {},
     onRegistrarCliente: () -> Unit = {},
     onVerEstadoPedido: (Mesa) -> Unit = {},
-    onModificarComanda: (Pedido) -> Unit = {}
+    onModificarComanda: (Pedido) -> Unit = {},
+    onVerJuegos: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -1222,6 +1240,32 @@ private fun HomePlaceholder(
                                     }
                                 }
                             )
+                        }
+
+                        Spacer(Modifier.height(10.dp))
+                        Surface(
+                            onClick = onVerJuegos,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            color = NaranjaTermacota,
+                            shadowElevation = 3.dp
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxSize(),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("🎮", fontSize = 18.sp)
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    "Juegos con Descuentos (10%, 15%, 20%)",
+                                    color = CremaClaro,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
                     }
                 }

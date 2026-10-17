@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.res.painterResource
 import com.example.tfi.R
+import com.example.tfi.core.data.model.EstadoPedido
 import com.example.tfi.core.data.model.Mesa
 import com.example.tfi.core.data.model.Pedido
 import com.example.tfi.core.data.model.Perfil
@@ -46,6 +47,7 @@ fun OrderStatusScreen(
     onAbrirChat: () -> Unit,
     onVerCarta: () -> Unit,
     onModificarComanda: (Pedido) -> Unit = {},
+    onIrAJuegos: (() -> Unit)? = null,
     viewModel: OrdersViewModel = viewModel()
 ) {
     val pedidoActual by viewModel.pedidoActualMesa.collectAsState()
@@ -329,6 +331,33 @@ fun OrderStatusScreen(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Ver Carta", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    }
+                }
+
+                if (onIrAJuegos != null && pedido.estadoEnum in listOf(
+                        EstadoPedido.CONFIRMADO,
+                        EstadoPedido.EN_PREPARACION,
+                        EstadoPedido.LISTO,
+                        EstadoPedido.ENTREGADO
+                    )
+                ) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Button(
+                        onClick = onIrAJuegos,
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = NaranjaTermacota,
+                            contentColor = CremaClaro
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(46.dp)
+                    ) {
+                        Text(
+                            "🎮 Juegos con Descuentos (10%, 15%, 20%)",
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 14.sp
+                        )
                     }
                 }
             }

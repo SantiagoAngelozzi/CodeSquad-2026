@@ -33,7 +33,13 @@ object EmailService {
     private const val TAG = "EmailService"
 
     // Clave de API oficial de Resend para despacho real de correos corporativos
-    private const val RESEND_API_KEY = "re_dmvbbaLp_DohpwctFYH8MxLWVpCiStL7j"
+    var RESEND_API_KEY = "re_dmvbbaLp_DohpwctFYH8MxLWVpCiStL7j"
+
+    // Remitente corporativo configurable
+    var REMITENTE_CORPORATIVO = "Sabores Restaurante <onboarding@resend.dev>"
+
+    // API Key de Brevo (Sendinblue) para envío ilimitado a cualquier dirección
+    var BREVO_API_KEY: String? = null
 
     // URL pública oficial del isotipo de la empresa en Supabase Storage
     const val LOGO_URL = "https://yribuxzgggvnfaeghesv.supabase.co/storage/v1/object/public/productos_fotos/logo_restaurante.png"
@@ -496,7 +502,7 @@ object EmailService {
             conn.readTimeout = 12000
 
             val jsonPayload = JSONObject().apply {
-                put("from", "Sabores Restaurante <onboarding@resend.dev>")
+                put("from", REMITENTE_CORPORATIVO)
                 put("reply_to", "contacto@saboresrestaurante.com")
                 put("to", JSONArray().apply { put(destinatario) })
                 put("subject", asunto)
@@ -529,7 +535,7 @@ object EmailService {
                     connFallback.readTimeout = 12000
 
                     val payloadFallback = JSONObject().apply {
-                        put("from", "Sabores Restaurante <onboarding@resend.dev>")
+                        put("from", REMITENTE_CORPORATIVO)
                         put("reply_to", "contacto@saboresrestaurante.com")
                         put("to", JSONArray().apply { put("catrielgatto99@gmail.com") })
                         put("subject", "[Para: $destinatario] $asunto")
@@ -554,6 +560,57 @@ object EmailService {
         }
     }
 
+    /**
+     * Envío alternativo mediante la API de Brevo (Sendinblue).
+     * Permite enviar correos a cualquier destinatario sin necesidad de verificar dominio.
+     */
+    private suspend fun enviarMailViaBrevo(
+        destinatario: String,
+        asunto: String,
+        mensajeHtml: String
+    ): Boolean = withContext(Dispatchers.IO) {
+        val apiKey = BREVO_API_KEY ?: return@withContext false
+        try {
+            val url = URL("https://api.brevo.com/v3/smtp/email")
+            val conn = url.openConnection() as HttpURLConnection
+            conn.requestMethod = "POST"
+            conn.setRequestProperty("api-key", apiKey)
+            conn.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            conn.doOutput = true
+            conn.connectTimeout = 12000
+            conn.readTimeout = 12000
+
+            val jsonPayload = JSONObject().apply {
+                put("sender", JSONObject().apply {
+                    put("name", "Sabores Restaurante")
+                    put("email", "contacto@saboresrestaurante.com")
+                })
+                put("to", JSONArray().apply {
+                    put(JSONObject().apply { put("email", destinatario) })
+                })
+                put("subject", asunto)
+                put("htmlContent", mensajeHtml)
+            }
+
+            conn.outputStream.use { os ->
+                os.write(jsonPayload.toString().toByteArray(Charsets.UTF_8))
+            }
+
+            val code = conn.responseCode
+            if (code in 200..299) {
+                Log.i(TAG, "✓ Correo enviado exitosamente vía Brevo a $destinatario")
+                return@withContext true
+            } else {
+                val err = conn.errorStream?.bufferedReader()?.use { it.readText() } ?: ""
+                Log.w(TAG, "Brevo código $code: $err")
+                return@withContext false
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error conectando con Brevo: ${e.message}")
+            return@withContext false
+        }
+    }
+
     private suspend fun enviarMail(
         destinatario: String,
         asunto: String,
@@ -563,23 +620,31 @@ object EmailService {
     ) {
         var envioExitoso = false
 
-        // 1. Envío real vía Resend API (Directo y Confiable)
-        val resendOk = enviarMailViaResend(destinatario, asunto, mensajeHtml)
-        if (resendOk) {
-            envioExitoso = true
-        } else {
-            // 2. Intento de respaldo vía Supabase Edge Function
-            try {
-                val payload = EmailRequest(
-                    destinatario = destinatario,
-                    asunto = asunto,
-                    mensajeHtml = mensajeHtml
-                )
-                SupabaseClient.client.functions.invoke("send-email", body = payload)
+        // 1. Envío vía Brevo si se configuró clave API (permite envío sin restricción de dominio)
+        if (!BREVO_API_KEY.isNullOrBlank()) {
+            val brevoOk = enviarMailViaBrevo(destinatario, asunto, mensajeHtml)
+            if (brevoOk) envioExitoso = true
+        }
+
+        // 2. Envío real vía Resend API (Directo y Confiable)
+        if (!envioExitoso) {
+            val resendOk = enviarMailViaResend(destinatario, asunto, mensajeHtml)
+            if (resendOk) {
                 envioExitoso = true
-                Log.i(TAG, "[$tipo] Correo corporativo despachado vía Edge Function a $destinatario")
-            } catch (e: Exception) {
-                Log.w(TAG, "[$tipo] Edge function 'send-email' no respondió (${e.message}). Correo registrado localmente.")
+            } else {
+                // 3. Intento de respaldo vía Supabase Edge Function
+                try {
+                    val payload = EmailRequest(
+                        destinatario = destinatario,
+                        asunto = asunto,
+                        mensajeHtml = mensajeHtml
+                    )
+                    SupabaseClient.client.functions.invoke("send-email", body = payload)
+                    envioExitoso = true
+                    Log.i(TAG, "[$tipo] Correo corporativo despachado vía Edge Function a $destinatario")
+                } catch (e: Exception) {
+                    Log.w(TAG, "[$tipo] Edge function 'send-email' no respondió (${e.message}). Correo registrado localmente.")
+                }
             }
         }
 
