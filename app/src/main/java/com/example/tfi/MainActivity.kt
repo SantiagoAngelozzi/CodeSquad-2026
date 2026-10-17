@@ -61,6 +61,7 @@ import com.example.tfi.features.tables.ui.TablesListScreen
 import com.example.tfi.features.waitlist.ui.WaitlistConfirmTableScreen
 import com.example.tfi.features.waitlist.ui.WaitlistJoinScreen
 import com.example.tfi.features.waitlist.ui.WaitlistManageScreen
+import com.example.tfi.features.games.ui.GamesScreen
 import com.example.tfi.services.audio.SoundPlayer
 import com.example.tfi.shared.components.*
 import com.example.tfi.shared.services.AppNotificationService
@@ -146,6 +147,7 @@ private sealed class Pantalla {
     data class WaiterOrders(val perfil: Perfil) : Pantalla()
     data class OrderEdit(val pedido: Pedido, val perfil: Perfil) : Pantalla()
     data class SectorOrders(val rol: String, val perfil: Perfil) : Pantalla()
+    data class Juegos(val perfil: Perfil) : Pantalla()
 }
 
 @Composable
@@ -385,6 +387,7 @@ private fun AppFlow(
             is Pantalla.WaiterOrders -> pantalla = Pantalla.Home(p.perfil)
             is Pantalla.OrderEdit -> pantalla = Pantalla.Home(p.perfil)
             is Pantalla.SectorOrders -> pantalla = Pantalla.Home(p.perfil)
+            is Pantalla.Juegos -> pantalla = Pantalla.Home(p.perfil)
             else -> Unit
         }
     }
@@ -436,7 +439,8 @@ private fun AppFlow(
             onAbrirChatMozo = { mesa -> pantalla = Pantalla.ChatMesa(mesa, p.perfil, desdeHome = true) },
             onRegistrarCliente = { pantalla = Pantalla.RegistroCliente(p.perfil) },
             onVerEstadoPedido = { mesa -> pantalla = Pantalla.OrderStatus(mesa, p.perfil) },
-            onModificarComanda = { pedido -> pantalla = Pantalla.OrderEdit(pedido, p.perfil) }
+            onModificarComanda = { pedido -> pantalla = Pantalla.OrderEdit(pedido, p.perfil) },
+            onVerJuegos = { pantalla = Pantalla.Juegos(p.perfil) }
         )
 
         is Pantalla.AltaProducto -> com.example.tfi.features.product_register.ui.ProductFormScreen(
@@ -565,6 +569,10 @@ private fun AppFlow(
             rol = p.rol,
             onVolver = { pantalla = Pantalla.Home(p.perfil) }
         )
+
+        is Pantalla.Juegos -> GamesScreen(
+            onVolver = { pantalla = Pantalla.Home(p.perfil) }
+        )
     }
 }
 
@@ -589,7 +597,8 @@ private fun HomePlaceholder(
     onAbrirChatMozo: (Mesa) -> Unit = {},
     onRegistrarCliente: () -> Unit = {},
     onVerEstadoPedido: (Mesa) -> Unit = {},
-    onModificarComanda: (Pedido) -> Unit = {}
+    onModificarComanda: (Pedido) -> Unit = {},
+    onVerJuegos: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -1197,6 +1206,23 @@ private fun HomePlaceholder(
                                     }
                                 }
                             )
+                        }
+                        // Juegos: disponible para cliente_registrado con mesa asignada
+                        if (perfil.rol == "cliente_registrado" && mesaAsignadaNumero != null) {
+                            Spacer(Modifier.height(10.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                BotonAccionCuadrado(
+                                    numero = 7,
+                                    titulo = "Juegos y\nDescuentos",
+                                    iconoRes = R.drawable.rapido,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = onVerJuegos
+                                )
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
                         }
                     }
                 }

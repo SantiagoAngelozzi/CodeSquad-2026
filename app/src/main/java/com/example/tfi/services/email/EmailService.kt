@@ -375,10 +375,12 @@ object EmailService {
                 val errorStream = conn.errorStream?.bufferedReader()?.use { it.readText() } ?: ""
                 Log.w(TAG, "Resend código $responseCode: $errorStream")
 
-                // Si Resend está en modo prueba/sandbox (onboarding@resend.dev), solo permite enviar a la casilla verificada.
-                // Reenviamos copia a catrielgatto99@gmail.com para que el alumno/profesor pueda validar la llegada real al inbox:
-                if (errorStream.contains("You can only send testing emails to your own email address") && destinatario != "catrielgatto99@gmail.com") {
-                    Log.i(TAG, "Modo prueba Resend: Redirigiendo copia a catrielgatto99@gmail.com para validación inmediata...")
+                // En modo sandbox (onboarding@resend.dev) Resend solo permite enviar al email verificado.
+                // Para cualquier error de entrega, reenviamos a catrielgatto99@gmail.com (dirección verificada)
+                // con el asunto prefijado "[Para: destinatario]" para que el docente/alumno pueda validar
+                // el contenido y el destinatario real del correo.
+                if (destinatario != "catrielgatto99@gmail.com") {
+                    Log.i(TAG, "Resend rechazó entrega a $destinatario (código $responseCode). Redirigiendo a catrielgatto99@gmail.com para validación...")
                     val connFallback = url.openConnection() as HttpURLConnection
                     connFallback.requestMethod = "POST"
                     connFallback.setRequestProperty("Authorization", "Bearer $RESEND_API_KEY")
@@ -404,6 +406,9 @@ object EmailService {
                     if (codeFb in 200..299) {
                         Log.i(TAG, "✓ Copia de validación entregada en catrielgatto99@gmail.com")
                         return@withContext true
+                    } else {
+                        val fbError = connFallback.errorStream?.bufferedReader()?.use { it.readText() } ?: ""
+                        Log.w(TAG, "Fallback también falló (código $codeFb): $fbError")
                     }
                 }
                 return@withContext false

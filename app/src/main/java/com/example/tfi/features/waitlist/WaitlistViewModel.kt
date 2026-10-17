@@ -11,7 +11,6 @@ import com.example.tfi.core.data.model.ListaEspera
 import com.example.tfi.core.data.model.Mesa
 import com.example.tfi.core.data.repository.MesaRepository
 import com.example.tfi.core.data.repository.WaitlistRepository
-import com.example.tfi.shared.services.NotificationService
 import io.github.jan.supabase.storage.storage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -163,7 +162,9 @@ class WaitlistViewModel : ViewModel() {
 
                 WaitlistRepository.asignarMesa(entradaId, mesa.id)
                 MesaRepository.actualizarDisponibilidad(mesa.id, EstadoMesa.OCUPADA.value)
-                NotificationService.notificarMesaAsignada(context, mesa.numero)
+                // NOTA: la notificación de mesa asignada NO se dispara aquí (del lado del mètre),
+                // sino en el dispositivo del cliente registrado mediante el AppNotificationService,
+                // que detecta el cambio de estado "asignada" en su polling periódico.
                 cargarListaEspera()
                 _uiState.value = WaitlistUiState.Success
             } catch (e: Exception) {
