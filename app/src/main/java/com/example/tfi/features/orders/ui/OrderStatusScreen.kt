@@ -327,126 +327,53 @@ fun OrderStatusScreen(
                     }
                 }
 
-                // Acciones de contacto y carta
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Button(
-                        onClick = onAbrirChat,
-                        shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = BotonPrimario,
-                            contentColor = TextoSobreBoton
-                        ),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(44.dp)
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.chat),
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Consulta al Mozo", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    }
+                val recepcionConfirmada = pedido.esEntregado && pedido.recepcionConfirmada
+                val juegosHabilitados = onIrAJuegos != null && pedido.estadoEnum in listOf(
+                    EstadoPedido.CONFIRMADO,
+                    EstadoPedido.EN_PREPARACION,
+                    EstadoPedido.LISTO,
+                    EstadoPedido.ENTREGADO
+                )
 
-                    OutlinedButton(
-                        onClick = onVerCarta,
-                        shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.5.dp, NaranjaTermacota),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = NaranjaTermacota
-                        ),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(44.dp)
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.food),
-                            contentDescription = null,
-                            tint = NaranjaTermacota,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Ver Carta", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    }
-                }
-
-                if (onIrAJuegos != null && pedido.estadoEnum in listOf(
-                        EstadoPedido.CONFIRMADO,
-                        EstadoPedido.EN_PREPARACION,
-                        EstadoPedido.LISTO,
-                        EstadoPedido.ENTREGADO
+                if (recepcionConfirmada && onPedirCuenta != null) {
+                    BotonAccionPedido(
+                        texto = "Pedir la cuenta",
+                        iconoRes = R.drawable.mozo,
+                        color = ExitoVerde,
+                        relleno = true,
+                        onClick = onPedirCuenta,
+                        modifier = Modifier.fillMaxWidth()
                     )
-                ) {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Button(
-                        onClick = onIrAJuegos,
-                        shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = NaranjaTermacota,
-                            contentColor = CremaClaro
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(46.dp)
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.game),
-                            contentDescription = null,
-                            modifier = Modifier.size(22.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            "Juegos con descuentos (10%, 15%, 20%)",
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 14.sp
-                        )
+                }
+
+                val acciones = buildList<AccionPedido> {
+                    add(AccionPedido("Consulta al Mozo", R.drawable.chat, NaranjaTermacota, true, onAbrirChat))
+                    add(AccionPedido("Ver Carta", R.drawable.food, NaranjaTermacota, false, onVerCarta))
+                    if (juegosHabilitados && onIrAJuegos != null) {
+                        add(AccionPedido("Juegos con descuentos", R.drawable.game, Dorado, true, onIrAJuegos))
+                    }
+                    if (recepcionConfirmada && onIrAEncuesta != null) {
+                        add(AccionPedido("Completar la encuesta", R.drawable.pen, NaranjaTermacota, true, onIrAEncuesta))
+                    }
+                    if (recepcionConfirmada && onVerResultados != null) {
+                        add(AccionPedido("Ver resultados", R.drawable.state, NaranjaTermacota, false, onVerResultados))
                     }
                 }
 
-                if (pedido.esEntregado && pedido.recepcionConfirmada) {
-                    if (onIrAEncuesta != null) {
-                        OutlinedButton(
-                            onClick = onIrAEncuesta,
-                            shape = RoundedCornerShape(10.dp),
-                            border = BorderStroke(1.5.dp, NaranjaTermacota),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = NaranjaTermacota),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(46.dp)
-                        ) {
-                            Text("Completar la encuesta de satisfacción", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                        }
-                    }
-                    if (onVerResultados != null) {
-                        OutlinedButton(
-                            onClick = onVerResultados,
-                            shape = RoundedCornerShape(10.dp),
-                            border = BorderStroke(1.5.dp, MarronOscuro),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MarronOscuro),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(46.dp)
-                        ) {
-                            Text("Ver resultados de las encuestas", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                        }
-                    }
-                    if (onPedirCuenta != null) {
-                        Button(
-                            onClick = onPedirCuenta,
-                            shape = RoundedCornerShape(10.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = ExitoVerde,
-                                contentColor = CremaClaro
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(46.dp)
-                        ) {
-                            Text("Pedir la cuenta", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                acciones.chunked(2).forEach { fila ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        fila.forEach { accion ->
+                            BotonAccionPedido(
+                                texto = accion.texto,
+                                iconoRes = accion.iconoRes,
+                                color = accion.color,
+                                relleno = accion.relleno,
+                                onClick = accion.onClick,
+                                modifier = Modifier.weight(1f)
+                            )
                         }
                     }
                 }
@@ -812,6 +739,60 @@ private fun RowScope.StepConnector(activo: Boolean) {
                 RoundedCornerShape(2.dp)
             )
     )
+}
+
+private data class AccionPedido(
+    val texto: String,
+    val iconoRes: Int,
+    val color: Color,
+    val relleno: Boolean,
+    val onClick: () -> Unit
+)
+
+@Composable
+private fun BotonAccionPedido(
+    texto: String,
+    iconoRes: Int,
+    color: Color,
+    relleno: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val contenido: @Composable RowScope.() -> Unit = {
+        Icon(
+            painter = painterResource(id = iconoRes),
+            contentDescription = null,
+            modifier = Modifier.size(16.dp)
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = texto,
+            fontWeight = FontWeight.Bold,
+            fontSize = 13.sp,
+            lineHeight = 15.sp,
+            textAlign = TextAlign.Center
+        )
+    }
+    if (relleno) {
+        Button(
+            onClick = onClick,
+            shape = RoundedCornerShape(10.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = TextoSobreBoton),
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+            modifier = modifier.height(44.dp),
+            content = contenido
+        )
+    } else {
+        OutlinedButton(
+            onClick = onClick,
+            shape = RoundedCornerShape(10.dp),
+            border = BorderStroke(1.5.dp, color),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = color),
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+            modifier = modifier.height(44.dp),
+            content = contenido
+        )
+    }
 }
 
 private data class Tuple5<A, B, C, D, E>(
