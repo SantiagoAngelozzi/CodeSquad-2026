@@ -1,5 +1,6 @@
 package com.example.tfi.core.data.repository
 
+import com.example.tfi.core.data.SessionManager
 import com.example.tfi.core.data.SupabaseClient
 import com.example.tfi.core.data.model.EstadoPedido
 import com.example.tfi.core.data.model.EstadoSector
@@ -8,6 +9,8 @@ import com.example.tfi.core.data.model.Pedido
 import com.example.tfi.core.data.model.Sector
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.query.Order
+
+class PedidosSinEntregarException(mensaje: String) : Exception(mensaje)
 
 /**
  * Repositorio para operaciones sobre las tablas `pedidos` y `pedido_items`.
@@ -96,6 +99,30 @@ object PedidoRepository {
         return consultarPorEstados(listOf("confirmado", "en_preparacion")).filter { pedido ->
             pedido.estadoSector(sector) in listOf(EstadoSector.PENDIENTE, EstadoSector.EN_PREPARACION) &&
                 pedido.items.any { it.tipoProducto == tipo }
+        }
+    }
+
+    suspend fun validarMesaSinPedidosPendientes(mesaId: String, numeroMesa: Int) {
+        val activos = listOf("pendiente", "confirmado", "en_preparacion", "listo", "modificado")
+        val sinEntregar = try {
+            db.from("pedidos")
+                .select {
+                    filter {
+                        eq("mesa_id", mesaId)
+                        isIn("estado", activos)
+                    }
+                }
+                .decodeList<Pedido>()
+        } catch (e: Exception) {
+            pedidosLocales.filter { it.mesaId == mesaId && it.estado in activos }
+        }
+        if (sinEntregar.isNotEmpty()) {
+            val cantidad = sinEntregar.size
+            throw PedidosSinEntregarException(
+                "No se puede continuar: la Mesa N° $numeroMesa tiene " +
+                    (if (cantidad == 1) "1 pedido sin entregar" else "$cantidad pedidos sin entregar") +
+                    ". Entregalos o rechazalos antes de cobrar o liberar la mesa."
+            )
         }
     }
 
@@ -190,17 +217,15 @@ object PedidoRepository {
         }
     }
 
-    /** Obtiene el último pedido activo de una mesa. */
+    /** Obtiene el último pedido de la estadía actual en una mesa. */
     suspend fun getUltimoPedidoMesa(mesaId: String): Pedido? {
+        val estadia = SessionManager.estadiaId
+        fun delaEstadia(lista: List<Pedido>) =
+            if (estadia != null) lista.filter { it.listaEsperaId == estadia } else lista
         return try {
-            val pedidos = getPedidosPorMesa(mesaId)
-            if (pedidos.isNotEmpty()) {
-                pedidos.first()
-            } else {
-                pedidosLocales.filter { it.mesaId == mesaId }.maxByOrNull { it.creadoEn ?: "" }
-            }
+            delaEstadia(getPedidosPorMesa(mesaId)).firstOrNull()
         } catch (e: Exception) {
-            pedidosLocales.filter { it.mesaId == mesaId }.maxByOrNull { it.creadoEn ?: "" }
+            delaEstadia(pedidosLocales.filter { it.mesaId == mesaId }).maxByOrNull { it.creadoEn ?: "" }
         }
     }
 

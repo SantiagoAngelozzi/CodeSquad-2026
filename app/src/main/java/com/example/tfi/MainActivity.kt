@@ -145,7 +145,7 @@ private sealed class Pantalla {
     data class TableOrderMenu(val mesa: Mesa, val perfil: Perfil) : Pantalla()
     data class OrderStatus(val mesa: Mesa, val perfil: Perfil) : Pantalla()
     data class ChatMesa(val mesa: Mesa, val perfil: Perfil, val desdeHome: Boolean = false) : Pantalla()
-    data class WaiterOrders(val perfil: Perfil) : Pantalla()
+    data class WaiterOrders(val perfil: Perfil, val tabInicial: Int = 0) : Pantalla()
     data class OrderEdit(val pedido: Pedido, val perfil: Perfil) : Pantalla()
     data class SectorOrders(val rol: String, val perfil: Perfil) : Pantalla()
     data class Juegos(val perfil: Perfil) : Pantalla()
@@ -193,6 +193,11 @@ private fun AppFlow(
             "COMANDAS_MOZO" -> {
                 if (perfil != null && perfil.rol == "mozo") {
                     pantalla = Pantalla.WaiterOrders(perfil)
+                }
+            }
+            "CUENTAS_MOZO" -> {
+                if (perfil != null && perfil.rol == "mozo") {
+                    pantalla = Pantalla.WaiterOrders(perfil, tabInicial = 2)
                 }
             }
             "COMANDAS_SECTOR" -> {
@@ -351,7 +356,11 @@ private fun AppFlow(
 
                             if (entrada == null) {
                                 com.example.tfi.shared.utils.VibrationHelper.vibrarError(context)
-                                dialogoErrorMesa = "Acceso no permitido: No podés tomar una mesa sin estar previamente en la lista de espera. Primero debés anotarte en la lista y aguardar a que el Mètre te asigne una mesa."
+                                dialogoErrorMesa = if (mesa.estaLibre) {
+                                    "La Mesa N° ${mesa.numero} está libre. Para sentarte, primero anotate en la lista de espera y aguardá a que el Mètre te la asigne."
+                                } else {
+                                    "Acceso no permitido: No podés tomar una mesa sin estar previamente en la lista de espera. Primero debés anotarte en la lista y aguardar a que el Mètre te asigne una mesa."
+                                }
                                 return@launch
                             }
                             if (entrada.estado == "esperando" || entrada.mesaId.isNullOrBlank()) {
@@ -585,6 +594,7 @@ private fun AppFlow(
         )
 
         is Pantalla.WaiterOrders -> WaiterOrdersScreen(
+            tabInicial = p.tabInicial,
             onVolver = { pantalla = Pantalla.Home(p.perfil) },
             onAbrirChat = { mesaId, numeroMesa ->
                 scope.launch {
@@ -641,7 +651,8 @@ private fun AppFlow(
         is Pantalla.Cuenta -> com.example.tfi.features.billing.ui.BillScreen(
             mesa = p.mesa,
             perfil = p.perfil,
-            onVolver = { pantalla = Pantalla.OrderStatus(p.mesa, p.perfil) }
+            onVolver = { pantalla = Pantalla.OrderStatus(p.mesa, p.perfil) },
+            onFinalizar = { pantalla = Pantalla.Home(p.perfil) }
         )
 
         is Pantalla.ResultadosEncuesta -> com.example.tfi.features.survey.ui.SurveyResultsScreen(

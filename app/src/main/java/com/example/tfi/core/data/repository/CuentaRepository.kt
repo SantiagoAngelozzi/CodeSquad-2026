@@ -98,4 +98,39 @@ object CuentaRepository {
             }
         return getPorId(id) ?: throw IllegalStateException("No se encontró la cuenta")
     }
+
+    suspend fun getUltimasConfirmadas(limite: Long = 10): List<Cuenta> {
+        return try {
+            db.from("cuentas")
+                .select {
+                    filter { eq("estado", EstadoCuenta.CONFIRMADA.value) }
+                    order("confirmada_en", Order.DESCENDING)
+                    limit(limite)
+                }
+                .decodeList<Cuenta>()
+        } catch (e: Exception) {
+            Log.e(TAG, "Error al consultar cuentas confirmadas: ${e.message}", e)
+            emptyList()
+        }
+    }
+
+    suspend fun confirmarPago(id: String, mozoId: String): Cuenta {
+        try {
+            db.from("cuentas")
+                .update({
+                    set("estado", EstadoCuenta.CONFIRMADA.value)
+                    if (mozoId.isNotBlank()) set("mozo_id", mozoId)
+                    set("confirmada_en", ahoraIso())
+                }) {
+                    filter { eq("id", id) }
+                }
+        } catch (e: Exception) {
+            val detalle = e.message.orEmpty()
+            if (detalle.contains("pedidos sin entregar")) {
+                throw IllegalStateException("No se puede confirmar el pago: hay pedidos sin entregar en la mesa.")
+            }
+            throw e
+        }
+        return getPorId(id) ?: throw IllegalStateException("No se encontró la cuenta")
+    }
 }

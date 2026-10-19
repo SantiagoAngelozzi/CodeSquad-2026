@@ -37,6 +37,7 @@ class AppNotificationService : Service() {
     private val pedidosListosNotificados = mutableSetOf<String>()
     private val cuentasSolicitadasNotificadas = mutableSetOf<String>()
     private val pagosNotificados = mutableSetOf<String>()
+    private val pagosConfirmadosNotificados = mutableSetOf<String>()
     private val pedidosClienteEstados = mutableMapOf<String, String>() // pedidoId -> lastEstado
     private val chatNotificados = mutableSetOf<String>()
 
@@ -104,6 +105,7 @@ class AppNotificationService : Service() {
                         pedidosListosNotificados.clear()
                         cuentasSolicitadasNotificadas.clear()
                         pagosNotificados.clear()
+                        pagosConfirmadosNotificados.clear()
                         pedidosClienteEstados.clear()
                         chatNotificados.clear()
                     }
@@ -278,6 +280,33 @@ class AppNotificationService : Service() {
                                         FormatoMoneda.formatear(cuenta.total)
                                     )
                                 }
+                            }
+                        }
+                    }
+
+                    if (rol == "dueno" || rol == "supervisor") {
+                        for (cuenta in CuentaRepository.getUltimasConfirmadas()) {
+                            if (pagosConfirmadosNotificados.add(cuenta.id)) {
+                                avisar {
+                                    NotificationService.notificarPagoConfirmado(
+                                        applicationContext,
+                                        cuenta.numeroMesa,
+                                        FormatoMoneda.formatear(cuenta.total)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (rol == "cliente_registrado" || rol == "cliente_anonimo") {
+                        val estadia = SessionManager.estadiaId
+                        if (estadia != null) {
+                            val cuenta = CuentaRepository.getPorEstadia(estadia)
+                            if (cuenta != null && cuenta.estadoEnum == EstadoCuenta.CONFIRMADA) {
+                                if (pagosConfirmadosNotificados.add(cuenta.id)) {
+                                    avisar { NotificationService.notificarPagoConfirmadoCliente(applicationContext, cuenta.numeroMesa) }
+                                }
+                                SessionManager.limpiarMesaAsignada()
                             }
                         }
                     }

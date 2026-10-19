@@ -343,7 +343,7 @@ object NotificationService {
             id = 3300 + numeroMesa,
             titulo = "Cuenta solicitada · Mesa $numeroMesa",
             mensaje = "Los comensales pidieron la cuenta. Acercate a la mesa con los QR de propina.",
-            pantallaDestino = "COMANDAS_MOZO",
+            pantallaDestino = "CUENTAS_MOZO",
             extraNumero = numeroMesa
         )
     }
@@ -354,7 +354,27 @@ object NotificationService {
             id = 3400 + numeroMesa,
             titulo = "Pago realizado · Mesa $numeroMesa",
             mensaje = "El cliente pagó $total y espera la confirmación del mozo.",
-            pantallaDestino = "COMANDAS_MOZO",
+            pantallaDestino = "CUENTAS_MOZO",
+            extraNumero = numeroMesa
+        )
+    }
+
+    fun notificarPagoConfirmado(context: Context, numeroMesa: Int, total: String) {
+        mostrarNotificacion(
+            context = context,
+            id = 3500 + numeroMesa,
+            titulo = "Pago confirmado · Mesa $numeroMesa",
+            mensaje = "El mozo confirmó el cobro de $total y la mesa quedó libre.",
+            extraNumero = numeroMesa
+        )
+    }
+
+    fun notificarPagoConfirmadoCliente(context: Context, numeroMesa: Int) {
+        mostrarNotificacion(
+            context = context,
+            id = 4006,
+            titulo = "¡Pago confirmado!",
+            mensaje = "El mozo confirmó tu pago de la mesa $numeroMesa. ¡Gracias por visitarnos!",
             extraNumero = numeroMesa
         )
     }

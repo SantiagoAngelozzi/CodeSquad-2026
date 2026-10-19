@@ -6,6 +6,7 @@ import com.example.tfi.core.data.model.EstadoMesa
 import com.example.tfi.core.data.model.ListaEspera
 import com.example.tfi.core.data.model.Mesa
 import com.example.tfi.core.data.repository.MesaRepository
+import com.example.tfi.core.data.repository.PedidosSinEntregarException
 import com.example.tfi.core.data.repository.WaitlistRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -137,6 +138,8 @@ class TableViewModel : ViewModel() {
                 WaitlistRepository.desocuparMesa(mesaId)
                 cargarMesas()
                 _uiState.value = TableUiState.Success
+            } catch (e: PedidosSinEntregarException) {
+                _uiState.value = TableUiState.Error(e.message ?: "La mesa tiene pedidos sin entregar.")
             } catch (e: Exception) {
                 _uiState.value = TableUiState.Error("Error al desocupar la mesa: ${e.message}")
             }
@@ -155,6 +158,8 @@ class TableViewModel : ViewModel() {
                     MesaRepository.actualizarDisponibilidad(mesaId, nuevoEstado.value)
                 }
                 cargarMesas()
+            } catch (e: PedidosSinEntregarException) {
+                _uiState.value = TableUiState.Error(e.message ?: "La mesa tiene pedidos sin entregar.")
             } catch (e: Exception) {
                 _uiState.value = TableUiState.Error("Error al actualizar disponibilidad: ${e.message}")
             }
@@ -195,6 +200,8 @@ class TableViewModel : ViewModel() {
                 MesaRepository.eliminar(id)
                 cargarMesas()
                 _uiState.value = TableUiState.Success
+            } catch (e: PedidosSinEntregarException) {
+                _uiState.value = TableUiState.Error(e.message ?: "La mesa tiene pedidos sin entregar.")
             } catch (e: Exception) {
                 _uiState.value = TableUiState.Error("Error al eliminar la mesa: ${e.message}")
             }

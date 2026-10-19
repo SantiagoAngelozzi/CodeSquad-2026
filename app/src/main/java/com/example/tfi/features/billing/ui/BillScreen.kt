@@ -112,6 +112,7 @@ fun BillScreen(
     mesa: Mesa,
     perfil: Perfil,
     onVolver: () -> Unit,
+    onFinalizar: () -> Unit,
     viewModel: BillingViewModel = viewModel()
 ) {
     val estado by viewModel.estado.collectAsState()
@@ -209,7 +210,7 @@ fun BillScreen(
             PasoCuenta.CONFIRMADA -> PasoResultado(
                 cuenta = estado.cuenta,
                 confirmada = true,
-                onVolver = onVolver
+                onVolver = onFinalizar
             )
         }
     }

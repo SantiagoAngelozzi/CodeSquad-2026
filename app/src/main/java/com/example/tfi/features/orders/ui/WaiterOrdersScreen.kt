@@ -17,13 +17,19 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.tfi.core.data.SessionManager
+import com.example.tfi.core.data.model.Cuenta
+import com.example.tfi.core.data.model.EstadoCuenta
 import com.example.tfi.core.data.model.EstadoSector
 import com.example.tfi.core.data.model.Pedido
 import com.example.tfi.core.data.model.Sector
 import com.example.tfi.core.theme.*
+import com.example.tfi.features.billing.WaiterBillsUiState
+import com.example.tfi.features.billing.WaiterBillsViewModel
 import com.example.tfi.features.orders.OrdersUiState
 import com.example.tfi.features.orders.OrdersViewModel
 import com.example.tfi.shared.components.*
+import com.example.tfi.shared.utils.FormatoMoneda
 
 /**
  * Pantalla para el Mozo: Gestión y confirmación/rechazo de comandas (Punto 13).
@@ -33,12 +39,17 @@ import com.example.tfi.shared.components.*
 fun WaiterOrdersScreen(
     onVolver: () -> Unit,
     onAbrirChat: (mesaId: String, numeroMesa: Int) -> Unit = { _, _ -> },
-    viewModel: OrdersViewModel = viewModel()
+    tabInicial: Int = 0,
+    viewModel: OrdersViewModel = viewModel(),
+    facturacion: WaiterBillsViewModel = viewModel()
 ) {
     val context = LocalContext.current
     val pedidosPendientes by viewModel.pedidosPendientes.collectAsState()
     val pedidosEnCurso by viewModel.pedidosEnCurso.collectAsState()
-    var tabActual by remember { mutableIntStateOf(0) }
+    val cuentas by facturacion.cuentas.collectAsState()
+    val estadoFacturacion by facturacion.uiState.collectAsState()
+    var tabActual by remember { mutableIntStateOf(tabInicial) }
+    var cuentaParaConfirmar by remember { mutableStateOf<Cuenta?>(null) }
     var pedidoParaEntregar by remember { mutableStateOf<Pedido?>(null) }
     val uiState by viewModel.uiState.collectAsState()
 
@@ -53,8 +64,10 @@ fun WaiterOrdersScreen(
 
     DisposableEffect(Unit) {
         viewModel.iniciarObservacionPedidosPendientes()
+        facturacion.iniciarObservacion()
         onDispose {
             viewModel.detenerObservacionPedidosPendientes()
+            facturacion.detenerObservacion()
         }
     }
 
@@ -72,8 +85,38 @@ fun WaiterOrdersScreen(
     }
 
     CompanySpinner(
-        visible = uiState is OrdersUiState.Loading,
-        mensaje = "Actualizando comanda..."
+        visible = uiState is OrdersUiState.Loading || estadoFacturacion is WaiterBillsUiState.Loading,
+        mensaje = if (estadoFacturacion is WaiterBillsUiState.Loading) "Confirmando pago..." else "Actualizando comanda..."
+    )
+
+    CustomDialog(
+        visible = estadoFacturacion is WaiterBillsUiState.Success,
+        tipo = TipoDialogo.EXITO,
+        titulo = "Cuentas",
+        mensaje = (estadoFacturacion as? WaiterBillsUiState.Success)?.mensaje.orEmpty(),
+        onAceptar = { facturacion.resetearEstado() }
+    )
+
+    CustomDialog(
+        visible = estadoFacturacion is WaiterBillsUiState.Error,
+        tipo = TipoDialogo.ERROR,
+        titulo = "No se pudo confirmar el pago",
+        mensaje = (estadoFacturacion as? WaiterBillsUiState.Error)?.mensaje.orEmpty(),
+        onAceptar = { facturacion.resetearEstado() }
+    )
+
+    CustomDialog(
+        visible = cuentaParaConfirmar != null,
+        tipo = TipoDialogo.CONFIRMACION,
+        titulo = "Confirmar pago",
+        mensaje = "¿Confirmás que recibiste el pago de la Mesa N° ${cuentaParaConfirmar?.numeroMesa} por ${cuentaParaConfirmar?.let { FormatoMoneda.formatear(it.total) }.orEmpty()}? La mesa quedará libre.",
+        textBotonOk = "Sí, confirmar",
+        textBotonCancel = "Cancelar",
+        onAceptar = {
+            cuentaParaConfirmar?.let { facturacion.confirmarPago(it, SessionManager.usuario) }
+            cuentaParaConfirmar = null
+        },
+        onCancelar = { cuentaParaConfirmar = null }
     )
 
     CustomDialog(
@@ -210,10 +253,10 @@ fun WaiterOrdersScreen(
         }
 
         Text(
-            text = if (tabActual == 0) {
-                "Revisá, confirmá o rechazá los pedidos enviados por los comensales."
-            } else {
-                "Seguí cada parte del pedido y entregalo cuando esté completo."
+            text = when (tabActual) {
+                0 -> "Revisá, confirmá o rechazá los pedidos enviados por los comensales."
+                1 -> "Seguí cada parte del pedido y entregalo cuando esté completo."
+                else -> "Confirmá los pagos de los clientes para liberar sus mesas."
             },
             color = TextoSecundario,
             fontSize = 14.sp,
@@ -228,20 +271,35 @@ fun WaiterOrdersScreen(
             Tab(
                 selected = tabActual == 0,
                 onClick = { tabActual = 0 },
-                text = { Text("Pendientes (${pedidosPendientes.size})", fontWeight = FontWeight.Bold, fontSize = 14.sp) },
+                text = { Text("Pendientes (${pedidosPendientes.size})", fontWeight = FontWeight.Bold, fontSize = 13.sp) },
                 selectedContentColor = NaranjaTermacota,
                 unselectedContentColor = TextoSecundario
             )
             Tab(
                 selected = tabActual == 1,
                 onClick = { tabActual = 1 },
-                text = { Text("En curso (${pedidosEnCurso.size})", fontWeight = FontWeight.Bold, fontSize = 14.sp) },
+                text = { Text("En curso (${pedidosEnCurso.size})", fontWeight = FontWeight.Bold, fontSize = 13.sp) },
+                selectedContentColor = NaranjaTermacota,
+                unselectedContentColor = TextoSecundario
+            )
+            Tab(
+                selected = tabActual == 2,
+                onClick = { tabActual = 2 },
+                text = { Text("Cuentas (${cuentas.size})", fontWeight = FontWeight.Bold, fontSize = 13.sp) },
                 selectedContentColor = NaranjaTermacota,
                 unselectedContentColor = TextoSecundario
             )
         }
 
-        if (tabActual == 1) {
+        if (tabActual == 2) {
+            ListadoCuentas(
+                cuentas = cuentas,
+                onConfirmar = { cuentaParaConfirmar = it },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+            )
+        } else if (tabActual == 1) {
             ListadoPedidosEnCurso(
                 pedidos = pedidosEnCurso,
                 onEntregar = { pedidoParaEntregar = it },
@@ -290,6 +348,124 @@ fun WaiterOrdersScreen(
                         onAbrirChat = { onAbrirChat(pedido.mesaId, pedido.numeroMesa) }
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ListadoCuentas(
+    cuentas: List<Cuenta>,
+    onConfirmar: (Cuenta) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (cuentas.isEmpty()) {
+        Box(modifier = modifier, contentAlignment = Alignment.Center) {
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = SuperficieCarta,
+                modifier = Modifier.padding(24.dp)
+            ) {
+                Text(
+                    text = "No hay cuentas solicitadas ni pagos por confirmar en este momento.",
+                    color = TextoSecundario,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.padding(24.dp)
+                )
+            }
+        }
+        return
+    }
+
+    ListaSinCortes(
+        elementos = cuentas,
+        alturaMinima = 150.dp,
+        alturaMaxima = 190.dp,
+        modifier = modifier,
+        espacio = 12.dp
+    ) { cuenta ->
+        CardCuenta(cuenta = cuenta, onConfirmar = { onConfirmar(cuenta) })
+    }
+}
+
+@Composable
+private fun CardCuenta(cuenta: Cuenta, onConfirmar: () -> Unit) {
+    val pagada = cuenta.estadoEnum == EstadoCuenta.PAGADA_PENDIENTE
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        shape = RoundedCornerShape(14.dp),
+        color = SuperficieCarta,
+        border = androidx.compose.foundation.BorderStroke(if (pagada) 2.dp else 1.dp, if (pagada) ExitoVerde else BeigeTostado),
+        shadowElevation = 2.dp
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(12.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Mesa N° ${cuenta.numeroMesa} · ${cuenta.nombreCliente}",
+                    color = MarronOscuro,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(Modifier.width(8.dp))
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = if (pagada) ExitoVerde.copy(alpha = 0.18f) else BeigeTostado.copy(alpha = 0.35f)
+                ) {
+                    Text(
+                        text = when {
+                            pagada -> "Pago realizado"
+                            cuenta.propinaPorcentaje == null -> "Esperando propina"
+                            else -> "Por pagar"
+                        },
+                        color = if (pagada) ExitoVerde else NaranjaTermacota,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
+            }
+
+            Text(
+                text = if (cuenta.propinaPorcentaje == null) {
+                    "El cliente todavía no escaneó el QR de propina."
+                } else {
+                    "Propina ${cuenta.propinaPorcentaje}% · Total ${FormatoMoneda.formatear(cuenta.total)}"
+                },
+                color = TextoSecundario,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium
+            )
+
+            if (pagada) {
+                Button(
+                    onClick = onConfirmar,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(44.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = ExitoVerde, contentColor = CremaClaro)
+                ) {
+                    Text("Confirmar pago y liberar mesa", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                }
+            } else {
+                Text(
+                    text = "Acercate con los QR de propina para que el cliente pueda pagar.",
+                    color = TextoSecundario,
+                    fontSize = 12.sp
+                )
             }
         }
     }

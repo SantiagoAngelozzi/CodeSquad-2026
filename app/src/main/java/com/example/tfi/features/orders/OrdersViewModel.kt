@@ -136,12 +136,21 @@ class OrdersViewModel : ViewModel() {
         jobPedidoMesa = viewModelScope.launch {
             while (isActive) {
                 try {
+                    asegurarEstadia()
                     _pedidoActualMesa.value = PedidoRepository.getUltimoPedidoMesa(mesaId)
                 } catch (e: Exception) {
                     // Silenciar
                 }
                 delay(2500)
             }
+        }
+    }
+
+    private suspend fun asegurarEstadia() {
+        val perfil = SessionManager.usuario ?: return
+        val esCliente = perfil.rol == "cliente_registrado" || perfil.rol == "cliente_anonimo"
+        if (esCliente && SessionManager.estadiaId == null) {
+            WaitlistRepository.resolverEstadiaId(perfil)
         }
     }
 
@@ -154,6 +163,7 @@ class OrdersViewModel : ViewModel() {
     fun cargarPedidoMesa(mesaId: String) {
         viewModelScope.launch {
             try {
+                asegurarEstadia()
                 _pedidoActualMesa.value = PedidoRepository.getUltimoPedidoMesa(mesaId)
             } catch (e: Exception) {
                 _pedidoActualMesa.value = null

@@ -276,6 +276,9 @@ object WaitlistRepository {
 
     /** Desocupa la mesa liberando la asignación del comensal. */
     suspend fun desocuparMesa(mesaId: String) {
+        val mesa = MesaRepository.getPorId(mesaId)
+        PedidoRepository.validarMesaSinPedidosPendientes(mesaId, mesa?.numero ?: 0)
+
         // 1. Cancelar comensales asociados en memoria local
         for (i in listaLocal.indices) {
             if (listaLocal[i].mesaId == mesaId && (listaLocal[i].estado == "asignada" || listaLocal[i].estado == "atendida")) {
