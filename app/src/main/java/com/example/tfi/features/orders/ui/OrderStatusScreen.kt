@@ -20,7 +20,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -30,7 +29,6 @@ import androidx.compose.ui.res.painterResource
 import com.example.tfi.R
 import com.example.tfi.core.data.model.EstadoPedido
 import com.example.tfi.core.data.model.EstadoSector
-import com.example.tfi.core.data.model.ItemPedido
 import com.example.tfi.core.data.model.Mesa
 import com.example.tfi.core.data.model.Pedido
 import com.example.tfi.core.data.model.Perfil
@@ -41,6 +39,7 @@ import com.example.tfi.shared.components.BotonVolverAtras
 import com.example.tfi.shared.components.CompanySpinner
 import com.example.tfi.shared.components.CustomButton
 import com.example.tfi.shared.components.CustomDialog
+import com.example.tfi.shared.components.FilaProductoCaja
 import com.example.tfi.shared.components.ListaSinCortes
 import com.example.tfi.shared.utils.FormatoMoneda
 import com.example.tfi.shared.components.TipoDialogo
@@ -282,7 +281,12 @@ fun OrderStatusScreen(
                                 .fillMaxWidth()
                                 .height((56 * filasVisibles + 6 * (filasVisibles - 1)).dp)
                         ) { item ->
-                            FilaProductoPedido(item)
+                            FilaProductoCaja(
+                                nombre = item.nombre,
+                                modifier = Modifier.fillMaxSize(),
+                                detalle = "${item.cantidad} x ${FormatoMoneda.formatear(item.precioUnitario)} cada uno",
+                                valor = FormatoMoneda.formatear(item.subtotal)
+                            )
                         }
 
                         HorizontalDivider(color = BeigeTostado.copy(alpha = 0.5f))
@@ -569,48 +573,6 @@ private fun textoPedidoListo(pedido: Pedido): String {
         .map { it.first }
     val detalle = if (sectores.size == 2) "La cocina y la barra terminaron" else "La ${sectores.firstOrNull() ?: "cocina"} terminó"
     return "$detalle su parte. El mozo ya lo está llevando a tu mesa."
-}
-
-@Composable
-private fun FilaProductoPedido(item: ItemPedido) {
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-        shape = RoundedCornerShape(10.dp),
-        color = SuperficieCartaOscura.copy(alpha = 0.25f),
-        border = BorderStroke(1.dp, BeigeTostado.copy(alpha = 0.8f))
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 10.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = item.nombre,
-                    color = MarronOscuro,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    lineHeight = 16.sp
-                )
-                Text(
-                    text = "${item.cantidad} x ${FormatoMoneda.formatear(item.precioUnitario)} cada uno",
-                    color = TextoSecundario,
-                    fontSize = 12.sp
-                )
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = FormatoMoneda.formatear(item.subtotal),
-                color = MarronOscuro,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold
-            )
-        }
-    }
 }
 
 @Composable

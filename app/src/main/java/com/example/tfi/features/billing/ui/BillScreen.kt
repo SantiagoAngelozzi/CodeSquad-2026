@@ -75,6 +75,7 @@ import com.example.tfi.shared.components.CompanySpinnerInline
 import com.example.tfi.shared.components.ContenidoAdaptable
 import com.example.tfi.shared.components.CustomDialog
 import com.example.tfi.shared.components.DniQrScannerModal
+import com.example.tfi.shared.components.FilaProductoCaja
 import com.example.tfi.shared.components.ListaSinCortes
 import com.example.tfi.shared.components.ScanMode
 import com.example.tfi.shared.components.ScanResult
@@ -493,7 +494,12 @@ private fun ColumnScope.PasoDetalle(
                     .fillMaxWidth()
                     .weight(1f)
             ) { linea ->
-                FilaProducto(linea)
+                FilaProductoCaja(
+                    nombre = linea.nombre,
+                    modifier = Modifier.fillMaxSize(),
+                    detalle = "${linea.cantidad} x ${FormatoMoneda.formatear(linea.precioUnitario)}",
+                    valor = FormatoMoneda.formatear(linea.subtotal)
+                )
             }
 
             HorizontalDivider(color = BeigeTostado.copy(alpha = 0.7f))
@@ -527,47 +533,6 @@ private fun ColumnScope.PasoDetalle(
         border = BorderStroke(1.dp, BeigeTostado)
     ) {
         Text("Cambiar propina", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-    }
-}
-
-@Composable
-private fun FilaProducto(linea: LineaCuenta) {
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-        shape = RoundedCornerShape(12.dp),
-        color = SuperficieCartaOscura.copy(alpha = 0.25f),
-        border = BorderStroke(1.dp, BeigeTostado.copy(alpha = 0.8f))
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = linea.nombre,
-                    color = MarronOscuro,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "${linea.cantidad} x ${FormatoMoneda.formatear(linea.precioUnitario)}",
-                    color = TextoSecundario,
-                    fontSize = 13.sp
-                )
-            }
-            Spacer(modifier = Modifier.width(10.dp))
-            Text(
-                text = FormatoMoneda.formatear(linea.subtotal),
-                color = MarronOscuro,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.ExtraBold
-            )
-        }
     }
 }
 

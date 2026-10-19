@@ -616,12 +616,7 @@ private fun CardPedidoEnCurso(
                             }
                         }
                         pedido.items.filter { it.tipoProducto == tipo }.forEach { item ->
-                            Text(
-                                text = "${item.cantidad}x ${item.nombre}",
-                                color = MarronOscuro,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Medium
-                            )
+                            FilaProductoCaja(nombre = "${item.cantidad}x ${item.nombre}")
                         }
                     }
                 }
@@ -746,31 +741,11 @@ private fun CardPedidoPendiente(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 pedido.items.forEach { item ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "${item.cantidad}x ${item.nombre}",
-                                color = MarronOscuro,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(
-                                text = "${FormatoMoneda.formatear(item.precioUnitario)} cada uno",
-                                color = TextoSecundario,
-                                fontSize = 12.sp
-                            )
-                        }
-                        Text(
-                            text = FormatoMoneda.formatear(item.subtotal),
-                            color = MarronOscuro,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+                    FilaProductoCaja(
+                        nombre = "${item.cantidad}x ${item.nombre}",
+                        detalle = "${FormatoMoneda.formatear(item.precioUnitario)} cada uno",
+                        valor = FormatoMoneda.formatear(item.subtotal)
+                    )
                 }
             }
 
