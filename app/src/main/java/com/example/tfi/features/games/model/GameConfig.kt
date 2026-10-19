@@ -13,6 +13,7 @@ object GameConfig {
     const val descuentoMemoria = 15
     const val descuentoTrivia = 20
     const val intentosMaximosWordle = 5
+    const val longitudMaximaWordle = 7
     const val columnasMemoria = 3
     const val erroresMaximosMemoria = 8
     const val preguntasTrivia = 5

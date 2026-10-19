@@ -1,29 +1,63 @@
 package com.example.tfi.features.games.ui
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.tfi.R
 import com.example.tfi.core.data.SessionManager
 import com.example.tfi.core.data.model.Perfil
+import com.example.tfi.core.theme.AmarilloPresente
+import com.example.tfi.core.theme.BeigeTostado
+import com.example.tfi.core.theme.CremaClaro
+import com.example.tfi.core.theme.ExitoVerde
+import com.example.tfi.core.theme.FondoApp
+import com.example.tfi.core.theme.GrisAusente
+import com.example.tfi.core.theme.MarronOscuro
+import com.example.tfi.core.theme.NaranjaTermacota
+import com.example.tfi.core.theme.SuperficieCarta
+import com.example.tfi.core.theme.SuperficieCartaOscura
+import com.example.tfi.core.theme.TextoSecundario
 import com.example.tfi.features.games.JuegosViewModel
-import com.example.tfi.core.theme.*
-import com.example.tfi.features.games.model.*
+import com.example.tfi.features.games.model.EstadoLetra
+import com.example.tfi.features.games.model.GameConfig
+import com.example.tfi.features.games.model.LetraEvaluada
+import com.example.tfi.features.games.model.PalabrasWordle
+import com.example.tfi.features.games.model.WordleEvaluator
 import com.example.tfi.services.audio.SoundPlayer
+import com.example.tfi.shared.components.BotonVolverAtras
 import com.example.tfi.shared.components.CustomDialog
 import com.example.tfi.shared.components.TipoDialogo
 
@@ -38,7 +72,6 @@ fun WordleGameScreen(
     val context = LocalContext.current
     val modoLibre = remember { SessionManager.beneficioObtenido }
 
-    // la palabra se elige una sola vez al entrar a la pantalla
     val palabraElegida = remember { PalabrasWordle.palabraAleatoria() }
     val longitud = palabraElegida.palabra.length
 
@@ -48,13 +81,14 @@ fun WordleGameScreen(
     var estadoJuego by remember { mutableStateOf(EstadoJuego.JUGANDO) }
     var mostrarResultado by remember { mutableStateOf(false) }
 
+    BackHandler { onVolver() }
+
     fun enviarIntento() {
         if (intentoActual.length != longitud) return
 
         val evaluacion = WordleEvaluator.evaluarIntento(intentoActual, palabraElegida.palabra)
         intentosEnviados = intentosEnviados + listOf(evaluacion)
 
-        // actualiza el color acumulado de cada tecla del teclado, sin bajar de categoria una letra que ya sabíamos que era correcta.
         val nuevoEstado = estadoLetras.toMutableMap()
         evaluacion.forEach { le ->
             val actual = nuevoEstado[le.letra]
@@ -72,12 +106,8 @@ fun WordleGameScreen(
                 viewModel.registrarResultado(perfil, GameConfig.JUEGO_WORDLE, true, GameConfig.descuentoWordle)
                 mostrarResultado = true
             }
-            WordleEvaluator.huboAlgunAcierto(evaluacion) -> {
-                SoundPlayer.playLetraAcertada(context)
-            }
-            else -> {
-                SoundPlayer.playSinAciertos(context)
-            }
+            WordleEvaluator.huboAlgunAcierto(evaluacion) -> SoundPlayer.playLetraAcertada(context)
+            else -> SoundPlayer.playSinAciertos(context)
         }
 
         if (estadoJuego == EstadoJuego.JUGANDO && intentosEnviados.size >= GameConfig.intentosMaximosWordle) {
@@ -96,117 +126,212 @@ fun WordleGameScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(FondoApp)
-            .padding(20.dp),
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onVolver) {
-                Icon(Icons.Filled.ArrowBack, contentDescription = "Volver", tint = MarronOscuro)
-            }
-            Text(
-                text = "Wordle del Menú",
-                color = MarronOscuro,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.ExtraBold
-            )
-        }
-        Text(
-            text = "Adiviná la palabra relacionada con el restaurante",
-            color = TextoSecundario,
-            fontSize = 13.sp,
-            textAlign = TextAlign.Center
-        )
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        if (yaJugadoAntes && estadoJuego == EstadoJuego.JUGANDO && intentosEnviados.isEmpty()) {
-            Text(
-                text = "Ya participaste en este juego. Probá con otro.",
-                color = TextoSecundario,
-                fontSize = 14.sp,
-                modifier = Modifier.padding(top = 40.dp)
-            )
-        } else {
-            // grilla de intentos, centrada siempre sin importar la longitud de la palabra
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                repeat(GameConfig.intentosMaximosWordle) { fila ->
-                    val evaluacionFila = intentosEnviados.getOrNull(fila)
-                    val esFilaActual = fila == intentosEnviados.size && estadoJuego == EstadoJuego.JUGANDO
-
-                    Row(
-                        modifier = Modifier.wrapContentWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        for (col in 0 until longitud) {
-                            val letraEvaluada = evaluacionFila?.get(col)
-                            val letraEscribiendose = if (esFilaActual && col < intentoActual.length) intentoActual[col] else null
-
-                            CasillaLetra(
-                                letra = letraEvaluada?.letra ?: letraEscribiendose,
-                                estado = letraEvaluada?.estado
-                            )
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            if (estadoJuego == EstadoJuego.JUGANDO) {
-                TecladoWordle(
-                    estadoLetras = estadoLetras,
-                    longitudPalabra = longitud,
-                    intentoActual = intentoActual,
-                    onLetra = { letra ->
-                        if (intentoActual.length < longitud) intentoActual += letra
-                    },
-                    onBorrar = {
-                        if (intentoActual.isNotEmpty()) intentoActual = intentoActual.dropLast(1)
-                    },
-                    onEnviar = { enviarIntento() }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            BotonVolverAtras(onVolver = onVolver)
+            Spacer(modifier = Modifier.width(8.dp))
+            Column {
+                Text(
+                    text = "Wordle del Menú",
+                    color = MarronOscuro,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                Text(
+                    text = "Adiviná la palabra de $longitud letras",
+                    color = TextoSecundario,
+                    fontSize = 13.sp
                 )
             }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        LeyendaWordle()
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .padding(vertical = 10.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            if (yaJugadoAntes && estadoJuego == EstadoJuego.JUGANDO && intentosEnviados.isEmpty()) {
+                Text(
+                    text = "Ya participaste en este juego. Probá con otro.",
+                    color = TextoSecundario,
+                    fontSize = 16.sp,
+                    textAlign = TextAlign.Center
+                )
+            } else {
+                TableroWordle(
+                    longitud = longitud,
+                    intentosEnviados = intentosEnviados,
+                    intentoActual = intentoActual,
+                    jugando = estadoJuego == EstadoJuego.JUGANDO
+                )
+            }
+        }
+
+        if (estadoJuego == EstadoJuego.JUGANDO && !(yaJugadoAntes && intentosEnviados.isEmpty())) {
+            TecladoWordle(
+                estadoLetras = estadoLetras,
+                longitudPalabra = longitud,
+                intentoActual = intentoActual,
+                onLetra = { letra ->
+                    if (intentoActual.length < longitud) intentoActual += letra
+                },
+                onBorrar = {
+                    if (intentoActual.isNotEmpty()) intentoActual = intentoActual.dropLast(1)
+                },
+                onEnviar = { enviarIntento() }
+            )
         }
     }
 
     if (mostrarResultado) {
+        val gano = estadoJuego == EstadoJuego.GANADO
         CustomDialog(
             visible = true,
             tipo = TipoDialogo.INFORMACION,
-            titulo = if (estadoJuego == EstadoJuego.GANADO)
+            titulo = if (gano) {
                 if (modoLibre) "¡Ganaste! Estás jugando en modo libre" else "¡Ganaste ${GameConfig.descuentoWordle}% de descuento!"
-            else
-                "La palabra era: ${palabraElegida.palabra}",
+            } else {
+                "La palabra era: ${palabraElegida.palabra}"
+            },
             mensaje = palabraElegida.datoCurioso,
+            iconoRecurso = if (gano) R.drawable.confetti else null,
             onAceptar = { mostrarResultado = false }
         )
     }
 }
 
 @Composable
-private fun CasillaLetra(letra: Char?, estado: EstadoLetra?) {
+private fun LeyendaWordle() {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        ItemLeyenda(color = ExitoVerde, textoLetra = CremaClaro, descripcion = "Bien ubicada", modifier = Modifier.weight(1f))
+        ItemLeyenda(color = AmarilloPresente, textoLetra = MarronOscuro, descripcion = "Otro lugar", modifier = Modifier.weight(1f))
+        ItemLeyenda(color = GrisAusente, textoLetra = CremaClaro, descripcion = "No está", modifier = Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun ItemLeyenda(color: Color, textoLetra: Color, descripcion: String, modifier: Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(8.dp),
+        color = SuperficieCarta,
+        border = BorderStroke(1.dp, BeigeTostado.copy(alpha = 0.7f))
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Surface(
+                modifier = Modifier.size(18.dp),
+                shape = RoundedCornerShape(4.dp),
+                color = color
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(text = "A", color = textoLetra, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = descripcion,
+                color = MarronOscuro,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
+    }
+}
+
+@Composable
+private fun TableroWordle(
+    longitud: Int,
+    intentosEnviados: List<List<LetraEvaluada>>,
+    intentoActual: String,
+    jugando: Boolean
+) {
+    val filas = GameConfig.intentosMaximosWordle
+    val espacio = 8.dp
+    BoxWithConstraints(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
+    ) {
+        val porAncho = (maxWidth - espacio * (longitud - 1)) / longitud
+        val porAlto = (maxHeight - espacio * (filas - 1)) / filas
+        val lado = minOf(porAncho, porAlto, 72.dp)
+
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(espacio)
+        ) {
+            repeat(filas) { fila ->
+                val evaluacionFila = intentosEnviados.getOrNull(fila)
+                val esFilaActual = fila == intentosEnviados.size && jugando
+
+                Row(horizontalArrangement = Arrangement.spacedBy(espacio)) {
+                    for (col in 0 until longitud) {
+                        val letraEvaluada = evaluacionFila?.get(col)
+                        val letraEscribiendose = if (esFilaActual && col < intentoActual.length) intentoActual[col] else null
+
+                        CasillaLetra(
+                            letra = letraEvaluada?.letra ?: letraEscribiendose,
+                            estado = letraEvaluada?.estado,
+                            lado = lado,
+                            activa = esFilaActual && col == intentoActual.length
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CasillaLetra(letra: Char?, estado: EstadoLetra?, lado: Dp, activa: Boolean) {
     val colorFondo = when (estado) {
         EstadoLetra.CORRECTA -> ExitoVerde
-        EstadoLetra.PRESENTE -> NaranjaTermacota
-        EstadoLetra.AUSENTE -> BeigeTostado
+        EstadoLetra.PRESENTE -> AmarilloPresente
+        EstadoLetra.AUSENTE -> GrisAusente
         null -> SuperficieCarta
     }
-    val colorTexto = if (estado != null) CremaClaro else MarronOscuro
+    val colorTexto = when (estado) {
+        EstadoLetra.CORRECTA, EstadoLetra.AUSENTE -> CremaClaro
+        else -> MarronOscuro
+    }
+    val borde = when {
+        estado != null -> null
+        letra != null -> BorderStroke(2.dp, MarronOscuro)
+        activa -> BorderStroke(2.dp, NaranjaTermacota)
+        else -> BorderStroke(2.dp, BeigeTostado)
+    }
 
     Surface(
-        modifier = Modifier.size(44.dp),
+        modifier = Modifier.size(lado),
         shape = RoundedCornerShape(8.dp),
-        color = colorFondo
+        color = colorFondo,
+        border = borde
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(
                 text = letra?.toString() ?: "",
                 color = colorTexto,
-                fontWeight = FontWeight.Bold,
-                fontSize = 20.sp
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = (lado.value * 0.5f).sp
             )
         }
     }
@@ -226,17 +351,29 @@ private fun TecladoWordle(
     val fila3 = "ZXCVBNM"
 
     Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        FilaTeclado(fila1, estadoLetras, onLetra)
-        FilaTeclado(fila2, estadoLetras, onLetra)
-
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            fila1.forEach { letra -> TeclaLetra(letra, estadoLetras[letra], onLetra) }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            fila2.forEach { letra -> TeclaLetra(letra, estadoLetras[letra], onLetra) }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
             TeclaEspecial(texto = "BORRAR", onClick = onBorrar)
             fila3.forEach { letra -> TeclaLetra(letra, estadoLetras[letra], onLetra) }
             TeclaEspecial(
-                texto = "OK",
+                texto = "ENVIAR",
                 habilitado = intentoActual.length == longitudPalabra,
                 onClick = onEnviar
             )
@@ -245,43 +382,53 @@ private fun TecladoWordle(
 }
 
 @Composable
-private fun FilaTeclado(letras: String, estadoLetras: Map<Char, EstadoLetra>, onLetra: (Char) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        letras.forEach { letra -> TeclaLetra(letra, estadoLetras[letra], onLetra) }
-    }
-}
-
-@Composable
-private fun TeclaLetra(letra: Char, estado: EstadoLetra?, onClick: (Char) -> Unit) {
+private fun RowScope.TeclaLetra(letra: Char, estado: EstadoLetra?, onClick: (Char) -> Unit) {
     val colorFondo = when (estado) {
         EstadoLetra.CORRECTA -> ExitoVerde
-        EstadoLetra.PRESENTE -> NaranjaTermacota
-        EstadoLetra.AUSENTE -> BeigeTostado.copy(alpha = 0.5f)
-        null -> SuperficieCarta
+        EstadoLetra.PRESENTE -> AmarilloPresente
+        EstadoLetra.AUSENTE -> GrisAusente
+        null -> SuperficieCartaOscura
+    }
+    val colorTexto = when (estado) {
+        EstadoLetra.CORRECTA, EstadoLetra.AUSENTE -> CremaClaro
+        else -> MarronOscuro
     }
     Surface(
         modifier = Modifier
-            .size(30.dp, 42.dp),
+            .weight(1f)
+            .height(54.dp),
         shape = RoundedCornerShape(6.dp),
         color = colorFondo,
         onClick = { onClick(letra) }
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Text(text = letra.toString(), color = MarronOscuro, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                text = letra.toString(),
+                color = colorTexto,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Bold
+            )
         }
     }
 }
 
 @Composable
-private fun TeclaEspecial(texto: String, habilitado: Boolean = true, onClick: () -> Unit) {
+private fun RowScope.TeclaEspecial(texto: String, habilitado: Boolean = true, onClick: () -> Unit) {
     Surface(
-        modifier = Modifier.size(52.dp, 42.dp),
+        modifier = Modifier
+            .weight(1.7f)
+            .height(54.dp),
         shape = RoundedCornerShape(6.dp),
-        color = if (habilitado) NaranjaTermacota else BeigeTostado.copy(alpha = 0.4f),
+        color = if (habilitado) NaranjaTermacota else BeigeTostado.copy(alpha = 0.5f),
         onClick = { if (habilitado) onClick() }
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Text(text = texto, color = CremaClaro, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Text(
+                text = texto,
+                color = CremaClaro,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.ExtraBold
+            )
         }
     }
 }

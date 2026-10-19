@@ -21,8 +21,13 @@ object PalabrasWordle {
         PalabraWordle("MILANESA", "¿Sabías que la milanesa llegó a Argentina de la mano de inmigrantes italianos, inspirada en la cotoletta?"),
         PalabraWordle("EMPANADA", "¿Sabías que cada provincia argentina tiene su propia receta y forma de repulgue de empanada?"),
         PalabraWordle("ENSALADA", "¿Sabías que la ensalada mixta es un clásico infaltable del asado argentino?"),
-        PalabraWordle("CHURRASCO", "¿Sabías que el churrasco es un corte de carne fina que se cocina rápido, a diferencia de otros cortes de asado?")
+        PalabraWordle("CHURRASCO", "¿Sabías que el churrasco es un corte de carne fina que se cocina rápido, a diferencia de otros cortes de asado?"),
+        PalabraWordle("PAELLA", "¿Sabías que la paella nació en Valencia y su nombre viene de la sartén en la que se cocina?"),
+        PalabraWordle("ARROZ", "¿Sabías que el arroz es el alimento básico de más de la mitad de la población mundial?"),
+        PalabraWordle("CAZUELA", "¿Sabías que la cazuela es el recipiente de barro o hierro que da nombre a los guisos que se sirven en él mismo?"),
+        PalabraWordle("QUESO", "¿Sabías que existen más de mil variedades de queso en el mundo?")
     )
 
-    fun palabraAleatoria(): PalabraWordle = banco.random()
+    fun palabraAleatoria(): PalabraWordle =
+        banco.filter { it.palabra.length <= GameConfig.longitudMaximaWordle }.random()
 }

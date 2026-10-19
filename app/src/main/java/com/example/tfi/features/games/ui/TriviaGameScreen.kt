@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -31,13 +33,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.tfi.R
 import com.example.tfi.core.data.SessionManager
 import com.example.tfi.core.data.model.Perfil
 import com.example.tfi.core.theme.BeigeTostado
 import com.example.tfi.core.theme.BotonPrimario
+import com.example.tfi.core.theme.CremaClaro
+import com.example.tfi.core.theme.NaranjaTermacota
 import com.example.tfi.core.theme.ErrorRojo
 import com.example.tfi.core.theme.ExitoVerde
 import com.example.tfi.core.theme.FondoApp
@@ -107,9 +113,7 @@ fun TriviaGameScreen(
             .background(FondoApp)
             .statusBarsPadding()
             .navigationBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             BotonVolverAtras(onVolver = onVolver)
@@ -122,81 +126,171 @@ fun TriviaGameScreen(
                     fontWeight = FontWeight.ExtraBold
                 )
                 Text(
-                    text = "Pregunta ${indice + 1} de ${preguntas.size}",
+                    text = "Respondé sin fallar ninguna",
                     color = TextoSecundario,
                     fontSize = 13.sp
                 )
             }
         }
 
-        Surface(
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            color = SuperficieCarta,
-            border = BorderStroke(1.dp, BeigeTostado.copy(alpha = 0.7f)),
-            shadowElevation = 2.dp
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text(
-                text = pregunta.enunciado,
-                color = MarronOscuro,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                lineHeight = 26.sp,
-                modifier = Modifier.padding(20.dp)
-            )
+            preguntas.indices.forEach { posicion ->
+                Surface(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(8.dp),
+                    shape = RoundedCornerShape(4.dp),
+                    color = when {
+                        posicion < indice -> ExitoVerde
+                        posicion == indice -> NaranjaTermacota
+                        else -> BeigeTostado.copy(alpha = 0.6f)
+                    }
+                ) {}
+            }
         }
 
-        pregunta.opciones.forEachIndexed { posicion, opcion ->
-            val esCorrecta = posicion == pregunta.correcta
-            val esElegida = seleccion == posicion
-            val colorBorde = when {
-                respondida && esCorrecta -> ExitoVerde
-                respondida && esElegida -> ErrorRojo
-                else -> BeigeTostado
-            }
-            val colorFondo = when {
-                respondida && esCorrecta -> ExitoVerde.copy(alpha = 0.18f)
-                respondida && esElegida -> ErrorRojo.copy(alpha = 0.15f)
-                else -> SuperficieCarta
-            }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.Center
+        ) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
-                color = colorFondo,
-                border = BorderStroke(if (respondida && (esCorrecta || esElegida)) 2.dp else 1.dp, colorBorde),
-                onClick = { responder(posicion) }
+                shape = RoundedCornerShape(18.dp),
+                color = NaranjaTermacota,
+                shadowElevation = 4.dp
             ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 22.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = CremaClaro
+                    ) {
+                        Text(
+                            text = "PREGUNTA ${indice + 1} DE ${preguntas.size}",
+                            color = NaranjaTermacota,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
+                        )
+                    }
+                    Text(
+                        text = pregunta.enunciado,
+                        color = CremaClaro,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        lineHeight = 28.sp,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                pregunta.opciones.forEachIndexed { posicion, opcion ->
+                    val esCorrecta = posicion == pregunta.correcta
+                    val esElegida = seleccion == posicion
+                    val colorBorde = when {
+                        respondida && esCorrecta -> ExitoVerde
+                        respondida && esElegida -> ErrorRojo
+                        else -> BeigeTostado
+                    }
+                    val colorFondo = when {
+                        respondida && esCorrecta -> ExitoVerde.copy(alpha = 0.2f)
+                        respondida && esElegida -> ErrorRojo.copy(alpha = 0.15f)
+                        else -> SuperficieCarta
+                    }
+                    val colorInsignia = when {
+                        respondida && esCorrecta -> ExitoVerde
+                        respondida && esElegida -> ErrorRojo
+                        else -> MarronOscuro
+                    }
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        color = colorFondo,
+                        border = BorderStroke(if (respondida && (esCorrecta || esElegida)) 2.dp else 1.dp, colorBorde),
+                        onClick = { responder(posicion) }
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Surface(
+                                modifier = Modifier.size(34.dp),
+                                shape = RoundedCornerShape(50),
+                                color = colorInsignia
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(
+                                        text = ('A' + posicion).toString(),
+                                        color = CremaClaro,
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.width(14.dp))
+                            Text(
+                                text = opcion,
+                                color = MarronOscuro,
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (respondida) {
+                Spacer(modifier = Modifier.height(14.dp))
                 Text(
-                    text = opcion,
-                    color = MarronOscuro,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp)
+                    text = if (acerto) "¡Respuesta correcta!" else "Respuesta incorrecta. La correcta era: ${pregunta.opciones[pregunta.correcta]}",
+                    color = if (acerto) ExitoVerde else ErrorRojo,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold
                 )
             }
         }
 
-        if (respondida) {
-            Text(
-                text = if (acerto) "¡Respuesta correcta!" else "Respuesta incorrecta. La correcta era: ${pregunta.opciones[pregunta.correcta]}",
-                color = if (acerto) ExitoVerde else ErrorRojo,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold
+        Button(
+            onClick = { avanzar() },
+            enabled = respondida,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp),
+            shape = RoundedCornerShape(10.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = BotonPrimario,
+                contentColor = TextoSobreBoton,
+                disabledContainerColor = BeigeTostado.copy(alpha = 0.6f),
+                disabledContentColor = TextoSecundario
             )
-            Button(
-                onClick = { avanzar() },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp),
-                shape = RoundedCornerShape(10.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = BotonPrimario, contentColor = TextoSobreBoton)
-            ) {
-                Text(
-                    text = if (!acerto || indice == preguntas.lastIndex) "Ver resultado" else "Siguiente pregunta",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp
-                )
-            }
+        ) {
+            Text(
+                text = when {
+                    !respondida -> "Elegí una opción"
+                    !acerto || indice == preguntas.lastIndex -> "Ver resultado"
+                    else -> "Siguiente pregunta"
+                },
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp
+            )
         }
     }
 
@@ -215,6 +309,7 @@ fun TriviaGameScreen(
                 modoLibre -> "Seguí practicando las veces que quieras."
                 else -> "No conseguiste el descuento en este juego. Podés probar con otro."
             },
+            iconoRecurso = if (resultado) R.drawable.confetti else null,
             onAceptar = {
                 gano = null
                 onVolver()

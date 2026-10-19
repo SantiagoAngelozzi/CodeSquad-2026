@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.tfi.R
 import com.example.tfi.core.data.SessionManager
 import com.example.tfi.core.data.model.Perfil
 import com.example.tfi.core.theme.BeigeTostado
@@ -207,6 +208,7 @@ fun MemoriaGameScreen(
                 modoLibre -> "Seguí practicando las veces que quieras."
                 else -> "No conseguiste el descuento en este juego. Podés probar con otro."
             },
+            iconoRecurso = if (gano) R.drawable.confetti else null,
             onAceptar = {
                 mostrarResultado = false
                 onVolver()

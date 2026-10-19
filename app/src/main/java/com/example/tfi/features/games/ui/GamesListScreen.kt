@@ -12,10 +12,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.tfi.R
 import com.example.tfi.core.data.SessionManager
 import com.example.tfi.core.data.model.Perfil
 import com.example.tfi.core.theme.*
@@ -147,12 +149,21 @@ fun GamesListScreen(
                 border = androidx.compose.foundation.BorderStroke(1.5.dp, ExitoVerde)
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
-                    Text(
-                        text = "🎉 Descuento Activo en tu Mesa",
-                        color = ExitoVerde,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.confetti),
+                            contentDescription = null,
+                            tint = ExitoVerde,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Descuento activo en tu mesa",
+                            color = ExitoVerde,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp
+                        )
+                    }
                     Text(
                         text = "Tenés un ${descuentoActual?.porcentaje}% de descuento ganado en ${descuentoActual?.juego} (no acumulativo). Ya podés jugar todos los juegos las veces que quieras, sin sumar otro descuento.",
                         color = MarronOscuro,
@@ -169,7 +180,7 @@ fun GamesListScreen(
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
                     Text(
-                        text = "ℹ️ Reglas de Juegos",
+                        text = "Reglas de juegos",
                         fontWeight = FontWeight.Bold,
                         color = MarronOscuro,
                         fontSize = 14.sp
