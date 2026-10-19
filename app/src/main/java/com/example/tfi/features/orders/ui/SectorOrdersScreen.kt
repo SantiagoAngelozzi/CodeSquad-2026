@@ -400,7 +400,7 @@ private fun TarjetaComandaCocina(
                         shape = RoundedCornerShape(10.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = ExitoVerde, contentColor = CremaClaro)
                     ) {
-                        Text("✓ Listo p/ Servir", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text("Listo para servir", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
                 }
             } else {
@@ -412,7 +412,7 @@ private fun TarjetaComandaCocina(
                     shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = ExitoVerde, contentColor = CremaClaro)
                 ) {
-                    Text("✓ Marcar Todo Listo para Servir", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text("Marcar todo listo para servir", fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 }
             }
         }

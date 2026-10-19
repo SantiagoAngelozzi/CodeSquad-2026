@@ -11,6 +11,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.ui.res.painterResource
+import com.example.tfi.R
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -86,11 +88,11 @@ fun ChatScreen(
     }
 
     val consultasRapidas = listOf(
-        "⏱ ¿Cuánto demora el pedido?",
-        "🙋 Por favor acercarse a la mesa",
-        "🧾 La cuenta por favor",
-        "🧂 Necesitamos condimentos / pan",
-        "🧊 Hielo adicional por favor"
+        "¿Cuánto demora el pedido?",
+        "Por favor acercarse a la mesa",
+        "La cuenta por favor",
+        "Necesitamos condimentos o pan",
+        "Hielo adicional por favor"
     )
 
     Column(
@@ -124,9 +126,11 @@ fun ChatScreen(
                         modifier = Modifier.size(42.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Text(
-                                text = if (esMozo) "🍽️" else "🧑‍🍳",
-                                fontSize = 22.sp
+                            Icon(
+                                painter = painterResource(id = if (esMozo) R.drawable.cliente else R.drawable.mozo),
+                                contentDescription = null,
+                                tint = MarronOscuro,
+                                modifier = Modifier.size(26.dp)
                             )
                         }
                     }
@@ -208,7 +212,7 @@ fun ChatScreen(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
-                                text = "💬 Sala de Consulta",
+                                text = "Sala de consulta",
                                 color = MarronOscuro,
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold
@@ -375,8 +379,8 @@ private fun BurbujaWhatsapp(
                 val tituloCabecera = when {
                     esMio && msg.esMozo -> "Vos (Mozo)"
                     esMio -> "Vos (Mesa N° $numeroMesa)"
-                    msg.esMozo -> "🧑‍🍳 Mozo: ${msg.remitenteNombre}"
-                    else -> "🍽️ Mesa N° $numeroMesa · ${msg.remitenteNombre}"
+                    msg.esMozo -> "Mozo: ${msg.remitenteNombre}"
+                    else -> "Mesa N° $numeroMesa · ${msg.remitenteNombre}"
                 }
 
                 val colorTitulo = when {

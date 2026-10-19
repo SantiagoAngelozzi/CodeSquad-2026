@@ -392,8 +392,14 @@ fun OrderStatusScreen(
                             .fillMaxWidth()
                             .height(46.dp)
                     ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.game),
+                            contentDescription = null,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            "🎮 Juegos con Descuentos (10%, 15%, 20%)",
+                            "Juegos con descuentos (10%, 15%, 20%)",
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 14.sp
                         )
@@ -456,23 +462,26 @@ private fun EstadoBannerCard(
             ExitoVerde,
             ExitoVerde
         )
-        "en_preparacion" -> Tuple5(
-            "En preparación en cocina y barra",
-            "Nuestros chefs y barman están elaborando tus platos y bebidas en este momento.",
-            Color(0xFFF3DFD5),
-            NaranjaTermacota,
-            NaranjaTermacota
-        )
+        "en_preparacion" -> {
+            val (tituloAvance, descripcionAvance) = textoAvanceSectores(pedido)
+            Tuple5(
+                tituloAvance,
+                descripcionAvance,
+                Color(0xFFF3DFD5),
+                NaranjaTermacota,
+                NaranjaTermacota
+            )
+        }
         "listo" -> Tuple5(
             "¡Tu pedido está listo para servir!",
-            "La comida y bebida ya salieron de la cocina. El mozo las está acercando a tu mesa.",
+            textoPedidoListo(pedido),
             Color(0xFFE5EDE1),
             ExitoVerde,
             ExitoVerde
         )
         "entregado" -> if (pedido.recepcionConfirmada) Tuple5(
             "Recepción confirmada",
-            "¡Que disfrutes tu comida! Ya podés jugar, completar la encuesta y pedir la cuenta cuando quieras.",
+            "¡Que disfrutes tu comida! Quedate en tu mesa: podés jugar, completar la encuesta y pedir la cuenta cuando quieras. Vas a poder irte cuando el mozo confirme tu pago.",
             Color(0xFFE5EDE1),
             ExitoVerde,
             ExitoVerde
@@ -587,6 +596,33 @@ private fun EstadoBannerCard(
             }
         }
     }
+}
+
+private fun textoAvanceSectores(pedido: Pedido): Pair<String, String> {
+    val sectores = listOf("cocina" to pedido.estadoCocinaEnum, "barra" to pedido.estadoBarEnum)
+        .filter { it.second != EstadoSector.NO_APLICA }
+    val faltan = sectores.filter { it.second != EstadoSector.LISTO }.map { it.first }
+    return when {
+        faltan.isEmpty() -> "Tu pedido está terminado" to "Cocina y barra ya terminaron su parte. El mozo lo lleva a tu mesa."
+        sectores.size == 1 && faltan.first() == "cocina" ->
+            "Falta la cocina" to "Nuestros cocineros están preparando tus platos en este momento."
+        sectores.size == 1 ->
+            "Falta la barra" to "Nuestros cantineros están preparando tus bebidas en este momento."
+        faltan.size == 2 ->
+            "Faltan la cocina y la barra" to "Todavía están elaborando tus platos y tus bebidas."
+        faltan.first() == "cocina" ->
+            "Falta la cocina" to "Las bebidas de la barra ya están listas. Los platos todavía se están preparando."
+        else ->
+            "Falta la barra" to "Los platos de la cocina ya están listos. Las bebidas todavía se están preparando."
+    }
+}
+
+private fun textoPedidoListo(pedido: Pedido): String {
+    val sectores = listOf("cocina" to pedido.estadoCocinaEnum, "barra" to pedido.estadoBarEnum)
+        .filter { it.second != EstadoSector.NO_APLICA }
+        .map { it.first }
+    val detalle = if (sectores.size == 2) "La cocina y la barra terminaron" else "La ${sectores.firstOrNull() ?: "cocina"} terminó"
+    return "$detalle su parte. El mozo ya lo está llevando a tu mesa."
 }
 
 @Composable

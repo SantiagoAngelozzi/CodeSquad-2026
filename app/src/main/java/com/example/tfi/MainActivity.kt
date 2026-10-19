@@ -39,6 +39,7 @@ import com.example.tfi.core.data.model.ListaEspera
 import com.example.tfi.core.data.model.Mesa
 import com.example.tfi.core.data.model.Pedido
 import com.example.tfi.core.data.model.Perfil
+import com.example.tfi.core.data.repository.JuegosRepository
 import com.example.tfi.core.data.repository.MesaRepository
 import com.example.tfi.core.data.repository.PedidoRepository
 import com.example.tfi.core.data.repository.WaitlistRepository
@@ -67,6 +68,7 @@ import com.example.tfi.shared.services.AppNotificationService
 import com.example.tfi.shared.services.NotificationService
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -92,7 +94,7 @@ class MainActivity : ComponentActivity() {
         }
 
         try {
-            startService(Intent(this, AppNotificationService::class.java))
+            androidx.core.content.ContextCompat.startForegroundService(this, Intent(this, AppNotificationService::class.java))
         } catch (e: Exception) {
             android.util.Log.w("MainActivity", "No se pudo iniciar servicio de notificaciones: ${e.message}")
         }
@@ -763,26 +765,42 @@ private fun HomePlaceholder(
             if (perfil.rol == "cliente_registrado" || perfil.rol == "cliente_anonimo") {
                 var pedidoRechazadoActivo by remember { mutableStateOf<Pedido?>(null) }
 
-                LaunchedEffect(Unit) {
-                    val entrada = WaitlistRepository.getEntradaActiva(perfil.id, perfil.nombreCompleto)
-                    val mId = SessionManager.mesaAsignadaId ?: entrada?.mesaId
-                    if (!mId.isNullOrBlank()) {
-                        val mesaObj = MesaRepository.getPorId(mId)
-                        val num = mesaObj?.numero ?: SessionManager.numeroMesaAsignada ?: 1
-                        mesaAsignadaNumero = num
-                        mesaAsignadaObj = mesaObj ?: Mesa(
-                            id = mId,
-                            numero = num,
-                            cantidadComensales = 4,
-                            tipo = "estandar",
-                            disponibilidad = "ocupada",
-                            codigoQr = "MESA:$num",
-                            fotoUrl = ""
-                        )
-                        val ult = PedidoRepository.getUltimoPedidoMesa(mId)
-                        if (ult != null && ult.estado == "rechazado") {
-                            pedidoRechazadoActivo = ult
+                val descuentoGanado by SessionManager.descuentoGanado.collectAsState()
+
+                LaunchedEffect(perfil.id) {
+                    while (isActive) {
+                        try {
+                            val entrada = WaitlistRepository.getEntradaActiva(perfil.id, perfil.nombreCompleto)
+                            val mId = SessionManager.mesaAsignadaId ?: entrada?.mesaId
+                            if (!mId.isNullOrBlank()) {
+                                val mesaObj = MesaRepository.getPorId(mId)
+                                val num = mesaObj?.numero ?: SessionManager.numeroMesaAsignada ?: 1
+                                mesaAsignadaNumero = num
+                                mesaAsignadaObj = mesaObj ?: Mesa(
+                                    id = mId,
+                                    numero = num,
+                                    cantidadComensales = 4,
+                                    tipo = "estandar",
+                                    disponibilidad = "ocupada",
+                                    codigoQr = "MESA:$num",
+                                    fotoUrl = ""
+                                )
+                                if (perfil.rol == "cliente_registrado" && !SessionManager.beneficioObtenido) {
+                                    val estadiaId = WaitlistRepository.resolverEstadiaId(perfil)
+                                    if (estadiaId != null) {
+                                        SessionManager.hidratarJuegos(JuegosRepository.getIntentos(estadiaId))
+                                    }
+                                }
+                                val ult = PedidoRepository.getUltimoPedidoMesa(mId)
+                                pedidoRechazadoActivo = if (ult != null && ult.estado == "rechazado") ult else null
+                            } else {
+                                mesaAsignadaNumero = null
+                                mesaAsignadaObj = null
+                                pedidoRechazadoActivo = null
+                            }
+                        } catch (_: Exception) {
                         }
+                        delay(2500)
                     }
                 }
                 mesaAsignadaNumero?.let { numMesa ->
@@ -800,6 +818,14 @@ private fun HomePlaceholder(
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold
                             )
+                            descuentoGanado?.let { descuento ->
+                                Text(
+                                    text = "Descuento conseguido: ${descuento.porcentaje}%",
+                                    color = NaranjaTermacota,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
                             Text(
                                 text = "Acercate a tu mesa o hacé una consulta rápida al mozo.",
                                 color = MarronOscuro,
@@ -1274,7 +1300,12 @@ private fun HomePlaceholder(
                                 horizontalArrangement = Arrangement.Center,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("🎮", fontSize = 18.sp)
+                                Icon(
+                                    painter = painterResource(id = R.drawable.game),
+                                    contentDescription = null,
+                                    tint = CremaClaro,
+                                    modifier = Modifier.size(22.dp)
+                                )
                                 Spacer(Modifier.width(8.dp))
                                 Text(
                                     "Juegos con Descuentos (10%, 15%, 20%)",

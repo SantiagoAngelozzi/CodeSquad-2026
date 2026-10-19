@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -56,7 +57,8 @@ fun CustomDialog(
     textBotonOk: String = "Aceptar",
     textBotonCancel: String? = null,
     onAceptar: () -> Unit,
-    onCancelar: (() -> Unit)? = null
+    onCancelar: (() -> Unit)? = null,
+    iconoRecurso: Int? = null
 ) {
     val context = LocalContext.current
 
@@ -97,12 +99,21 @@ fun CustomDialog(
                     .background(colorIcono),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = icono,
-                    color = CremaClaro,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.ExtraBold
-                )
+                if (iconoRecurso != null) {
+                    Icon(
+                        painter = painterResource(id = iconoRecurso),
+                        contentDescription = null,
+                        tint = CremaClaro,
+                        modifier = Modifier.size(32.dp)
+                    )
+                } else {
+                    Text(
+                        text = icono,
+                        color = CremaClaro,
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -162,7 +173,7 @@ fun CustomDialog(
                     modifier = if (textBotonCancel != null) Modifier.weight(1f)
                                else Modifier.fillMaxWidth(0.7f),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = colorBorde,
+                        containerColor = if (tipo == TipoDialogo.ERROR) ErrorRojo else NaranjaTermacota,
                         contentColor = CremaClaro
                     ),
                     shape = RoundedCornerShape(8.dp)

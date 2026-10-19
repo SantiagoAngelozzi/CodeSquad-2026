@@ -59,7 +59,7 @@ object EmailService {
     /**
      * Envía un correo electrónico corporativo de aprobación de cuenta de cliente.
      * Incorpora la paleta de colores oficial (#21120B, #BE4822, #DEB285, #F4E2CD, #2E7D32),
-     * tipografía elegante (Cinzel + Montserrat) y logo oficial de Sabores Restaurante.
+     * tipografía monoespaciada (Consolas) y logo oficial de Sabores Restaurante.
      */
     suspend fun enviarMailAprobacion(email: String, nombre: String) {
         val asunto = "¡Bienvenido a Sabores Restaurante! Cuenta activada"
@@ -70,9 +70,8 @@ object EmailService {
                 <meta charset="utf-8">
                 <meta name="viewport" content="width=device-width, initial-scale=1.0">
                 <style>
-                    @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Montserrat:wght@400;500;600;700&display=swap');
                     body {
-                        font-family: 'Montserrat', 'Segoe UI', Helvetica, Arial, sans-serif;
+                        font-family: Consolas, 'Lucida Console', 'Courier New', monospace;
                         background-color: #F4E2CD;
                         margin: 0;
                         padding: 24px 12px;
@@ -103,7 +102,7 @@ object EmailService {
                         background-color: #21120B;
                     }
                     .header h1 {
-                        font-family: 'Cinzel', 'Georgia', serif;
+                        font-family: Consolas, 'Lucida Console', 'Courier New', monospace;
                         margin: 0;
                         font-size: 26px;
                         color: #BE4822;
@@ -165,7 +164,7 @@ object EmailService {
                         <p>Gestión Gastronómica Oficial · CodeSquad 2026</p>
                     </div>
                     <div class="content">
-                        <div class="badge-aprobado">✓ ESTADO: CUENTA APROBADA</div>
+                        <div class="badge-aprobado">ESTADO: CUENTA APROBADA</div>
                         <h2>¡Hola, $nombre!</h2>
                         <p>Nos alegra informarte que tu registro en <strong>Sabores Restaurante</strong> fue revisado y aprobado exitosamente por nuestro equipo de supervisión.</p>
                         
@@ -212,9 +211,8 @@ object EmailService {
                 <meta charset="utf-8">
                 <meta name="viewport" content="width=device-width, initial-scale=1.0">
                 <style>
-                    @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Montserrat:wght@400;500;600;700&display=swap');
                     body {
-                        font-family: 'Montserrat', 'Segoe UI', Helvetica, Arial, sans-serif;
+                        font-family: Consolas, 'Lucida Console', 'Courier New', monospace;
                         background-color: #F4E2CD;
                         margin: 0;
                         padding: 24px 12px;
@@ -245,7 +243,7 @@ object EmailService {
                         background-color: #21120B;
                     }
                     .header h1 {
-                        font-family: 'Cinzel', 'Georgia', serif;
+                        font-family: Consolas, 'Lucida Console', 'Courier New', monospace;
                         margin: 0;
                         font-size: 26px;
                         color: #BE4822;
@@ -341,7 +339,7 @@ object EmailService {
 
     /**
      * Envía un correo electrónico corporativo de rechazo de cuenta indicando el motivo explícito.
-     * Incorpora el logo oficial, tipografía web elegante (Cinzel + Montserrat), paleta de colores
+     * Incorpora el logo oficial, tipografía monoespaciada (Consolas), paleta de colores
      * contrastante en carmesí/rojo oscuro (#8B1A0A, #3A0808, #FFEBEE) claramente diferenciada
      * del correo de confirmación, y remitente corporativo automático no personal.
      */
@@ -354,9 +352,8 @@ object EmailService {
                 <meta charset="utf-8">
                 <meta name="viewport" content="width=device-width, initial-scale=1.0">
                 <style>
-                    @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Montserrat:wght@400;500;600;700&display=swap');
                     body {
-                        font-family: 'Montserrat', 'Segoe UI', Helvetica, Arial, sans-serif;
+                        font-family: Consolas, 'Lucida Console', 'Courier New', monospace;
                         background-color: #FFF0F0;
                         margin: 0;
                         padding: 24px 12px;
@@ -387,7 +384,7 @@ object EmailService {
                         background-color: #21120B;
                     }
                     .header h1 {
-                        font-family: 'Cinzel', 'Georgia', serif;
+                        font-family: Consolas, 'Lucida Console', 'Courier New', monospace;
                         margin: 0;
                         font-size: 26px;
                         color: #FF6B6B;
@@ -456,7 +453,7 @@ object EmailService {
                         <p>Gestión Gastronómica Oficial · CodeSquad 2026</p>
                     </div>
                     <div class="content">
-                        <div class="badge-rechazado">✕ ESTADO: SOLICITUD NO ACTIVADA</div>
+                        <div class="badge-rechazado">ESTADO: SOLICITUD NO ACTIVADA</div>
                         <h2>Estimado/a $nombre,</h2>
                         <p>Te informamos que tu solicitud de registro como Cliente Registrado en <strong>Sabores Restaurante</strong> ha sido revisada por nuestro equipo de supervisión y <strong>no ha sido aprobada en esta oportunidad</strong>.</p>
                         
