@@ -300,7 +300,7 @@ fun OrderEditScreen(
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = "$${String.format(Locale.US, "%.2f", item.precioUnitario)} c/u  ·  Subtotal: $${String.format(Locale.US, "%.2f", item.subtotal)}",
+                                    text = "$${String.format(Locale.US, "%.2f", item.precioUnitario)} cada uno  ·  Subtotal: $${String.format(Locale.US, "%.2f", item.subtotal)}",
                                     color = TextoSecundario,
                                     fontSize = 12.sp
                                 )

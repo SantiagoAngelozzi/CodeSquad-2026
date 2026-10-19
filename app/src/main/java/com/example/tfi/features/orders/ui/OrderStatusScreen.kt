@@ -279,7 +279,7 @@ fun OrderStatusScreen(
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
-                                        text = "$${String.format("%.2f", item.precioUnitario)} c/u",
+                                        text = "$${String.format("%.2f", item.precioUnitario)} cada uno",
                                         color = TextoSecundario,
                                         fontSize = 11.sp
                                     )
