@@ -353,7 +353,7 @@ fun OrderStatusScreen(
 
                 if (recepcionConfirmada && onPedirCuenta != null) {
                     BotonAccionPedido(
-                        texto = "Pedir la cuenta",
+                        texto = "Mi cuenta",
                         iconoRes = R.drawable.mozo,
                         color = ExitoVerde,
                         relleno = true,

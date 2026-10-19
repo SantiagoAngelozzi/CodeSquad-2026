@@ -170,7 +170,7 @@ fun BillScreen(
             Spacer(modifier = Modifier.width(8.dp))
             Column {
                 Text(
-                    text = "Tu cuenta",
+                    text = "Mi cuenta",
                     color = MarronOscuro,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.ExtraBold
