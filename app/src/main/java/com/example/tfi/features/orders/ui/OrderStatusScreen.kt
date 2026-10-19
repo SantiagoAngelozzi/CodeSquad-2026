@@ -22,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.res.painterResource
 import com.example.tfi.R
@@ -61,6 +62,7 @@ fun OrderStatusScreen(
     val pedidoActual by viewModel.pedidoActualMesa.collectAsState()
     val uiState by viewModel.uiState.collectAsState()
     var dialogoError by remember { mutableStateOf<String?>(null) }
+    var mostrarModalEncuestas by remember { mutableStateOf(false) }
 
     LaunchedEffect(uiState) {
         when (val estado = uiState) {
@@ -77,6 +79,20 @@ fun OrderStatusScreen(
         visible = uiState is OrdersUiState.Loading,
         mensaje = "Actualizando pedido..."
     )
+
+    if (mostrarModalEncuestas) {
+        ModalEncuestas(
+            onCompletar = {
+                mostrarModalEncuestas = false
+                onIrAEncuesta?.invoke()
+            },
+            onVerResultados = {
+                mostrarModalEncuestas = false
+                onVerResultados?.invoke()
+            },
+            onCerrar = { mostrarModalEncuestas = false }
+        )
+    }
 
     CustomDialog(
         visible = dialogoError != null,
@@ -348,15 +364,12 @@ fun OrderStatusScreen(
 
                 val acciones = buildList<AccionPedido> {
                     add(AccionPedido("Consulta al Mozo", R.drawable.chat, NaranjaTermacota, true, onAbrirChat))
-                    add(AccionPedido("Ver Carta", R.drawable.food, NaranjaTermacota, false, onVerCarta))
+                    add(AccionPedido("Ver Carta", R.drawable.food, NaranjaTermacota, true, onVerCarta))
                     if (juegosHabilitados && onIrAJuegos != null) {
-                        add(AccionPedido("Juegos con descuentos", R.drawable.game, Dorado, true, onIrAJuegos))
+                        add(AccionPedido("Juegos con descuentos", R.drawable.game, NaranjaTermacota, true, onIrAJuegos))
                     }
-                    if (recepcionConfirmada && onIrAEncuesta != null) {
-                        add(AccionPedido("Completar la encuesta", R.drawable.pen, NaranjaTermacota, true, onIrAEncuesta))
-                    }
-                    if (recepcionConfirmada && onVerResultados != null) {
-                        add(AccionPedido("Ver resultados", R.drawable.state, NaranjaTermacota, false, onVerResultados))
+                    if (recepcionConfirmada && (onIrAEncuesta != null || onVerResultados != null)) {
+                        add(AccionPedido("Encuestas", R.drawable.pen, NaranjaTermacota, true) { mostrarModalEncuestas = true })
                     }
                 }
 
@@ -739,6 +752,63 @@ private fun RowScope.StepConnector(activo: Boolean) {
                 RoundedCornerShape(2.dp)
             )
     )
+}
+
+@Composable
+private fun ModalEncuestas(
+    onCompletar: () -> Unit,
+    onVerResultados: () -> Unit,
+    onCerrar: () -> Unit
+) {
+    Dialog(onDismissRequest = onCerrar) {
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = SuperficieCarta,
+            border = BorderStroke(2.dp, NaranjaTermacota),
+            shadowElevation = 6.dp
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(22.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = "Encuestas",
+                    color = MarronOscuro,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                Text(
+                    text = "Elegí qué querés hacer.",
+                    color = TextoSecundario,
+                    fontSize = 14.sp,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                BotonAccionPedido(
+                    texto = "Completar encuesta",
+                    iconoRes = R.drawable.pen,
+                    color = NaranjaTermacota,
+                    relleno = true,
+                    onClick = onCompletar,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                BotonAccionPedido(
+                    texto = "Ver resultados",
+                    iconoRes = R.drawable.state,
+                    color = NaranjaTermacota,
+                    relleno = false,
+                    onClick = onVerResultados,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                TextButton(onClick = onCerrar) {
+                    Text("Cerrar", color = MarronOscuro, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
 }
 
 private data class AccionPedido(
