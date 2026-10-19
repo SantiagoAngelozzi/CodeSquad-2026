@@ -45,6 +45,7 @@ import com.example.tfi.core.data.model.ListaEspera
 import com.example.tfi.core.data.model.Perfil
 import com.example.tfi.core.data.repository.WaitlistRepository
 import com.example.tfi.core.theme.*
+import com.example.tfi.features.survey.ui.SurveyResultsScreen
 import com.example.tfi.features.waitlist.WaitlistUiState
 import com.example.tfi.features.waitlist.WaitlistViewModel
 import com.example.tfi.services.camera.CameraHelper

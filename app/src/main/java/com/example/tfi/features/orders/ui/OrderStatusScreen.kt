@@ -54,6 +54,7 @@ fun OrderStatusScreen(
     onModificarComanda: (Pedido) -> Unit = {},
     onIrAJuegos: (() -> Unit)? = null,
     onIrAEncuesta: (() -> Unit)? = null,
+    onVerResultados: (() -> Unit)? = null,
     onPedirCuenta: (() -> Unit)? = null,
     viewModel: OrdersViewModel = viewModel()
 ) {
@@ -418,6 +419,19 @@ fun OrderStatusScreen(
                                 .height(46.dp)
                         ) {
                             Text("Completar la encuesta de satisfacción", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        }
+                    }
+                    if (onVerResultados != null) {
+                        OutlinedButton(
+                            onClick = onVerResultados,
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.5.dp, MarronOscuro),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MarronOscuro),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(46.dp)
+                        ) {
+                            Text("Ver resultados de las encuestas", fontWeight = FontWeight.Bold, fontSize = 14.sp)
                         }
                     }
                     if (onPedirCuenta != null) {

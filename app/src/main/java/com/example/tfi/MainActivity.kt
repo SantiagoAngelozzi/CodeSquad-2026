@@ -152,6 +152,8 @@ private sealed class Pantalla {
     data class JuegoWordle(val perfil: Perfil) : Pantalla()
     data class JuegoMemoria(val perfil: Perfil) : Pantalla()
     data class JuegoTrivia(val perfil: Perfil) : Pantalla()
+    data class Encuesta(val mesa: Mesa, val perfil: Perfil) : Pantalla()
+    data class ResultadosEncuesta(val mesa: Mesa, val perfil: Perfil) : Pantalla()
 }
 
 @Composable
@@ -420,6 +422,8 @@ private fun AppFlow(
             is Pantalla.JuegoWordle -> pantalla = Pantalla.Juegos(p.perfil)
             is Pantalla.JuegoMemoria -> pantalla = Pantalla.Juegos(p.perfil)
             is Pantalla.JuegoTrivia -> pantalla = Pantalla.Juegos(p.perfil)
+            is Pantalla.Encuesta -> pantalla = Pantalla.OrderStatus(p.mesa, p.perfil)
+            is Pantalla.ResultadosEncuesta -> pantalla = Pantalla.OrderStatus(p.mesa, p.perfil)
             else -> Unit
         }
     }
@@ -556,6 +560,8 @@ private fun AppFlow(
             onAbrirChat = { pantalla = Pantalla.ChatMesa(p.mesa, p.perfil) },
             onVerCarta = { pantalla = Pantalla.TableOrderMenu(p.mesa, p.perfil) },
             onIrAJuegos = { pantalla = Pantalla.Juegos(p.perfil) },
+            onIrAEncuesta = { pantalla = Pantalla.Encuesta(p.mesa, p.perfil) },
+            onVerResultados = { pantalla = Pantalla.ResultadosEncuesta(p.mesa, p.perfil) },
             onModificarComanda = { pedido -> pantalla = Pantalla.OrderEdit(pedido, p.perfil) }
         )
 
@@ -620,6 +626,17 @@ private fun AppFlow(
         is Pantalla.JuegoMemoria -> com.example.tfi.features.games.ui.MemoriaGameScreen(
             perfil = p.perfil,
             onVolver = { pantalla = Pantalla.Juegos(p.perfil) }
+        )
+
+        is Pantalla.Encuesta -> com.example.tfi.features.survey.ui.SurveyFormScreen(
+            perfil = p.perfil,
+            onVolver = { pantalla = Pantalla.OrderStatus(p.mesa, p.perfil) },
+            onEnviada = { pantalla = Pantalla.ResultadosEncuesta(p.mesa, p.perfil) },
+            onYaRespondida = { pantalla = Pantalla.ResultadosEncuesta(p.mesa, p.perfil) }
+        )
+
+        is Pantalla.ResultadosEncuesta -> com.example.tfi.features.survey.ui.SurveyResultsScreen(
+            onVolver = { pantalla = Pantalla.OrderStatus(p.mesa, p.perfil) }
         )
 
         is Pantalla.JuegoTrivia -> com.example.tfi.features.games.ui.TriviaGameScreen(
