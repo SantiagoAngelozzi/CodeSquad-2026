@@ -58,3 +58,5 @@ val TextoSobreBoton = CremaClaro
 val AmarilloPresente = Color(0xFFCC9A2B)
 
 val GrisAusente = Color(0xFF7A6A5B)
+
+val Dorado = Color(0xFFA67C00)

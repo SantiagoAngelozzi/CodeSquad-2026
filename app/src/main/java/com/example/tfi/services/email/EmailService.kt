@@ -195,7 +195,7 @@ object EmailService {
             </html>
         """.trimIndent()
 
-        enviarMail(destinatario = email, asunto = asunto, mensajeHtml = html, tipo = "APROBACION")
+        enviarMail(destinatario = email, asunto = asunto, mensajeHtmlOriginal = html, tipo = "APROBACION")
     }
 
     /**
@@ -334,7 +334,7 @@ object EmailService {
             </html>
         """.trimIndent()
 
-        enviarMail(destinatario = email, asunto = asunto, mensajeHtml = html, tipo = "REGISTRO_PENDIENTE")
+        enviarMail(destinatario = email, asunto = asunto, mensajeHtmlOriginal = html, tipo = "REGISTRO_PENDIENTE")
     }
 
     /**
@@ -475,7 +475,7 @@ object EmailService {
             </html>
         """.trimIndent()
 
-        enviarMail(destinatario = email, asunto = asunto, mensajeHtml = html, tipo = "RECHAZO", motivo = motivo)
+        enviarMail(destinatario = email, asunto = asunto, mensajeHtmlOriginal = html, tipo = "RECHAZO", motivo = motivo)
     }
 
     /**
@@ -608,13 +608,32 @@ object EmailService {
         }
     }
 
+    private const val FUENTE_CORREO = "Consolas, 'Lucida Console', 'Courier New', monospace"
+
+    private val etiquetasConFuente = Regex("<(body|table|tr|td|th|div|p|h1|h2|h3|h4|span|a|strong|b|li|ul)\\b([^>]*)>", RegexOption.IGNORE_CASE)
+
+    private fun aplicarTipografia(html: String): String {
+        return etiquetasConFuente.replace(html) { coincidencia ->
+            val etiqueta = coincidencia.groupValues[1]
+            val atributos = coincidencia.groupValues[2]
+            val estilo = Regex("style\\s*=\\s*\"", RegexOption.IGNORE_CASE).find(atributos)
+            if (estilo != null) {
+                val conFuente = atributos.replaceRange(estilo.range, "style=\"font-family: $FUENTE_CORREO; ")
+                "<$etiqueta$conFuente>"
+            } else {
+                "<$etiqueta$atributos style=\"font-family: $FUENTE_CORREO;\">"
+            }
+        }
+    }
+
     private suspend fun enviarMail(
         destinatario: String,
         asunto: String,
-        mensajeHtml: String,
+        mensajeHtmlOriginal: String,
         tipo: String = "GENERAL",
         motivo: String? = null
     ) {
+        val mensajeHtml = aplicarTipografia(mensajeHtmlOriginal)
         var envioExitoso = false
 
         // 1. Envío vía Brevo si se configuró clave API (permite envío sin restricción de dominio)

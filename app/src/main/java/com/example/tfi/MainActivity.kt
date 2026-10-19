@@ -821,7 +821,7 @@ private fun HomePlaceholder(
                             descuentoGanado?.let { descuento ->
                                 Text(
                                     text = "Descuento conseguido: ${descuento.porcentaje}%",
-                                    color = NaranjaTermacota,
+                                    color = Dorado,
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.ExtraBold
                                 )

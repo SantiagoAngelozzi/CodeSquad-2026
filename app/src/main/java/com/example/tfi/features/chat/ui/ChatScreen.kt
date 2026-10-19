@@ -266,7 +266,7 @@ fun ChatScreen(
                     consultasRapidas.forEach { chipText ->
                         Surface(
                             onClick = {
-                                textoMensaje = chipText.substringAfter(" ")
+                                textoMensaje = chipText
                             },
                             shape = RoundedCornerShape(16.dp),
                             color = CremaClaro,

@@ -14,7 +14,7 @@ import java.util.TimeZone
 /**
  * Repositorio para la mensajería del chat entre mesa (cliente) y mozo.
  * Ordena rigurosamente los mensajes de forma cronológica ascendente según `creado_en`.
- * Cifra los mensajes en Supabase para privacidad y auditoría.
+ * Guarda los mensajes en texto plano y descifra los registros antiguos que tengan prefijo cifrado.
  */
 object ChatRepository {
 
@@ -85,7 +85,7 @@ object ChatRepository {
         }
     }
 
-    /** Envía un nuevo mensaje al chat de la mesa asegurando timestamp ISO UTC y cifrado en Supabase. */
+    /** Envía un nuevo mensaje al chat de la mesa asegurando timestamp ISO UTC. */
     suspend fun enviarMensaje(mensaje: MensajeChat): MensajeChat {
         val mensajeConFecha = if (mensaje.creadoEn.isNullOrBlank()) {
             val isoFecha = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply {
@@ -100,11 +100,10 @@ object ChatRepository {
         mensajesLocales.add(mensajeConFecha)
 
         return try {
-            val mensajeParaSupabase = mensajeConFecha.copy(mensaje = CryptoHelper.encriptar(mensajeConFecha.mensaje))
             val guardado = db.from("mensajes_chat")
-                .insert(mensajeParaSupabase) { select() }
+                .insert(mensajeConFecha) { select() }
                 .decodeSingle<MensajeChat>()
-            val guardadoDescifrado = guardado.copy(mensaje = mensajeConFecha.mensaje)
+            val guardadoDescifrado = guardado.copy(mensaje = CryptoHelper.desencriptar(guardado.mensaje))
             val idx = mensajesLocales.indexOfFirst { it.id == mensajeConFecha.id }
             if (idx != -1) {
                 mensajesLocales[idx] = guardadoDescifrado
