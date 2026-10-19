@@ -774,12 +774,28 @@ private fun ModalEncuestas(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(
-                    text = "Encuestas",
-                    color = MarronOscuro,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.ExtraBold
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "Encuestas",
+                        color = MarronOscuro,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    IconButton(
+                        onClick = onCerrar,
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Cerrar",
+                            tint = MarronOscuro
+                        )
+                    }
+                }
                 Text(
                     text = "Elegí qué querés hacer.",
                     color = TextoSecundario,
@@ -803,9 +819,6 @@ private fun ModalEncuestas(
                     onClick = onVerResultados,
                     modifier = Modifier.fillMaxWidth()
                 )
-                TextButton(onClick = onCerrar) {
-                    Text("Cerrar", color = MarronOscuro, fontWeight = FontWeight.Bold)
-                }
             }
         }
     }
