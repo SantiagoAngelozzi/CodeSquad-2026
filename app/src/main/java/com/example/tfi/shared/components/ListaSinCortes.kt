@@ -5,6 +5,7 @@ import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
@@ -33,13 +34,16 @@ fun <T> ListaSinCortes(
         val alturaFila = ((maxHeight + espacio) / filasVisibles - espacio).coerceIn(minimaEfectiva, alturaMaxima)
         val alturaLista = alturaFila * filasVisibles + espacio * (filasVisibles - 1)
         val estado = rememberLazyListState()
+        val hayScroll = elementos.size > filasVisibles
 
         LazyColumn(
             state = estado,
             flingBehavior = rememberSnapFlingBehavior(lazyListState = estado),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(alturaLista),
+                .height(alturaLista)
+                .barraDeScroll(estado),
+            contentPadding = PaddingValues(end = if (hayScroll) 10.dp else 0.dp),
             verticalArrangement = Arrangement.spacedBy(espacio)
         ) {
             items(elementos) { elemento ->

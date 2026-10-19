@@ -574,11 +574,14 @@ private fun CardPedidoEnCurso(
 
             HorizontalDivider(color = BeigeTostado.copy(alpha = 0.5f))
 
+            val estadoScroll = rememberScrollState()
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
+                    .barraDeScroll(estadoScroll)
+                    .verticalScroll(estadoScroll)
+                    .padding(end = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 listOf(Sector.COCINA to "plato", Sector.BAR to "bebida").forEach { (sector, tipo) ->
@@ -732,11 +735,14 @@ private fun CardPedidoPendiente(
 
             HorizontalDivider(color = BeigeTostado.copy(alpha = 0.5f))
 
+            val estadoScroll = rememberScrollState()
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
+                    .barraDeScroll(estadoScroll)
+                    .verticalScroll(estadoScroll)
+                    .padding(end = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 pedido.items.forEach { item ->
