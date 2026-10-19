@@ -3,10 +3,13 @@ package com.example.tfi.features.orders
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.tfi.core.data.SessionManager
 import com.example.tfi.core.data.model.EstadoPedido
+import com.example.tfi.core.data.model.EstadoSector
 import com.example.tfi.core.data.model.ItemPedido
 import com.example.tfi.core.data.model.Pedido
 import com.example.tfi.core.data.repository.PedidoRepository
+import com.example.tfi.core.data.repository.WaitlistRepository
 import com.example.tfi.shared.services.NotificationService
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -30,6 +33,9 @@ class OrdersViewModel : ViewModel() {
 
     private val _pedidosPendientes = MutableStateFlow<List<Pedido>>(emptyList())
     val pedidosPendientes: StateFlow<List<Pedido>> = _pedidosPendientes.asStateFlow()
+
+    private val _pedidosEnCurso = MutableStateFlow<List<Pedido>>(emptyList())
+    val pedidosEnCurso: StateFlow<List<Pedido>> = _pedidosEnCurso.asStateFlow()
 
     private val _pedidosSector = MutableStateFlow<List<Pedido>>(emptyList())
     val pedidosSector: StateFlow<List<Pedido>> = _pedidosSector.asStateFlow()
@@ -56,6 +62,13 @@ class OrdersViewModel : ViewModel() {
         viewModelScope.launch {
             try {
                 val total = items.sumOf { it.subtotal }
+                val estadiaId = SessionManager.usuario?.let { perfil ->
+                    try {
+                        WaitlistRepository.resolverEstadiaId(perfil)
+                    } catch (_: Exception) {
+                        SessionManager.estadiaId
+                    }
+                }
                 val nuevoPedido = Pedido(
                     id = java.util.UUID.randomUUID().toString(),
                     mesaId = mesaId,
@@ -65,6 +78,7 @@ class OrdersViewModel : ViewModel() {
                     estado = EstadoPedido.PENDIENTE.value,
                     total = total,
                     tiempoEstimadoMin = tiempoEstimado,
+                    listaEsperaId = estadiaId,
                     items = items
                 )
                 val creado = PedidoRepository.crearPedido(nuevoPedido)
@@ -88,6 +102,10 @@ class OrdersViewModel : ViewModel() {
                     _pedidosPendientes.value = PedidoRepository.getPedidosPendientes()
                 } catch (e: Exception) {
                     // Silenciar fallos transitorios de conexión
+                }
+                try {
+                    _pedidosEnCurso.value = PedidoRepository.getPedidosEnCurso()
+                } catch (_: Exception) {
                 }
                 delay(2500)
             }
@@ -148,9 +166,10 @@ class OrdersViewModel : ViewModel() {
         _uiState.value = OrdersUiState.Loading
         viewModelScope.launch {
             try {
-                PedidoRepository.actualizarEstado(pedido.id, EstadoPedido.CONFIRMADO.value)
+                PedidoRepository.confirmarYDerivar(pedido)
                 // El aviso al comensal lo gestiona AppNotificationService en su dispositivo
                 cargarPedidosPendientes()
+                _pedidosEnCurso.value = PedidoRepository.getPedidosEnCurso()
                 _uiState.value = OrdersUiState.Success()
             } catch (e: Exception) {
                 _uiState.value = OrdersUiState.Error("Error al confirmar pedido: ${e.message}")
@@ -228,11 +247,7 @@ class OrdersViewModel : ViewModel() {
         jobSector = viewModelScope.launch {
             while (isActive) {
                 try {
-                    _pedidosSector.value = if (sector == "cocina") {
-                        PedidoRepository.getPedidosParaCocina()
-                    } else {
-                        PedidoRepository.getPedidosParaBar()
-                    }
+                    _pedidosSector.value = PedidoRepository.getPedidosParaSector(sector)
                 } catch (e: Exception) {
                     // Silenciar
                 }
@@ -250,12 +265,8 @@ class OrdersViewModel : ViewModel() {
     fun marcarPedidoEnPreparacion(pedido: Pedido, sector: String) {
         viewModelScope.launch {
             try {
-                PedidoRepository.actualizarEstado(pedido.id, EstadoPedido.EN_PREPARACION.value)
-                _pedidosSector.value = if (sector == "cocina") {
-                    PedidoRepository.getPedidosParaCocina()
-                } else {
-                    PedidoRepository.getPedidosParaBar()
-                }
+                PedidoRepository.actualizarEstadoSector(pedido.id, sector, EstadoSector.EN_PREPARACION)
+                _pedidosSector.value = PedidoRepository.getPedidosParaSector(sector)
             } catch (e: Exception) {
                 _uiState.value = OrdersUiState.Error("Error al iniciar cocción: ${e.message}")
             }
@@ -266,14 +277,41 @@ class OrdersViewModel : ViewModel() {
     fun marcarPedidoListo(pedido: Pedido, sector: String) {
         viewModelScope.launch {
             try {
-                PedidoRepository.actualizarEstado(pedido.id, EstadoPedido.LISTO.value)
-                _pedidosSector.value = if (sector == "cocina") {
-                    PedidoRepository.getPedidosParaCocina()
-                } else {
-                    PedidoRepository.getPedidosParaBar()
-                }
+                PedidoRepository.actualizarEstadoSector(pedido.id, sector, EstadoSector.LISTO)
+                _pedidosSector.value = PedidoRepository.getPedidosParaSector(sector)
             } catch (e: Exception) {
                 _uiState.value = OrdersUiState.Error("Error al marcar pedido listo: ${e.message}")
+            }
+        }
+    }
+
+    fun entregarPedido(pedido: Pedido) {
+        if (!pedido.esListo) {
+            _uiState.value = OrdersUiState.Error("El pedido de la Mesa N° ${pedido.numeroMesa} todavía no está completo en todos los sectores.")
+            return
+        }
+        _uiState.value = OrdersUiState.Loading
+        viewModelScope.launch {
+            try {
+                PedidoRepository.marcarEntregado(pedido.id)
+                _pedidosEnCurso.value = PedidoRepository.getPedidosEnCurso()
+                _uiState.value = OrdersUiState.Success()
+            } catch (e: Exception) {
+                _uiState.value = OrdersUiState.Error("Error al registrar la entrega: ${e.message}")
+            }
+        }
+    }
+
+    fun confirmarRecepcion(pedido: Pedido) {
+        if (!pedido.esEntregado) return
+        _uiState.value = OrdersUiState.Loading
+        viewModelScope.launch {
+            try {
+                PedidoRepository.confirmarRecepcion(pedido.id)
+                _pedidoActualMesa.value = PedidoRepository.getUltimoPedidoMesa(pedido.mesaId)
+                _uiState.value = OrdersUiState.Success(_pedidoActualMesa.value)
+            } catch (e: Exception) {
+                _uiState.value = OrdersUiState.Error("Error al confirmar la recepción: ${e.message}")
             }
         }
     }

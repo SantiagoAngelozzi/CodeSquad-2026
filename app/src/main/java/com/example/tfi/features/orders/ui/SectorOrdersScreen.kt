@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.painterResource
 import com.example.tfi.R
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.tfi.core.data.model.EstadoSector
 import com.example.tfi.core.data.model.ItemPedido
 import com.example.tfi.core.data.model.Pedido
 import com.example.tfi.core.theme.*
@@ -146,7 +147,7 @@ fun SectorOrdersScreen(
                         )
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            text = "Cuando el mozo confirme los pedidos de los comensales, los ítems de cocina aparecerán aquí automáticamente.",
+                            text = "Cuando el mozo confirme los pedidos de los comensales, los ítems de ${if (rol == "cocinero") "cocina" else "bar"} aparecerán aquí automáticamente.",
                             color = TextoSecundario,
                             fontSize = 13.sp,
                             textAlign = TextAlign.Center,
@@ -222,6 +223,9 @@ fun SectorOrdersScreen(
                         TarjetaComandaCocina(
                             pedido = pedido,
                             itemsSector = itemsSector,
+                            estadoSector = pedido.estadoSector(sector),
+                            etiquetaProceso = if (rol == "cocinero") "En Cocina" else "En Barra",
+                            iconoProceso = if (rol == "cocinero") R.drawable.cocinero else R.drawable.cantinero,
                             onIniciarCoccion = {
                                 viewModel.marcarPedidoEnPreparacion(pedido, sector)
                                 VibrationHelper.vibrarExito(context)
@@ -245,14 +249,18 @@ fun SectorOrdersScreen(
 private fun TarjetaComandaCocina(
     pedido: Pedido,
     itemsSector: List<ItemPedido>,
+    estadoSector: EstadoSector,
+    etiquetaProceso: String,
+    iconoProceso: Int,
     onIniciarCoccion: () -> Unit,
     onSolicitarListo: () -> Unit
 ) {
+    val enPreparacion = estadoSector == EstadoSector.EN_PREPARACION
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
         color = SuperficieCarta,
-        border = BorderStroke(1.5.dp, if (pedido.estado == "en_preparacion") NaranjaTermacota else BeigeTostado),
+        border = BorderStroke(1.5.dp, if (enPreparacion) NaranjaTermacota else BeigeTostado),
         shadowElevation = 2.dp
     ) {
         Column(
@@ -276,25 +284,25 @@ private fun TarjetaComandaCocina(
 
                 Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = if (pedido.estado == "en_preparacion") Color(0xFFF3DFD5) else Color(0xFFEFE7DE),
-                    border = BorderStroke(1.dp, if (pedido.estado == "en_preparacion") NaranjaTermacota else Contorno)
+                    color = if (enPreparacion) Color(0xFFF3DFD5) else Color(0xFFEFE7DE),
+                    border = BorderStroke(1.dp, if (enPreparacion) NaranjaTermacota else Contorno)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                     ) {
-                        if (pedido.estado == "en_preparacion") {
+                        if (enPreparacion) {
                             Icon(
-                                painter = painterResource(id = R.drawable.cocinero),
+                                painter = painterResource(id = iconoProceso),
                                 contentDescription = null,
                                 tint = NaranjaTermacota,
                                 modifier = Modifier.size(14.dp)
                             )
                         }
                         Text(
-                            text = if (pedido.estado == "en_preparacion") "En Cocina" else "Confirmado",
-                            color = if (pedido.estado == "en_preparacion") NaranjaTermacota else MarronOscuro,
+                            text = if (enPreparacion) etiquetaProceso else "Confirmado",
+                            color = if (enPreparacion) NaranjaTermacota else MarronOscuro,
                             fontWeight = FontWeight.Bold,
                             fontSize = 12.sp
                         )
@@ -360,7 +368,7 @@ private fun TarjetaComandaCocina(
             Spacer(Modifier.height(4.dp))
 
             // 4. Botones de acción táctiles y ergonómicos de gran tamaño (Punto 16)
-            if (pedido.estado == "confirmado") {
+            if (!enPreparacion) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -375,7 +383,7 @@ private fun TarjetaComandaCocina(
                         border = BorderStroke(1.5.dp, NaranjaTermacota)
                     ) {
                         Icon(
-                            painter = painterResource(id = R.drawable.cocinero),
+                            painter = painterResource(id = iconoProceso),
                             contentDescription = null,
                             tint = NaranjaTermacota,
                             modifier = Modifier.size(16.dp)

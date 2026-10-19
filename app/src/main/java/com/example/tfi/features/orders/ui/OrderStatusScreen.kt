@@ -26,13 +26,18 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.res.painterResource
 import com.example.tfi.R
 import com.example.tfi.core.data.model.EstadoPedido
+import com.example.tfi.core.data.model.EstadoSector
 import com.example.tfi.core.data.model.Mesa
 import com.example.tfi.core.data.model.Pedido
 import com.example.tfi.core.data.model.Perfil
 import com.example.tfi.core.theme.*
+import com.example.tfi.features.orders.OrdersUiState
 import com.example.tfi.features.orders.OrdersViewModel
 import com.example.tfi.shared.components.BotonVolverAtras
+import com.example.tfi.shared.components.CompanySpinner
 import com.example.tfi.shared.components.CustomButton
+import com.example.tfi.shared.components.CustomDialog
+import com.example.tfi.shared.components.TipoDialogo
 
 /**
  * Pantalla para el Cliente: Visualización y seguimiento en tiempo real del estado de su comanda (Puntos 12 y 13).
@@ -48,9 +53,37 @@ fun OrderStatusScreen(
     onVerCarta: () -> Unit,
     onModificarComanda: (Pedido) -> Unit = {},
     onIrAJuegos: (() -> Unit)? = null,
+    onIrAEncuesta: (() -> Unit)? = null,
+    onPedirCuenta: (() -> Unit)? = null,
     viewModel: OrdersViewModel = viewModel()
 ) {
     val pedidoActual by viewModel.pedidoActualMesa.collectAsState()
+    val uiState by viewModel.uiState.collectAsState()
+    var dialogoError by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(uiState) {
+        when (val estado = uiState) {
+            is OrdersUiState.Error -> {
+                dialogoError = estado.mensaje
+                viewModel.resetearEstado()
+            }
+            is OrdersUiState.Success -> viewModel.resetearEstado()
+            else -> Unit
+        }
+    }
+
+    CompanySpinner(
+        visible = uiState is OrdersUiState.Loading,
+        mensaje = "Actualizando pedido..."
+    )
+
+    CustomDialog(
+        visible = dialogoError != null,
+        tipo = TipoDialogo.ERROR,
+        titulo = "Estado del pedido",
+        mensaje = dialogoError.orEmpty(),
+        onAceptar = { dialogoError = null }
+    )
 
     BackHandler {
         onVolver()
@@ -163,10 +196,16 @@ fun OrderStatusScreen(
                 }
             } else {
                 // Banner con estado actual
-                EstadoBannerCard(pedido = pedido, onModificarComanda = { onModificarComanda(pedido) })
+                EstadoBannerCard(
+                    pedido = pedido,
+                    onModificarComanda = { onModificarComanda(pedido) },
+                    onConfirmarRecepcion = { viewModel.confirmarRecepcion(pedido) }
+                )
 
                 // Stepper visual de etapas del pedido
                 ProgressStepperCard(estado = pedido.estado)
+
+                AvanceSectoresCard(pedido = pedido)
 
                 // Tarjeta con resumen de productos e importe acumulado (Punto 12)
                 Surface(
@@ -360,6 +399,37 @@ fun OrderStatusScreen(
                         )
                     }
                 }
+
+                if (pedido.esEntregado && pedido.recepcionConfirmada) {
+                    if (onIrAEncuesta != null) {
+                        OutlinedButton(
+                            onClick = onIrAEncuesta,
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.5.dp, NaranjaTermacota),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = NaranjaTermacota),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(46.dp)
+                        ) {
+                            Text("Completar la encuesta de satisfacción", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        }
+                    }
+                    if (onPedirCuenta != null) {
+                        Button(
+                            onClick = onPedirCuenta,
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = ExitoVerde,
+                                contentColor = CremaClaro
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(46.dp)
+                        ) {
+                            Text("Pedir la cuenta", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                        }
+                    }
+                }
             }
         }
     }
@@ -368,7 +438,8 @@ fun OrderStatusScreen(
 @Composable
 private fun EstadoBannerCard(
     pedido: Pedido,
-    onModificarComanda: () -> Unit
+    onModificarComanda: () -> Unit,
+    onConfirmarRecepcion: () -> Unit
 ) {
     val (titulo, descripcion, colorFondo, colorBorde, colorTexto) = when (pedido.estado) {
         "pendiente" -> Tuple5(
@@ -399,12 +470,18 @@ private fun EstadoBannerCard(
             ExitoVerde,
             ExitoVerde
         )
-        "entregado" -> Tuple5(
-            "Pedido entregado en mesa",
-            "¡Que disfrutes tu comida! Si necesitás algo más, podés consultar al mozo o pedir de la carta.",
-            SuperficieCarta,
-            BeigeTostado,
-            MarronOscuro
+        "entregado" -> if (pedido.recepcionConfirmada) Tuple5(
+            "Recepción confirmada",
+            "¡Que disfrutes tu comida! Ya podés jugar, completar la encuesta y pedir la cuenta cuando quieras.",
+            Color(0xFFE5EDE1),
+            ExitoVerde,
+            ExitoVerde
+        ) else Tuple5(
+            "El mozo entregó tu pedido",
+            "Revisá que esté todo lo que pediste y confirmá la recepción para habilitar la encuesta y la cuenta.",
+            Color(0xFFE5EDE1),
+            ExitoVerde,
+            ExitoVerde
         )
         "rechazado" -> Tuple5(
             "Comanda no confirmada por el mozo",
@@ -467,6 +544,27 @@ private fun EstadoBannerCard(
                 lineHeight = 17.sp
             )
 
+            if (pedido.esEntregado && !pedido.recepcionConfirmada) {
+                Spacer(Modifier.height(4.dp))
+                Button(
+                    onClick = onConfirmarRecepcion,
+                    shape = RoundedCornerShape(8.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = ExitoVerde,
+                        contentColor = CremaClaro
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Check,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Confirmar recepción del pedido", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                }
+            }
+
             if (pedido.estado == "rechazado") {
                 Spacer(Modifier.height(4.dp))
                 Button(
@@ -485,6 +583,66 @@ private fun EstadoBannerCard(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("Modificar y Reenviar Comanda", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AvanceSectoresCard(pedido: Pedido) {
+    val enMarcha = pedido.estadoEnum in listOf(
+        EstadoPedido.CONFIRMADO,
+        EstadoPedido.EN_PREPARACION,
+        EstadoPedido.LISTO,
+        EstadoPedido.ENTREGADO
+    )
+    val sectores = listOf("Cocina" to pedido.estadoCocinaEnum, "Bar" to pedido.estadoBarEnum)
+        .filter { it.second != EstadoSector.NO_APLICA }
+    if (!enMarcha || sectores.isEmpty()) return
+
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = SuperficieCarta,
+        border = BorderStroke(1.dp, BeigeTostado.copy(alpha = 0.6f)),
+        shadowElevation = 2.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = "Avance por sector",
+                color = MarronOscuro,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold
+            )
+            sectores.forEach { (nombre, estado) ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(text = nombre, color = MarronOscuro, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = if (estado == EstadoSector.LISTO) ExitoVerde.copy(alpha = 0.18f) else BeigeTostado.copy(alpha = 0.35f)
+                    ) {
+                        Text(
+                            text = when (estado) {
+                                EstadoSector.LISTO -> "Listo"
+                                EstadoSector.EN_PREPARACION -> "Preparando"
+                                else -> "En espera"
+                            },
+                            color = if (estado == EstadoSector.LISTO) ExitoVerde else NaranjaTermacota,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
+                        )
+                    }
                 }
             }
         }

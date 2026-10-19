@@ -257,4 +257,48 @@ object NotificationService {
             extraNumero = numeroMesa
         )
     }
+
+    fun notificarPedidoCompleto(context: Context, numeroMesa: Int) {
+        mostrarNotificacion(
+            context = context,
+            id = 3200 + numeroMesa,
+            titulo = "Pedido completo · Mesa $numeroMesa",
+            mensaje = "Cocina y bar terminaron su parte. Tocá para llevarlo a la mesa.",
+            pantallaDestino = "COMANDAS_MOZO",
+            extraNumero = numeroMesa
+        )
+    }
+
+    fun notificarPedidoEnPreparacion(context: Context, numeroMesa: Int) {
+        mostrarNotificacion(
+            context = context,
+            id = 4003,
+            titulo = "Tu pedido se está preparando",
+            mensaje = "Ya empezaron a elaborar lo que pediste en la mesa $numeroMesa. Podés seguir el avance desde la app.",
+            pantallaDestino = "ESTADO_PEDIDO",
+            extraNumero = numeroMesa
+        )
+    }
+
+    fun notificarPedidoListoCliente(context: Context, numeroMesa: Int) {
+        mostrarNotificacion(
+            context = context,
+            id = 4004,
+            titulo = "¡Tu pedido está listo!",
+            mensaje = "Cocina y bar terminaron tu pedido de la mesa $numeroMesa. El mozo ya lo lleva a la mesa.",
+            pantallaDestino = "ESTADO_PEDIDO",
+            extraNumero = numeroMesa
+        )
+    }
+
+    fun notificarPedidoEntregado(context: Context, numeroMesa: Int) {
+        mostrarNotificacion(
+            context = context,
+            id = 4005,
+            titulo = "El mozo entregó tu pedido",
+            mensaje = "Mesa $numeroMesa: confirmá la recepción para habilitar la encuesta y pedir la cuenta.",
+            pantallaDestino = "ESTADO_PEDIDO",
+            extraNumero = numeroMesa
+        )
+    }
 }

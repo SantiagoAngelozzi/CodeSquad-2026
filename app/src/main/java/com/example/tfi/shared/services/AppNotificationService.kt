@@ -29,6 +29,7 @@ class AppNotificationService : Service() {
     private val pedidosMozoNotificados = mutableSetOf<String>()
     private val pedidosCocinaNotificados = mutableSetOf<String>()
     private val pedidosBarNotificados = mutableSetOf<String>()
+    private val pedidosListosNotificados = mutableSetOf<String>()
     private val pedidosClienteEstados = mutableMapOf<String, String>() // pedidoId -> lastEstado
     private val chatNotificados = mutableSetOf<String>()
 
@@ -69,6 +70,7 @@ class AppNotificationService : Service() {
                         pedidosMozoNotificados.clear()
                         pedidosCocinaNotificados.clear()
                         pedidosBarNotificados.clear()
+                        pedidosListosNotificados.clear()
                         pedidosClienteEstados.clear()
                         chatNotificados.clear()
                     }
@@ -120,6 +122,12 @@ class AppNotificationService : Service() {
                                         } else {
                                             NotificationService.notificarNuevoPedido(applicationContext, pedido.numeroMesa)
                                         }
+                                    }
+                                }
+
+                                for (pedido in PedidoRepository.getPedidosListos()) {
+                                    if (pedidosListosNotificados.add(pedido.id)) {
+                                        NotificationService.notificarPedidoCompleto(applicationContext, pedido.numeroMesa)
                                     }
                                 }
                             }
@@ -190,6 +198,12 @@ class AppNotificationService : Service() {
                                                 ultimoPedido.numeroMesa,
                                                 ultimoPedido.motivoRechazo ?: "Por favor revisá los productos seleccionados."
                                             )
+                                        } else if (ultimoPedido.estado == EstadoPedido.EN_PREPARACION.value) {
+                                            NotificationService.notificarPedidoEnPreparacion(applicationContext, ultimoPedido.numeroMesa)
+                                        } else if (ultimoPedido.estado == EstadoPedido.LISTO.value) {
+                                            NotificationService.notificarPedidoListoCliente(applicationContext, ultimoPedido.numeroMesa)
+                                        } else if (ultimoPedido.estado == EstadoPedido.ENTREGADO.value && estadoPrevio == EstadoPedido.LISTO.value) {
+                                            NotificationService.notificarPedidoEntregado(applicationContext, ultimoPedido.numeroMesa)
                                         }
                                     }
                                 }

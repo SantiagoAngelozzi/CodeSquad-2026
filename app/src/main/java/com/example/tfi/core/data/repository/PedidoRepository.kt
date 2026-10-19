@@ -1,8 +1,11 @@
 package com.example.tfi.core.data.repository
 
 import com.example.tfi.core.data.SupabaseClient
+import com.example.tfi.core.data.model.EstadoPedido
+import com.example.tfi.core.data.model.EstadoSector
 import com.example.tfi.core.data.model.ItemPedido
 import com.example.tfi.core.data.model.Pedido
+import com.example.tfi.core.data.model.Sector
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.query.Order
 
@@ -42,53 +45,132 @@ object PedidoRepository {
         }
     }
 
-    /** Puntos 14 y 16: Pedidos confirmados derivados a cocina con platos a preparar */
-    suspend fun getPedidosParaCocina(): List<Pedido> {
+    private suspend fun adjuntarItems(pedidos: List<Pedido>): List<Pedido> {
+        if (pedidos.isEmpty()) return pedidos
+        val itemsPorPedido = db.from("pedido_items")
+            .select { filter { isIn("pedido_id", pedidos.map { it.id }) } }
+            .decodeList<ItemPedido>()
+            .groupBy { it.pedidoId }
+        return pedidos.map { it.copy(items = itemsPorPedido[it.id].orEmpty()) }
+    }
+
+    private suspend fun consultarPorEstados(estados: List<String>): List<Pedido> {
         return try {
             val remotos = db.from("pedidos")
                 .select {
-                    filter {
-                        isIn("estado", listOf("confirmado", "en_preparacion"))
-                    }
+                    filter { isIn("estado", estados) }
                     order("creado_en", Order.ASCENDING)
                 }
                 .decodeList<Pedido>()
-            val pedidosConItems = remotos.map { cargarItems(it) }
-            val sincronizados = sincronizarLocal(pedidosConItems)
-            sincronizados.filter { p ->
-                (p.estado == "confirmado" || p.estado == "en_preparacion") &&
-                p.items.any { it.tipoProducto == "plato" }
-            }
+            adjuntarItems(remotos)
         } catch (e: Exception) {
-            pedidosLocales.filter { p ->
-                (p.estado == "confirmado" || p.estado == "en_preparacion") &&
-                p.items.any { it.tipoProducto == "plato" }
-            }
+            pedidosLocales.filter { it.estado in estados }.sortedBy { it.creadoEn }
         }
     }
 
-    /** Puntos 14 y 17: Pedidos confirmados derivados a bar con bebidas a preparar */
-    suspend fun getPedidosParaBar(): List<Pedido> {
-        return try {
-            val remotos = db.from("pedidos")
-                .select {
-                    filter {
-                        isIn("estado", listOf("confirmado", "en_preparacion"))
-                    }
-                    order("creado_en", Order.ASCENDING)
-                }
-                .decodeList<Pedido>()
-            val pedidosConItems = remotos.map { cargarItems(it) }
-            val sincronizados = sincronizarLocal(pedidosConItems)
-            sincronizados.filter { p ->
-                (p.estado == "confirmado" || p.estado == "en_preparacion") &&
-                p.items.any { it.tipoProducto == "bebida" }
-            }
+    private suspend fun obtenerFresco(id: String): Pedido? {
+        val remoto = try {
+            db.from("pedidos")
+                .select { filter { eq("id", id) } }
+                .decodeSingleOrNull<Pedido>()
+                ?.let { adjuntarItems(listOf(it)).first() }
         } catch (e: Exception) {
-            pedidosLocales.filter { p ->
-                (p.estado == "confirmado" || p.estado == "en_preparacion") &&
-                p.items.any { it.tipoProducto == "bebida" }
-            }
+            null
+        }
+        return remoto ?: pedidosLocales.firstOrNull { it.id == id }
+    }
+
+    private fun reemplazarLocal(pedido: Pedido) {
+        val idx = pedidosLocales.indexOfFirst { it.id == pedido.id }
+        if (idx != -1) {
+            pedidosLocales[idx] = pedido.copy(items = pedido.items.ifEmpty { pedidosLocales[idx].items })
+        }
+    }
+
+    suspend fun getPedidosParaCocina(): List<Pedido> = getPedidosParaSector(Sector.COCINA)
+
+    suspend fun getPedidosParaBar(): List<Pedido> = getPedidosParaSector(Sector.BAR)
+
+    suspend fun getPedidosParaSector(sector: String): List<Pedido> {
+        val tipo = if (sector == Sector.COCINA) "plato" else "bebida"
+        return consultarPorEstados(listOf("confirmado", "en_preparacion")).filter { pedido ->
+            pedido.estadoSector(sector) in listOf(EstadoSector.PENDIENTE, EstadoSector.EN_PREPARACION) &&
+                pedido.items.any { it.tipoProducto == tipo }
+        }
+    }
+
+    suspend fun getPedidosEnCurso(): List<Pedido> =
+        consultarPorEstados(listOf("confirmado", "en_preparacion", "listo"))
+
+    suspend fun getPedidosListos(): List<Pedido> =
+        consultarPorEstados(listOf("listo"))
+
+    suspend fun confirmarYDerivar(pedido: Pedido) {
+        val items = pedido.items.ifEmpty { cargarItems(pedido).items }
+        val cocina = if (items.any { it.tipoProducto == "plato" }) EstadoSector.PENDIENTE else EstadoSector.NO_APLICA
+        val bar = if (items.any { it.tipoProducto == "bebida" }) EstadoSector.PENDIENTE else EstadoSector.NO_APLICA
+
+        reemplazarLocal(
+            pedido.copy(
+                estado = EstadoPedido.CONFIRMADO.value,
+                estadoCocina = cocina.value,
+                estadoBar = bar.value,
+                motivoRechazo = null,
+                items = items
+            )
+        )
+
+        try {
+            db.from("pedidos")
+                .update({
+                    set("estado", EstadoPedido.CONFIRMADO.value)
+                    set("estado_cocina", cocina.value)
+                    set("estado_bar", bar.value)
+                    set("motivo_rechazo", null as String?)
+                }) {
+                    filter { eq("id", pedido.id) }
+                }
+        } catch (e: Exception) {
+            android.util.Log.e("PedidoRepository", "Error al derivar pedido ${pedido.id}: ${e.message}")
+        }
+    }
+
+    suspend fun actualizarEstadoSector(id: String, sector: String, nuevoEstado: EstadoSector) {
+        val base = obtenerFresco(id) ?: return
+        val actualizado = base.conEstadoSector(sector, nuevoEstado)
+        val global = actualizado.estadoGlobalDerivado()
+        reemplazarLocal(actualizado.copy(estado = global.value))
+
+        val columna = if (sector == Sector.COCINA) "estado_cocina" else "estado_bar"
+        try {
+            db.from("pedidos")
+                .update({
+                    set(columna, nuevoEstado.value)
+                    set("estado", global.value)
+                }) {
+                    filter { eq("id", id) }
+                }
+        } catch (e: Exception) {
+            android.util.Log.e("PedidoRepository", "Error al actualizar sector $sector del pedido $id: ${e.message}")
+        }
+    }
+
+    suspend fun marcarEntregado(id: String) {
+        actualizarEstado(id, EstadoPedido.ENTREGADO.value)
+    }
+
+    suspend fun confirmarRecepcion(id: String) {
+        val idx = pedidosLocales.indexOfFirst { it.id == id }
+        if (idx != -1) {
+            pedidosLocales[idx] = pedidosLocales[idx].copy(recepcionConfirmada = true)
+        }
+        try {
+            db.from("pedidos")
+                .update({ set("recepcion_confirmada", true) }) {
+                    filter { eq("id", id) }
+                }
+        } catch (e: Exception) {
+            android.util.Log.e("PedidoRepository", "Error al confirmar recepción del pedido $id: ${e.message}")
         }
     }
 
