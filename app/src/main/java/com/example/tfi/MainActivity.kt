@@ -148,6 +148,8 @@ private sealed class Pantalla {
     data class SectorOrders(val rol: String, val perfil: Perfil) : Pantalla()
     data class Juegos(val perfil: Perfil) : Pantalla()
     data class JuegoWordle(val perfil: Perfil) : Pantalla()
+    data class JuegoMemoria(val perfil: Perfil) : Pantalla()
+    data class JuegoTrivia(val perfil: Perfil) : Pantalla()
 }
 
 @Composable
@@ -414,6 +416,8 @@ private fun AppFlow(
             is Pantalla.SectorOrders -> pantalla = Pantalla.Home(p.perfil)
             is Pantalla.Juegos -> pantalla = Pantalla.Home(p.perfil)
             is Pantalla.JuegoWordle -> pantalla = Pantalla.Juegos(p.perfil)
+            is Pantalla.JuegoMemoria -> pantalla = Pantalla.Juegos(p.perfil)
+            is Pantalla.JuegoTrivia -> pantalla = Pantalla.Juegos(p.perfil)
             else -> Unit
         }
     }
@@ -601,10 +605,23 @@ private fun AppFlow(
         is Pantalla.Juegos -> com.example.tfi.features.games.ui.GamesListScreen(
             perfil = p.perfil,
             onVolver = { pantalla = Pantalla.Home(p.perfil) },
-            onSeleccionarWordle = { pantalla = Pantalla.JuegoWordle(p.perfil) }
+            onSeleccionarWordle = { pantalla = Pantalla.JuegoWordle(p.perfil) },
+            onSeleccionarMemoria = { pantalla = Pantalla.JuegoMemoria(p.perfil) },
+            onSeleccionarTrivia = { pantalla = Pantalla.JuegoTrivia(p.perfil) }
         )
 
         is Pantalla.JuegoWordle -> com.example.tfi.features.games.ui.WordleGameScreen(
+            perfil = p.perfil,
+            onVolver = { pantalla = Pantalla.Juegos(p.perfil) }
+        )
+
+        is Pantalla.JuegoMemoria -> com.example.tfi.features.games.ui.MemoriaGameScreen(
+            perfil = p.perfil,
+            onVolver = { pantalla = Pantalla.Juegos(p.perfil) }
+        )
+
+        is Pantalla.JuegoTrivia -> com.example.tfi.features.games.ui.TriviaGameScreen(
+            perfil = p.perfil,
             onVolver = { pantalla = Pantalla.Juegos(p.perfil) }
         )
     }

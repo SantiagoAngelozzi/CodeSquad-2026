@@ -50,6 +50,13 @@ object WaitlistRepository {
         }
     }
 
+    suspend fun resolverEstadiaId(perfil: com.example.tfi.core.data.model.Perfil): String? {
+        val entrada = getEntradaActiva(perfil.id, perfil.nombreCompleto)
+        val id = entrada?.id ?: com.example.tfi.core.data.SessionManager.estadiaId
+        com.example.tfi.core.data.SessionManager.guardarEstadia(id)
+        return id
+    }
+
     /** Obtiene la entrada activa de un comensal (esperando, asignada o atendida). */
     suspend fun getEntradaActiva(perfilId: String?, nombre: String?): ListaEspera? {
         val local = listaLocal.firstOrNull {

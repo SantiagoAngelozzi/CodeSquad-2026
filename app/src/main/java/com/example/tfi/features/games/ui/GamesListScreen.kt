@@ -2,6 +2,8 @@ package com.example.tfi.features.games.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
@@ -13,10 +15,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.tfi.core.data.SessionManager
 import com.example.tfi.core.data.model.Perfil
 import com.example.tfi.core.theme.*
 import com.example.tfi.features.games.model.GameConfig
+import com.example.tfi.features.games.JuegosUiState
+import com.example.tfi.features.games.JuegosViewModel
+import com.example.tfi.shared.components.CompanySpinner
 import com.example.tfi.shared.components.CustomDialog
 import com.example.tfi.shared.components.TipoDialogo
 
@@ -32,67 +38,74 @@ private data class JuegoItem(
 fun GamesListScreen(
     perfil: Perfil,
     onVolver: () -> Unit,
-    onSeleccionarWordle: () -> Unit
+    onSeleccionarWordle: () -> Unit,
+    onSeleccionarMemoria: () -> Unit,
+    onSeleccionarTrivia: () -> Unit,
+    viewModel: JuegosViewModel = viewModel()
 ) {
     var dialogoInfo by remember { mutableStateOf<Pair<String, String>?>(null) }
     val esAnonimo = perfil.rol == "cliente_anonimo"
     val descuentoActual by SessionManager.descuentoGanado.collectAsState()
     val juegosJugados by SessionManager.juegosJugados.collectAsState()
+    val uiState by viewModel.uiState.collectAsState()
+    val beneficioObtenido = descuentoActual != null
+
+    LaunchedEffect(perfil.id) {
+        viewModel.cargarEstado(perfil)
+    }
+
+    LaunchedEffect(uiState) {
+        val estado = uiState
+        if (estado is JuegosUiState.Error) {
+            dialogoInfo = "Juegos" to estado.mensaje
+            viewModel.resetearEstado()
+        }
+    }
+
+    fun intentarJugar(id: String, abrir: () -> Unit) {
+        when {
+            esAnonimo -> dialogoInfo = "Acceso restringido" to "Los juegos con descuento son exclusivos para clientes registrados. Los clientes anónimos no pueden participar."
+            !beneficioObtenido && SessionManager.yaJugo(id) -> dialogoInfo = "Ya participaste" to "Solo se permite un intento por juego hasta obtener el descuento. Probá con otro juego."
+            else -> abrir()
+        }
+    }
 
     val juegos = listOf(
         JuegoItem(
             id = GameConfig.JUEGO_WORDLE,
             nombre = "Wordle del Menú",
-            descripcion = "Adiviná la palabra culinaria en 5 intentos",
-            descuento = 10,
-            accion = {
-                if (esAnonimo) {
-                    dialogoInfo = "Acceso restringido" to "Los juegos con descuento son exclusivos para clientes registrados. Los clientes anónimos no pueden participar."
-                } else if (SessionManager.yaJugo(GameConfig.JUEGO_WORDLE)) {
-                    dialogoInfo = "Ya participaste" to "Solo se permite un intento por juego durante tu estadía. Los descuentos no son acumulativos."
-                } else {
-                    onSeleccionarWordle()
-                }
-            }
+            descripcion = "Adiviná la palabra culinaria en ${GameConfig.intentosMaximosWordle} intentos",
+            descuento = GameConfig.descuentoWordle,
+            accion = { intentarJugar(GameConfig.JUEGO_WORDLE, onSeleccionarWordle) }
         ),
         JuegoItem(
-            id = "Memoria",
+            id = GameConfig.JUEGO_MEMORIA,
             nombre = "Memoria de Sabores",
-            descripcion = "Encontrá los pares de platos en el menor tiempo",
-            descuento = 15,
-            accion = {
-                if (esAnonimo) {
-                    dialogoInfo = "Acceso restringido" to "Los juegos con descuento son exclusivos para clientes registrados. Los clientes anónimos no pueden participar."
-                } else if (SessionManager.yaJugo("Memoria")) {
-                    dialogoInfo = "Ya participaste" to "Solo se permite un intento por juego durante tu estadía."
-                } else {
-                    SessionManager.registrarIntentoJuego("Memoria", true, 15)
-                    dialogoInfo = "¡Felicidades!" to "¡Completaste el juego de Memoria con éxito! Obtuviste un 15% de descuento no acumulativo para tu cuenta final."
-                }
-            }
+            descripcion = "Encontrá los pares de platos sin superar ${GameConfig.erroresMaximosMemoria} errores",
+            descuento = GameConfig.descuentoMemoria,
+            accion = { intentarJugar(GameConfig.JUEGO_MEMORIA, onSeleccionarMemoria) }
         ),
         JuegoItem(
-            id = "Trivia",
+            id = GameConfig.JUEGO_TRIVIA,
             nombre = "Trivia Gastronómica",
-            descripcion = "Respondé correctamente preguntas de la cocina del chef",
-            descuento = 20,
-            accion = {
-                if (esAnonimo) {
-                    dialogoInfo = "Acceso restringido" to "Los juegos con descuento son exclusivos para clientes registrados. Los clientes anónimos no pueden participar."
-                } else if (SessionManager.yaJugo("Trivia")) {
-                    dialogoInfo = "Ya participaste" to "Solo se permite un intento por juego durante tu estadía."
-                } else {
-                    SessionManager.registrarIntentoJuego("Trivia", true, 20)
-                    dialogoInfo = "¡Felicidades!" to "¡Acertaste la Trivia Gastronómica! Obtuviste un 20% de descuento no acumulativo para tu cuenta final."
-                }
-            }
+            descripcion = "Respondé ${GameConfig.preguntasTrivia} preguntas de cocina sin fallar ninguna",
+            descuento = GameConfig.descuentoTrivia,
+            accion = { intentarJugar(GameConfig.JUEGO_TRIVIA, onSeleccionarTrivia) }
         )
+    )
+
+    CompanySpinner(
+        visible = uiState is JuegosUiState.Loading,
+        mensaje = "Cargando tus juegos..."
     )
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(FondoApp)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .verticalScroll(rememberScrollState())
             .padding(20.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -141,7 +154,7 @@ fun GamesListScreen(
                         fontSize = 15.sp
                     )
                     Text(
-                        text = "Tenés un ${descuentoActual?.porcentaje}% de descuento ganado en ${descuentoActual?.juego} (no acumulativo).",
+                        text = "Tenés un ${descuentoActual?.porcentaje}% de descuento ganado en ${descuentoActual?.juego} (no acumulativo). Ya podés jugar todos los juegos las veces que quieras, sin sumar otro descuento.",
                         color = MarronOscuro,
                         fontSize = 13.sp
                     )
@@ -162,7 +175,7 @@ fun GamesListScreen(
                         fontSize = 14.sp
                     )
                     Text(
-                        text = "• 1 solo intento por juego.\n• Descuentos no acumulativos (se aplica el mayor ganado).\n• Se descuenta automáticamente de la cuenta final.",
+                        text = "• 1 solo intento por juego hasta ganar un descuento.\n• Solo se aplica el primer descuento ganado (no acumulativo).\n• Con el descuento obtenido, jugás libremente las veces que quieras.\n• Se descuenta automáticamente de la cuenta final.",
                         fontSize = 12.sp,
                         color = TextoSecundario,
                         lineHeight = 16.sp
@@ -198,7 +211,21 @@ fun GamesListScreen(
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
-                                if (yaJugo) {
+                                if (beneficioObtenido && !esAnonimo) {
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Surface(
+                                        shape = RoundedCornerShape(6.dp),
+                                        color = ExitoVerde.copy(alpha = 0.2f)
+                                    ) {
+                                        Text(
+                                            "Libre",
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                            fontSize = 11.sp,
+                                            color = ExitoVerde,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                } else if (yaJugo) {
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Surface(
                                         shape = RoundedCornerShape(6.dp),

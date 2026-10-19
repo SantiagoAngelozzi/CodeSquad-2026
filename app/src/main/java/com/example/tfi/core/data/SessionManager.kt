@@ -40,9 +40,21 @@ object SessionManager {
         numeroMesaAsignada = numeroMesa
     }
 
+    var estadiaId: String? = null
+        private set
+
+    fun guardarEstadia(id: String?) {
+        if (estadiaId != null && id != estadiaId) {
+            _descuentoGanado.value = null
+            _juegosJugados.value = emptySet()
+        }
+        estadiaId = id
+    }
+
     fun limpiarMesaAsignada() {
         mesaAsignadaId = null
         numeroMesaAsignada = null
+        guardarEstadia(null)
     }
 
     private val _descuentoGanado = MutableStateFlow<com.example.tfi.features.games.model.DescuentoJuego?>(null)
@@ -53,13 +65,21 @@ object SessionManager {
 
     fun registrarIntentoJuego(nombreJuego: String, gano: Boolean, porcentaje: Int) {
         _juegosJugados.value = _juegosJugados.value + nombreJuego
-        if (gano) {
-            val actual = _descuentoGanado.value
-            if (actual == null || porcentaje > actual.porcentaje) {
-                _descuentoGanado.value = com.example.tfi.features.games.model.DescuentoJuego(nombreJuego, porcentaje)
+        if (gano && _descuentoGanado.value == null) {
+            _descuentoGanado.value = com.example.tfi.features.games.model.DescuentoJuego(nombreJuego, porcentaje)
+        }
+    }
+
+    fun hidratarJuegos(intentos: List<com.example.tfi.core.data.model.IntentoJuego>) {
+        _juegosJugados.value = _juegosJugados.value + intentos.map { it.juego }
+        if (_descuentoGanado.value == null) {
+            intentos.firstOrNull { it.gano }?.let {
+                _descuentoGanado.value = com.example.tfi.features.games.model.DescuentoJuego(it.juego, it.porcentaje)
             }
         }
     }
+
+    val beneficioObtenido: Boolean get() = _descuentoGanado.value != null
 
     fun yaJugo(nombreJuego: String): Boolean = _juegosJugados.value.contains(nombreJuego)
 
@@ -70,6 +90,7 @@ object SessionManager {
         _usuarioActual.value = null
         mesaAsignadaId = null
         numeroMesaAsignada = null
+        estadiaId = null
         _descuentoGanado.value = null
         _juegosJugados.value = emptySet()
     }

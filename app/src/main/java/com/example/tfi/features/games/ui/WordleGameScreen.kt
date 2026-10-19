@@ -17,7 +17,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.tfi.core.data.SessionManager
+import com.example.tfi.core.data.model.Perfil
+import com.example.tfi.features.games.JuegosViewModel
 import com.example.tfi.core.theme.*
 import com.example.tfi.features.games.model.*
 import com.example.tfi.services.audio.SoundPlayer
@@ -27,8 +30,13 @@ import com.example.tfi.shared.components.TipoDialogo
 private enum class EstadoJuego { JUGANDO, GANADO, PERDIDO }
 
 @Composable
-fun WordleGameScreen(onVolver: () -> Unit) {
+fun WordleGameScreen(
+    perfil: Perfil,
+    onVolver: () -> Unit,
+    viewModel: JuegosViewModel = viewModel()
+) {
     val context = LocalContext.current
+    val modoLibre = remember { SessionManager.beneficioObtenido }
 
     // la palabra se elige una sola vez al entrar a la pantalla
     val palabraElegida = remember { PalabrasWordle.palabraAleatoria() }
@@ -61,7 +69,7 @@ fun WordleGameScreen(onVolver: () -> Unit) {
             WordleEvaluator.esVictoria(evaluacion) -> {
                 SoundPlayer.playVictoriaWordle(context)
                 estadoJuego = EstadoJuego.GANADO
-                SessionManager.registrarIntentoJuego(GameConfig.JUEGO_WORDLE, true, GameConfig.descuentoWordle)
+                viewModel.registrarResultado(perfil, GameConfig.JUEGO_WORDLE, true, GameConfig.descuentoWordle)
                 mostrarResultado = true
             }
             WordleEvaluator.huboAlgunAcierto(evaluacion) -> {
@@ -75,14 +83,14 @@ fun WordleGameScreen(onVolver: () -> Unit) {
         if (estadoJuego == EstadoJuego.JUGANDO && intentosEnviados.size >= GameConfig.intentosMaximosWordle) {
             SoundPlayer.playDerrotaWordle(context)
             estadoJuego = EstadoJuego.PERDIDO
-            SessionManager.registrarIntentoJuego(GameConfig.JUEGO_WORDLE, false, GameConfig.descuentoWordle)
+            viewModel.registrarResultado(perfil, GameConfig.JUEGO_WORDLE, false, GameConfig.descuentoWordle)
             mostrarResultado = true
         }
 
         intentoActual = ""
     }
 
-    val yaJugadoAntes = remember { SessionManager.yaJugo(GameConfig.JUEGO_WORDLE) }
+    val yaJugadoAntes = remember { !modoLibre && SessionManager.yaJugo(GameConfig.JUEGO_WORDLE) }
 
     Column(
         modifier = Modifier
@@ -113,7 +121,7 @@ fun WordleGameScreen(onVolver: () -> Unit) {
 
         if (yaJugadoAntes && estadoJuego == EstadoJuego.JUGANDO && intentosEnviados.isEmpty()) {
             Text(
-                text = "Ya jugaste este juego por hoy.",
+                text = "Ya participaste en este juego. Probá con otro.",
                 color = TextoSecundario,
                 fontSize = 14.sp,
                 modifier = Modifier.padding(top = 40.dp)
@@ -169,7 +177,7 @@ fun WordleGameScreen(onVolver: () -> Unit) {
             visible = true,
             tipo = TipoDialogo.INFORMACION,
             titulo = if (estadoJuego == EstadoJuego.GANADO)
-                "¡Ganaste ${GameConfig.descuentoWordle}% de descuento!"
+                if (modoLibre) "¡Ganaste! Estás jugando en modo libre" else "¡Ganaste ${GameConfig.descuentoWordle}% de descuento!"
             else
                 "La palabra era: ${palabraElegida.palabra}",
             mensaje = palabraElegida.datoCurioso,
