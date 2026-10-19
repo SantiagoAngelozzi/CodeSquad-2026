@@ -2,6 +2,8 @@ package com.example.tfi.shared.services
 
 import android.app.Service
 import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Build
 import android.os.IBinder
 import com.example.tfi.core.data.SessionManager
 import com.example.tfi.core.data.model.EstadoPedido
@@ -46,6 +48,7 @@ class AppNotificationService : Service() {
     override fun onCreate() {
         super.onCreate()
         NotificationService.init(this)
+        iniciarEnPrimerPlano()
         iniciarObservador()
     }
 
@@ -54,6 +57,28 @@ class AppNotificationService : Service() {
     }
 
     private var ultimoUsuarioId: String? = null
+    private var lecturaInicial = true
+
+    private inline fun avisar(bloque: () -> Unit) {
+        if (!lecturaInicial) bloque()
+    }
+
+    private fun iniciarEnPrimerPlano() {
+        try {
+            val notificacion = NotificationService.crearNotificacionServicio(this)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                startForeground(
+                    NotificationService.ID_NOTIFICACION_SERVICIO,
+                    notificacion,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+                )
+            } else {
+                startForeground(NotificationService.ID_NOTIFICACION_SERVICIO, notificacion)
+            }
+        } catch (e: Exception) {
+            android.util.Log.w("AppNotificationService", "No se pudo iniciar en primer plano: ${e.message}")
+        }
+    }
 
     private fun iniciarObservador() {
         serviceScope.launch {
@@ -65,6 +90,7 @@ class AppNotificationService : Service() {
                     // Al cambiar de usuario o cerrar sesión, reiniciar la memoria de notificados
                     if (usuario?.id != ultimoUsuarioId) {
                         ultimoUsuarioId = usuario?.id
+                        lecturaInicial = true
                         clientesNotificados.clear()
                         waitlistNotificados.clear()
                         pedidosMozoNotificados.clear()
@@ -87,7 +113,7 @@ class AppNotificationService : Service() {
                             for (c in pendientes) {
                                 if (!clientesNotificados.contains(c.id)) {
                                     clientesNotificados.add(c.id)
-                                    NotificationService.notificarNuevoCliente(applicationContext, c.nombreCompleto)
+                                    avisar { NotificationService.notificarNuevoCliente(applicationContext, c.nombreCompleto) }
                                 }
                             }
                         }
@@ -98,7 +124,7 @@ class AppNotificationService : Service() {
                             for (item in enEspera) {
                                 if (!waitlistNotificados.contains(item.id)) {
                                     waitlistNotificados.add(item.id)
-                                    NotificationService.notificarClienteEnEspera(applicationContext, item.nombre)
+                                    avisar { NotificationService.notificarClienteEnEspera(applicationContext, item.nombre) }
                                 }
                             }
                         }
@@ -118,16 +144,16 @@ class AppNotificationService : Service() {
                                         pedidosMozoNotificados.add(pedido.id)
                                         if (pedidosRechazadosGlobal.contains(pedido.id)) {
                                             pedidosRechazadosGlobal.remove(pedido.id)
-                                            NotificationService.notificarPedidoModificadoReenviado(applicationContext, pedido.numeroMesa)
+                                            avisar { NotificationService.notificarPedidoModificadoReenviado(applicationContext, pedido.numeroMesa) }
                                         } else {
-                                            NotificationService.notificarNuevoPedido(applicationContext, pedido.numeroMesa)
+                                            avisar { NotificationService.notificarNuevoPedido(applicationContext, pedido.numeroMesa) }
                                         }
                                     }
                                 }
 
                                 for (pedido in PedidoRepository.getPedidosListos()) {
                                     if (pedidosListosNotificados.add(pedido.id)) {
-                                        NotificationService.notificarPedidoCompleto(applicationContext, pedido.numeroMesa)
+                                        avisar { NotificationService.notificarPedidoCompleto(applicationContext, pedido.numeroMesa) }
                                     }
                                 }
                             }
@@ -138,14 +164,14 @@ class AppNotificationService : Service() {
                                 if (!msg.esMozo && !chatNotificados.contains(msg.id) && msg.remitenteId != usuario.id) {
                                     chatNotificados.add(msg.id)
                                     val numMesa = MesaRepository.getPorId(msg.mesaId)?.numero
-                                    NotificationService.notificarMensajeChat(
+                                    avisar { NotificationService.notificarMensajeChat(
                                         context = applicationContext,
                                         remitente = msg.remitenteNombre,
                                         mensaje = msg.mensaje,
                                         mesaId = msg.mesaId,
                                         numeroMesa = numMesa,
                                         esRespuestaMozo = false
-                                    )
+                                    ) }
                                 }
                             }
                         }
@@ -156,7 +182,7 @@ class AppNotificationService : Service() {
                             for (pedido in comandasCocina) {
                                 if (!pedidosCocinaNotificados.contains(pedido.id)) {
                                     pedidosCocinaNotificados.add(pedido.id)
-                                    NotificationService.notificarNuevaComandaSector(applicationContext, pedido.numeroMesa, "cocina")
+                                    avisar { NotificationService.notificarNuevaComandaSector(applicationContext, pedido.numeroMesa, "cocina") }
                                 }
                             }
                         }
@@ -167,7 +193,7 @@ class AppNotificationService : Service() {
                             for (pedido in comandasBar) {
                                 if (!pedidosBarNotificados.contains(pedido.id)) {
                                     pedidosBarNotificados.add(pedido.id)
-                                    NotificationService.notificarNuevaComandaSector(applicationContext, pedido.numeroMesa, "bar")
+                                    avisar { NotificationService.notificarNuevaComandaSector(applicationContext, pedido.numeroMesa, "bar") }
                                 }
                             }
                         }
@@ -179,7 +205,7 @@ class AppNotificationService : Service() {
                                 waitlistNotificados.add(entradaActiva.id)
                                 val numMesa = entradaActiva.mesaId?.let { MesaRepository.getPorId(it)?.numero } ?: 1
                                 SessionManager.guardarMesaAsignada(entradaActiva.mesaId, numMesa)
-                                NotificationService.notificarMesaAsignada(applicationContext, numMesa)
+                                avisar { NotificationService.notificarMesaAsignada(applicationContext, numMesa) }
                             }
 
                             // Punto 13: Notificaciones al cliente sobre aprobación o rechazo de su comanda
@@ -191,19 +217,19 @@ class AppNotificationService : Service() {
                                     if (estadoPrevio != ultimoPedido.estado) {
                                         pedidosClienteEstados[ultimoPedido.id] = ultimoPedido.estado
                                         if (ultimoPedido.estado == EstadoPedido.CONFIRMADO.value) {
-                                            NotificationService.notificarPedidoAprobado(applicationContext, ultimoPedido.numeroMesa)
+                                            avisar { NotificationService.notificarPedidoAprobado(applicationContext, ultimoPedido.numeroMesa) }
                                         } else if (ultimoPedido.estado == EstadoPedido.RECHAZADO.value) {
-                                            NotificationService.notificarPedidoRechazado(
+                                            avisar { NotificationService.notificarPedidoRechazado(
                                                 applicationContext,
                                                 ultimoPedido.numeroMesa,
                                                 ultimoPedido.motivoRechazo ?: "Por favor revisá los productos seleccionados."
-                                            )
+                                            ) }
                                         } else if (ultimoPedido.estado == EstadoPedido.EN_PREPARACION.value) {
-                                            NotificationService.notificarPedidoEnPreparacion(applicationContext, ultimoPedido.numeroMesa)
+                                            avisar { NotificationService.notificarPedidoEnPreparacion(applicationContext, ultimoPedido.numeroMesa) }
                                         } else if (ultimoPedido.estado == EstadoPedido.LISTO.value) {
-                                            NotificationService.notificarPedidoListoCliente(applicationContext, ultimoPedido.numeroMesa)
+                                            avisar { NotificationService.notificarPedidoListoCliente(applicationContext, ultimoPedido.numeroMesa) }
                                         } else if (ultimoPedido.estado == EstadoPedido.ENTREGADO.value && estadoPrevio == EstadoPedido.LISTO.value) {
-                                            NotificationService.notificarPedidoEntregado(applicationContext, ultimoPedido.numeroMesa)
+                                            avisar { NotificationService.notificarPedidoEntregado(applicationContext, ultimoPedido.numeroMesa) }
                                         }
                                     }
                                 }
@@ -214,19 +240,20 @@ class AppNotificationService : Service() {
                                 for (msg in mensajes) {
                                     if (msg.esMozo && !chatNotificados.contains(msg.id) && msg.remitenteId != usuario.id) {
                                         chatNotificados.add(msg.id)
-                                        NotificationService.notificarMensajeChat(
+                                        avisar { NotificationService.notificarMensajeChat(
                                             context = applicationContext,
                                             remitente = msg.remitenteNombre,
                                             mensaje = msg.mensaje,
                                             mesaId = mesaId,
                                             numeroMesa = numMesa,
                                             esRespuestaMozo = true
-                                        )
+                                        ) }
                                     }
                                 }
                             }
                         }
                     }
+                    lecturaInicial = false
                 } catch (_: Exception) {
                     // Fallos transitorios de conexión se ignoran en el loop de fondo
                 }

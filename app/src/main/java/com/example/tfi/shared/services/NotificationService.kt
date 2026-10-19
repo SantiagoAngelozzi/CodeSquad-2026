@@ -29,6 +29,9 @@ object NotificationService {
     private const val CHANNEL_NAME = "Alertas Sabores Restaurante"
     private const val CHANNEL_DESC = "Notificaciones de pedidos, mesas, chat y clientes"
 
+    const val CHANNEL_SERVICIO_ID = "sabores_servicio_canal"
+    const val ID_NOTIFICACION_SERVICIO = 7001
+
     private var channelInitialized = false
 
     fun init(context: Context) {
@@ -45,8 +48,40 @@ object NotificationService {
             }
             val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             notificationManager.createNotificationChannel(channel)
+
+            val canalServicio = NotificationChannel(
+                CHANNEL_SERVICIO_ID,
+                "Conexión de Sabores Restaurante",
+                NotificationManager.IMPORTANCE_LOW
+            ).apply {
+                description = "Mantiene la aplicación atenta a nuevos avisos"
+                setShowBadge(false)
+            }
+            notificationManager.createNotificationChannel(canalServicio)
         }
         channelInitialized = true
+    }
+
+    fun crearNotificacionServicio(context: Context): Notification {
+        init(context)
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            ID_NOTIFICACION_SERVICIO,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        return NotificationCompat.Builder(context, CHANNEL_SERVICIO_ID)
+            .setSmallIcon(R.drawable.food)
+            .setContentTitle("Sabores Restaurante")
+            .setContentText("Atento a pedidos, mesas y mensajes")
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setOngoing(true)
+            .setContentIntent(pendingIntent)
+            .build()
     }
 
     fun mostrarNotificacion(
@@ -96,7 +131,7 @@ object NotificationService {
             }
 
             val builder = NotificationCompat.Builder(context, CHANNEL_ID)
-                .setSmallIcon(R.mipmap.ic_launcher)
+                .setSmallIcon(R.drawable.food)
                 .setLargeIcon(largeIconBitmap)
                 .setContentTitle(titulo)
                 .setContentText(mensaje)
@@ -130,7 +165,7 @@ object NotificationService {
     fun notificarNuevoCliente(context: Context, nombreCliente: String) {
         mostrarNotificacion(
             context = context,
-            id = 1001,
+            id = 1100 + (nombreCliente.hashCode() and 0xFF),
             titulo = "Nuevo cliente por revisar",
             mensaje = "$nombreCliente se acaba de registrar. Tocá acá para ver su foto y habilitarlo.",
             pantallaDestino = "APROBACION_CLIENTES"
@@ -164,7 +199,7 @@ object NotificationService {
     fun notificarNuevoPedido(context: Context, numeroMesa: Int) {
         mostrarNotificacion(
             context = context,
-            id = 3001,
+            id = 3010 + numeroMesa,
             titulo = "Comanda nueva · Mesa $numeroMesa",
             mensaje = "Los comensales acaban de mandar su pedido. Tocá para revisarlo y mandarlo a cocina.",
             pantallaDestino = "COMANDAS_MOZO",
@@ -176,7 +211,7 @@ object NotificationService {
     fun notificarPedidoModificadoReenviado(context: Context, numeroMesa: Int) {
         mostrarNotificacion(
             context = context,
-            id = 3002,
+            id = 3020 + numeroMesa,
             titulo = "Comanda modificada · Mesa $numeroMesa",
             mensaje = "El cliente ajustó y reenvió su pedido. Tocá para revisarlo y confirmarlo.",
             pantallaDestino = "COMANDAS_MOZO",
@@ -187,7 +222,7 @@ object NotificationService {
     /** Puntos 16 y 17: Aviso al Cocinero o Bartender de comanda derivada a su sector */
     fun notificarNuevaComandaSector(context: Context, numeroMesa: Int, sector: String) {
         val sectorNombre = if (sector == "cocina") "Cocina" else "Bar"
-        val idNotif = if (sector == "cocina") 3101 else 3102
+        val idNotif = (if (sector == "cocina") 3110 else 3150) + numeroMesa
         mostrarNotificacion(
             context = context,
             id = idNotif,
