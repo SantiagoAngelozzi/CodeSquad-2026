@@ -6,12 +6,15 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import com.example.tfi.core.data.SessionManager
+import com.example.tfi.core.data.model.EstadoCuenta
 import com.example.tfi.core.data.model.EstadoPedido
 import com.example.tfi.core.data.repository.ChatRepository
+import com.example.tfi.core.data.repository.CuentaRepository
 import com.example.tfi.core.data.repository.MesaRepository
 import com.example.tfi.core.data.repository.PedidoRepository
 import com.example.tfi.core.data.repository.PerfilRepository
 import com.example.tfi.core.data.repository.WaitlistRepository
+import com.example.tfi.shared.utils.FormatoMoneda
 import kotlinx.coroutines.*
 
 /**
@@ -32,6 +35,8 @@ class AppNotificationService : Service() {
     private val pedidosCocinaNotificados = mutableSetOf<String>()
     private val pedidosBarNotificados = mutableSetOf<String>()
     private val pedidosListosNotificados = mutableSetOf<String>()
+    private val cuentasSolicitadasNotificadas = mutableSetOf<String>()
+    private val pagosNotificados = mutableSetOf<String>()
     private val pedidosClienteEstados = mutableMapOf<String, String>() // pedidoId -> lastEstado
     private val chatNotificados = mutableSetOf<String>()
 
@@ -97,6 +102,8 @@ class AppNotificationService : Service() {
                         pedidosCocinaNotificados.clear()
                         pedidosBarNotificados.clear()
                         pedidosListosNotificados.clear()
+                        cuentasSolicitadasNotificadas.clear()
+                        pagosNotificados.clear()
                         pedidosClienteEstados.clear()
                         chatNotificados.clear()
                     }
@@ -253,6 +260,28 @@ class AppNotificationService : Service() {
                             }
                         }
                     }
+                    if (rol == "mozo") {
+                        for (cuenta in CuentaRepository.getPorEstado(EstadoCuenta.SOLICITADA)) {
+                            if (cuentasSolicitadasNotificadas.add(cuenta.id)) {
+                                avisar { NotificationService.notificarCuentaSolicitada(applicationContext, cuenta.numeroMesa) }
+                            }
+                        }
+                    }
+
+                    if (rol == "mozo" || rol == "dueno" || rol == "supervisor") {
+                        for (cuenta in CuentaRepository.getPorEstado(EstadoCuenta.PAGADA_PENDIENTE)) {
+                            if (pagosNotificados.add(cuenta.id)) {
+                                avisar {
+                                    NotificationService.notificarPagoRealizado(
+                                        applicationContext,
+                                        cuenta.numeroMesa,
+                                        FormatoMoneda.formatear(cuenta.total)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     lecturaInicial = false
                 } catch (_: Exception) {
                     // Fallos transitorios de conexión se ignoran en el loop de fondo

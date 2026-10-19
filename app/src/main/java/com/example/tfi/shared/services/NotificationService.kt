@@ -336,4 +336,26 @@ object NotificationService {
             extraNumero = numeroMesa
         )
     }
+
+    fun notificarCuentaSolicitada(context: Context, numeroMesa: Int) {
+        mostrarNotificacion(
+            context = context,
+            id = 3300 + numeroMesa,
+            titulo = "Cuenta solicitada · Mesa $numeroMesa",
+            mensaje = "Los comensales pidieron la cuenta. Acercate a la mesa con los QR de propina.",
+            pantallaDestino = "COMANDAS_MOZO",
+            extraNumero = numeroMesa
+        )
+    }
+
+    fun notificarPagoRealizado(context: Context, numeroMesa: Int, total: String) {
+        mostrarNotificacion(
+            context = context,
+            id = 3400 + numeroMesa,
+            titulo = "Pago realizado · Mesa $numeroMesa",
+            mensaje = "El cliente pagó $total y espera la confirmación del mozo.",
+            pantallaDestino = "COMANDAS_MOZO",
+            extraNumero = numeroMesa
+        )
+    }
 }
