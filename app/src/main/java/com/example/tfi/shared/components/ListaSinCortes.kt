@@ -27,9 +27,10 @@ fun <T> ListaSinCortes(
     contenido: @Composable (T) -> Unit
 ) {
     BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.Center) {
-        val maxFilasEnPantalla = ((maxHeight + espacio) / (alturaMinima + espacio)).toInt().coerceAtLeast(1)
+        val minimaEfectiva = minOf(alturaMinima, maxHeight)
+        val maxFilasEnPantalla = ((maxHeight + espacio) / (minimaEfectiva + espacio)).toInt().coerceAtLeast(1)
         val filasVisibles = minOf(elementos.size.coerceAtLeast(1), maxFilasEnPantalla)
-        val alturaFila = ((maxHeight + espacio) / filasVisibles - espacio).coerceIn(alturaMinima, alturaMaxima)
+        val alturaFila = ((maxHeight + espacio) / filasVisibles - espacio).coerceIn(minimaEfectiva, alturaMaxima)
         val alturaLista = alturaFila * filasVisibles + espacio * (filasVisibles - 1)
         val estado = rememberLazyListState()
 

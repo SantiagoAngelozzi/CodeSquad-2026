@@ -3,8 +3,8 @@ package com.example.tfi.features.orders.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -330,24 +330,25 @@ fun WaiterOrdersScreen(
                 }
             }
         } else {
-            LazyColumn(
+            ListaSinCortes(
+                elementos = pedidosPendientes,
+                alturaMinima = ALTURA_MINIMA_COMANDA,
+                alturaMaxima = ALTURA_MAXIMA_COMANDA,
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                items(pedidosPendientes, key = { it.id }) { pedido ->
-                    CardPedidoPendiente(
-                        pedido = pedido,
-                        onConfirmar = { viewModel.confirmarPedido(context, pedido) },
-                        onRechazar = {
-                            motivoRechazo = ""
-                            errorMotivo = null
-                            pedidoParaRechazar = pedido
-                        },
-                        onAbrirChat = { onAbrirChat(pedido.mesaId, pedido.numeroMesa) }
-                    )
-                }
+                espacio = 12.dp
+            ) { pedido ->
+                CardPedidoPendiente(
+                    pedido = pedido,
+                    onConfirmar = { viewModel.confirmarPedido(context, pedido) },
+                    onRechazar = {
+                        motivoRechazo = ""
+                        errorMotivo = null
+                        pedidoParaRechazar = pedido
+                    },
+                    onAbrirChat = { onAbrirChat(pedido.mesaId, pedido.numeroMesa) }
+                )
             }
         }
     }
@@ -381,7 +382,7 @@ private fun ListadoCuentas(
     ListaSinCortes(
         elementos = cuentas,
         alturaMinima = 150.dp,
-        alturaMaxima = 190.dp,
+        alturaMaxima = 260.dp,
         modifier = modifier,
         espacio = 12.dp
     ) { cuenta ->
@@ -501,19 +502,23 @@ private fun ListadoPedidosEnCurso(
         pedidos.sortedWith(compareByDescending<Pedido> { it.esListo }.thenBy { it.creadoEn })
     }
 
-    LazyColumn(
+    ListaSinCortes(
+        elementos = ordenados,
+        alturaMinima = ALTURA_MINIMA_COMANDA,
+        alturaMaxima = ALTURA_MAXIMA_COMANDA,
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        items(ordenados, key = { it.id }) { pedido ->
-            CardPedidoEnCurso(
-                pedido = pedido,
-                onEntregar = { onEntregar(pedido) },
-                onAbrirChat = { onAbrirChat(pedido.mesaId, pedido.numeroMesa) }
-            )
-        }
+        espacio = 12.dp
+    ) { pedido ->
+        CardPedidoEnCurso(
+            pedido = pedido,
+            onEntregar = { onEntregar(pedido) },
+            onAbrirChat = { onAbrirChat(pedido.mesaId, pedido.numeroMesa) }
+        )
     }
 }
+
+private val ALTURA_MINIMA_COMANDA = 330.dp
+private val ALTURA_MAXIMA_COMANDA = 560.dp
 
 @Composable
 private fun CardPedidoEnCurso(
@@ -523,7 +528,7 @@ private fun CardPedidoEnCurso(
 ) {
     val completo = pedido.esListo
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxSize(),
         shape = RoundedCornerShape(14.dp),
         color = SuperficieCarta,
         border = androidx.compose.foundation.BorderStroke(if (completo) 2.dp else 1.dp, if (completo) ExitoVerde else BeigeTostado),
@@ -531,9 +536,9 @@ private fun CardPedidoEnCurso(
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxSize()
                 .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -544,13 +549,13 @@ private fun CardPedidoEnCurso(
                     Text(
                         text = "Mesa N° ${pedido.numeroMesa} · ${pedido.nombreCliente}",
                         color = MarronOscuro,
-                        fontSize = 17.sp,
+                        fontSize = 18.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
                         text = "Fecha: ${pedido.fechaHoraFormateada}",
                         color = TextoSecundario,
-                        fontSize = 12.sp
+                        fontSize = 13.sp
                     )
                 }
                 Surface(
@@ -567,40 +572,76 @@ private fun CardPedidoEnCurso(
                 }
             }
 
-            listOf(Sector.COCINA to "plato", Sector.BAR to "bebida").forEach { (sector, tipo) ->
-                val estadoSector = pedido.estadoSector(sector)
-                if (estadoSector != EstadoSector.NO_APLICA) {
-                    HorizontalDivider(color = BeigeTostado.copy(alpha = 0.5f))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = if (sector == Sector.COCINA) "Cocina" else "Bar",
-                            color = MarronOscuro,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                        Text(
-                            text = when (estadoSector) {
-                                EstadoSector.LISTO -> "Listo"
-                                EstadoSector.EN_PREPARACION -> "En preparación"
-                                else -> "Pendiente"
-                            },
-                            color = if (estadoSector == EstadoSector.LISTO) ExitoVerde else NaranjaTermacota,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                    pedido.items.filter { it.tipoProducto == tipo }.forEach { item ->
-                        Text(
-                            text = "${item.cantidad}x ${item.nombre}",
-                            color = MarronOscuro,
-                            fontSize = 14.sp
-                        )
+            HorizontalDivider(color = BeigeTostado.copy(alpha = 0.5f))
+
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf(Sector.COCINA to "plato", Sector.BAR to "bebida").forEach { (sector, tipo) ->
+                    val estadoSector = pedido.estadoSector(sector)
+                    if (estadoSector != EstadoSector.NO_APLICA) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = if (sector == Sector.COCINA) "Cocina" else "Bar",
+                                color = MarronOscuro,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = if (estadoSector == EstadoSector.LISTO) ExitoVerde.copy(alpha = 0.18f) else BeigeTostado.copy(alpha = 0.35f)
+                            ) {
+                                Text(
+                                    text = when (estadoSector) {
+                                        EstadoSector.LISTO -> "Listo"
+                                        EstadoSector.EN_PREPARACION -> "En preparación"
+                                        else -> "Pendiente"
+                                    },
+                                    color = if (estadoSector == EstadoSector.LISTO) ExitoVerde else NaranjaTermacota,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
+                        pedido.items.filter { it.tipoProducto == tipo }.forEach { item ->
+                            Text(
+                                text = "${item.cantidad}x ${item.nombre}",
+                                color = MarronOscuro,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
                     }
                 }
+            }
+
+            HorizontalDivider(color = BeigeTostado.copy(alpha = 0.5f))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Demora aprox.: ${pedido.tiempoEstimadoMin} min",
+                    color = TextoSecundario,
+                    fontSize = 13.sp
+                )
+                Text(
+                    text = "Total: ${FormatoMoneda.formatear(pedido.total)}",
+                    color = NaranjaTermacota,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
             }
 
             if (completo) {
@@ -618,7 +659,7 @@ private fun CardPedidoEnCurso(
                 Text(
                     text = "Se podrá entregar cuando todos los sectores terminen su parte.",
                     color = TextoSecundario,
-                    fontSize = 12.sp
+                    fontSize = 13.sp
                 )
             }
 
@@ -645,7 +686,7 @@ private fun CardPedidoPendiente(
     onAbrirChat: () -> Unit
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxSize(),
         shape = RoundedCornerShape(14.dp),
         color = SuperficieCarta,
         border = androidx.compose.foundation.BorderStroke(1.dp, BeigeTostado),
@@ -653,21 +694,28 @@ private fun CardPedidoPendiente(
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxSize()
                 .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Mesa N° ${pedido.numeroMesa} · ${pedido.nombreCliente}",
-                    color = MarronOscuro,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Mesa N° ${pedido.numeroMesa} · ${pedido.nombreCliente}",
+                        color = MarronOscuro,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "Fecha: ${pedido.fechaHoraFormateada}",
+                        color = TextoSecundario,
+                        fontSize = 13.sp
+                    )
+                }
                 Surface(
                     shape = RoundedCornerShape(6.dp),
                     color = BeigeTostado.copy(alpha = 0.35f)
@@ -677,30 +725,44 @@ private fun CardPedidoPendiente(
                         color = NaranjaTermacota,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                     )
                 }
             }
 
             HorizontalDivider(color = BeigeTostado.copy(alpha = 0.5f))
 
-            // Detalle de ítems
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 pedido.items.forEach { item ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "${item.cantidad}x ${item.nombre}",
+                                color = MarronOscuro,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = "${FormatoMoneda.formatear(item.precioUnitario)} cada uno",
+                                color = TextoSecundario,
+                                fontSize = 12.sp
+                            )
+                        }
                         Text(
-                            text = "${item.cantidad}x ${item.nombre}",
+                            text = FormatoMoneda.formatear(item.subtotal),
                             color = MarronOscuro,
-                            fontSize = 14.sp
-                        )
-                        Text(
-                            text = "$${String.format("%.2f", item.subtotal)}",
-                            color = TextoSecundario,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 }
@@ -714,23 +776,20 @@ private fun CardPedidoPendiente(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Aprox: ~${pedido.tiempoEstimadoMin} min",
+                    text = "Demora aprox.: ${pedido.tiempoEstimadoMin} min",
                     color = TextoSecundario,
                     fontSize = 13.sp
                 )
                 Text(
-                    text = "Total: $${String.format("%.2f", pedido.total)}",
+                    text = "Total: ${FormatoMoneda.formatear(pedido.total)}",
                     color = NaranjaTermacota,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.ExtraBold
                 )
             }
 
-            // Botones Rechazar y Confirmar con redondeo uniforme RoundedCornerShape(10.dp)
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 OutlinedButton(
