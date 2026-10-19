@@ -205,19 +205,7 @@ object PedidoRepository {
     }
 
     /** Obtiene un pedido por ID. */
-    suspend fun getPorId(id: String): Pedido? {
-        val local = pedidosLocales.firstOrNull { it.id == id }
-        if (local != null) return local
-
-        return try {
-            val pedido = db.from("pedidos")
-                .select { filter { eq("id", id) } }
-                .decodeSingleOrNull<Pedido>()
-            pedido?.let { cargarItems(it) }
-        } catch (e: Exception) {
-            null
-        }
-    }
+    suspend fun getPorId(id: String): Pedido? = obtenerFresco(id)
 
     private suspend fun cargarItems(pedido: Pedido): Pedido {
         return try {

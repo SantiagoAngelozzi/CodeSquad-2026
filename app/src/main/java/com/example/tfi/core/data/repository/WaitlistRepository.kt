@@ -57,72 +57,89 @@ object WaitlistRepository {
         return id
     }
 
-    /** Obtiene la entrada activa de un comensal (esperando, asignada o atendida). */
-    suspend fun getEntradaActiva(perfilId: String?, nombre: String?): ListaEspera? {
-        val local = listaLocal.firstOrNull {
+    private fun buscarLocal(perfilId: String?, nombre: String?): ListaEspera? =
+        listaLocal.firstOrNull {
             it.estado != "cancelada" && (
                 (perfilId != null && (it.id == perfilId || it.perfilId == perfilId)) ||
                 (!nombre.isNullOrBlank() && it.nombre.equals(nombre.trim(), ignoreCase = true))
             )
         }
-        if (local != null) return local
 
-        return try {
-            var encontrada: ListaEspera? = null
-            if (perfilId != null) {
-                encontrada = db.from("lista_espera")
-                    .select {
-                        filter {
-                            eq("perfil_id", perfilId)
-                            neq("estado", "cancelada")
-                        }
-                        order("creado_en", Order.DESCENDING)
+    private fun guardarLocal(entrada: ListaEspera) {
+        val idx = listaLocal.indexOfFirst { it.id == entrada.id }
+        if (idx != -1) listaLocal[idx] = entrada else listaLocal.add(entrada)
+    }
+
+    private fun descartarLocal(perfilId: String?, nombre: String?) {
+        buscarLocal(perfilId, nombre)?.let { obsoleta -> listaLocal.removeAll { it.id == obsoleta.id } }
+    }
+
+    private suspend fun buscarRemota(perfilId: String?, nombre: String?): ListaEspera? {
+        var encontrada: ListaEspera? = null
+        if (perfilId != null) {
+            encontrada = db.from("lista_espera")
+                .select {
+                    filter {
+                        eq("perfil_id", perfilId)
+                        neq("estado", "cancelada")
                     }
-                    .decodeList<ListaEspera>()
-                    .firstOrNull()
-
-                if (encontrada == null) {
-                    encontrada = db.from("lista_espera")
-                        .select {
-                            filter {
-                                eq("id", perfilId)
-                                neq("estado", "cancelada")
-                            }
-                        }
-                        .decodeSingleOrNull()
+                    order("creado_en", Order.DESCENDING)
                 }
-            }
+                .decodeList<ListaEspera>()
+                .firstOrNull()
 
-            if (encontrada == null && !nombre.isNullOrBlank()) {
+            if (encontrada == null) {
                 encontrada = db.from("lista_espera")
                     .select {
                         filter {
-                            eq("nombre", nombre.trim())
+                            eq("id", perfilId)
                             neq("estado", "cancelada")
                         }
-                        order("creado_en", Order.DESCENDING)
                     }
-                    .decodeList<ListaEspera>()
-                    .firstOrNull()
+                    .decodeSingleOrNull()
             }
-
-            encontrada
-        } catch (e: Exception) {
-            null
         }
+
+        if (encontrada == null && !nombre.isNullOrBlank()) {
+            encontrada = db.from("lista_espera")
+                .select {
+                    filter {
+                        eq("nombre", nombre.trim())
+                        neq("estado", "cancelada")
+                    }
+                    order("creado_en", Order.DESCENDING)
+                }
+                .decodeList<ListaEspera>()
+                .firstOrNull()
+        }
+        return encontrada
+    }
+
+    /** Obtiene la entrada activa de un comensal (esperando, asignada o atendida). */
+    suspend fun getEntradaActiva(perfilId: String?, nombre: String?): ListaEspera? {
+        val remota = try {
+            buscarRemota(perfilId, nombre)
+        } catch (e: Exception) {
+            return buscarLocal(perfilId, nombre)
+        }
+        if (remota != null) {
+            guardarLocal(remota)
+        } else {
+            descartarLocal(perfilId, nombre)
+        }
+        return remota
     }
 
     /** Obtiene una entrada puntual por su ID (para confirmar la mesa asignada). */
     suspend fun getPorId(id: String): ListaEspera? {
-        val local = listaLocal.firstOrNull { it.id == id }
-        if (local != null) return local
-
         return try {
-            db.from("lista_espera")
+            val remota = db.from("lista_espera")
                 .select { filter { eq("id", id) } }
-                .decodeSingleOrNull()
+                .decodeSingleOrNull<ListaEspera>()
+            if (remota != null) guardarLocal(remota) else listaLocal.removeAll { it.id == id }
+            remota
         } catch (e: Exception) {
-            null
+            listaLocal.firstOrNull { it.id == id }
         }
     }
 
@@ -236,9 +253,6 @@ object WaitlistRepository {
 
     /** Obtiene el comensal asignado o sentado en una mesa determinada. */
     suspend fun getClientePorMesa(mesaId: String): ListaEspera? {
-        val local = listaLocal.firstOrNull { it.mesaId == mesaId && (it.estado == "asignada" || it.estado == "atendida") }
-        if (local != null) return local
-
         return try {
             val res = db.from("lista_espera")
                 .select {
@@ -253,14 +267,10 @@ object WaitlistRepository {
                 }
                 .decodeList<ListaEspera>()
                 .firstOrNull()
-
-            if (res != null) {
-                val idx = listaLocal.indexOfFirst { it.id == res.id }
-                if (idx != -1) listaLocal[idx] = res else listaLocal.add(res)
-            }
+            if (res != null) guardarLocal(res)
             res
         } catch (e: Exception) {
-            null
+            listaLocal.firstOrNull { it.mesaId == mesaId && (it.estado == "asignada" || it.estado == "atendida") }
         }
     }
 

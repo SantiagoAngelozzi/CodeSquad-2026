@@ -69,29 +69,32 @@ object MesaRepository {
 
     /** Obtiene una mesa por su ID. */
     suspend fun getPorId(id: String): Mesa? {
-        val local = mesasLocales.firstOrNull { it.id == id }
-        if (local != null) return local
-
         return try {
-            db.from("mesas")
+            val remota = db.from("mesas")
                 .select { filter { eq("id", id) } }
-                .decodeSingleOrNull()
+                .decodeSingleOrNull<Mesa>()
+            if (remota != null) cachear(remota)
+            remota ?: mesasLocales.firstOrNull { it.id == id }
         } catch (e: Exception) {
-            null
+            mesasLocales.firstOrNull { it.id == id }
         }
+    }
+
+    private fun cachear(mesa: Mesa) {
+        val idx = mesasLocales.indexOfFirst { it.id == mesa.id }
+        if (idx != -1) mesasLocales[idx] = mesa else mesasLocales.add(mesa)
     }
 
     /** Obtiene una mesa por su número. */
     suspend fun getPorNumero(numero: Int): Mesa? {
-        val local = mesasLocales.firstOrNull { it.numero == numero }
-        if (local != null) return local
-
         return try {
-            db.from("mesas")
+            val remota = db.from("mesas")
                 .select { filter { eq("numero", numero) } }
-                .decodeSingleOrNull()
+                .decodeSingleOrNull<Mesa>()
+            if (remota != null) cachear(remota)
+            remota ?: mesasLocales.firstOrNull { it.numero == numero }
         } catch (e: Exception) {
-            null
+            mesasLocales.firstOrNull { it.numero == numero }
         }
     }
 

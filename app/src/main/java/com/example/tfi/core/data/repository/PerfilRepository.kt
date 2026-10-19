@@ -19,7 +19,7 @@ object PerfilRepository {
     private fun sincronizarLocal(remotos: List<Perfil>): List<Perfil> {
         val mapa = remotos.associateBy { it.id }.toMutableMap()
         for (local in perfilesLocales) {
-            mapa[local.id] = local
+            if (!mapa.containsKey(local.id)) mapa[local.id] = local
         }
         return mapa.values.sortedBy { it.apellidos }
     }
