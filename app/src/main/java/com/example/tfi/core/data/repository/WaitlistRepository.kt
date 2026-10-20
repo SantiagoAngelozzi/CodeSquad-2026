@@ -279,32 +279,28 @@ object WaitlistRepository {
         val mesa = MesaRepository.getPorId(mesaId)
         PedidoRepository.validarMesaSinPedidosPendientes(mesaId, mesa?.numero ?: 0)
 
-        // 1. Cancelar comensales asociados en memoria local
+        // 1. Cerrar en Supabase la estadía del comensal: si falla, la mesa no se libera a medias
+        db.from("lista_espera")
+            .update({ set("estado", "cancelada") }) {
+                filter {
+                    eq("mesa_id", mesaId)
+                    or {
+                        eq("estado", "asignada")
+                        eq("estado", "atendida")
+                    }
+                }
+            }
+        Log.d(TAG, "Mesa $mesaId desocupada en Supabase lista_espera")
+
+        // 2. Reflejarlo en memoria local
         for (i in listaLocal.indices) {
             if (listaLocal[i].mesaId == mesaId && (listaLocal[i].estado == "asignada" || listaLocal[i].estado == "atendida")) {
                 listaLocal[i] = listaLocal[i].copy(estado = "cancelada")
             }
         }
 
-        // 2. Actualizar en Supabase lista_espera
-        try {
-            db.from("lista_espera")
-                .update({ set("estado", "cancelada") }) {
-                    filter {
-                        eq("mesa_id", mesaId)
-                        or {
-                            eq("estado", "asignada")
-                            eq("estado", "atendida")
-                        }
-                    }
-                }
-            Log.d(TAG, "Mesa $mesaId desocupada en Supabase lista_espera")
-        } catch (e: Exception) {
-            Log.e(TAG, "Error al desocupar comensal en Supabase para mesa $mesaId: ${e.message}", e)
-        }
-
-        // 3. Liberar la mesa en MesaRepository
-        MesaRepository.actualizarDisponibilidad(mesaId, EstadoMesa.LIBRE.value)
+        // 3. Liberar la mesa
+        MesaRepository.liberarEnBase(mesaId)
 
         // 4. Finalizar y cerrar los pedidos/comandas de la mesa (Punto 4)
         PedidoRepository.cerrarPedidosDeMesa(mesaId)

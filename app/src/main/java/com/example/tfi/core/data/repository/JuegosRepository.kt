@@ -29,12 +29,30 @@ object JuegosRepository {
         }
     }
 
-    suspend fun registrarIntento(intento: IntentoJuego) {
-        intentosLocales.add(intento)
-        try {
-            db.from("juegos_intentos").insert(intento)
-        } catch (e: Exception) {
-            Log.e(TAG, "Error al registrar intento de juego: ${e.message}", e)
-        }
+    /** Lectura sin caché: para el descuento de la cuenta no se puede suponer "sin premio" ante un error de red */
+    suspend fun getIntentosRemotos(estadiaId: String): List<IntentoJuego> =
+        db.from("juegos_intentos")
+            .select {
+                filter { eq("lista_espera_id", estadiaId) }
+                order("creado_en", Order.ASCENDING)
+            }
+            .decodeList<IntentoJuego>()
+
+    /** Guarda el intento como perdido al empezar la partida: abandonarla a la mitad también lo consume */
+    suspend fun abrirIntento(intento: IntentoJuego) {
+        db.from("juegos_intentos").insert(intento.copy(gano = false, porcentaje = 0))
+        intentosLocales.add(intento.copy(gano = false, porcentaje = 0))
+    }
+
+    suspend fun marcarGanado(intentoId: String, porcentaje: Int) {
+        db.from("juegos_intentos")
+            .update({
+                set("gano", true)
+                set("porcentaje", porcentaje)
+            }) {
+                filter { eq("id", intentoId) }
+            }
+        val idx = intentosLocales.indexOfFirst { it.id == intentoId }
+        if (idx != -1) intentosLocales[idx] = intentosLocales[idx].copy(gano = true, porcentaje = porcentaje)
     }
 }

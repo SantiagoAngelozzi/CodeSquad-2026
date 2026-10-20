@@ -3,6 +3,8 @@ package com.example.tfi.shared.components
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -11,6 +13,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -82,8 +85,13 @@ fun CustomDialog(
         onDismissRequest = { /* No se cierra tocando fuera */ },
         properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)
     ) {
+        // Alto máximo acotado: si el mensaje es largo, scrollea y los botones quedan siempre visibles
+        val altoMaximo = (LocalConfiguration.current.screenHeightDp * 0.85f).dp
+        val scrollMensaje = rememberScrollState()
+
         Column(
             modifier = Modifier
+                .heightIn(max = altoMaximo)
                 .clip(RoundedCornerShape(16.dp))
                 .background(SuperficieCarta)
                 .border(2.dp, colorBorde, RoundedCornerShape(16.dp))
@@ -129,13 +137,18 @@ fun CustomDialog(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Mensaje
+            // Mensaje (scrolleable, ocupa solo el espacio que sobra entre título y botones)
             Text(
                 text = mensaje,
                 color = TextoSecundario,
                 fontSize = 15.sp,
                 textAlign = TextAlign.Center,
-                lineHeight = 22.sp
+                lineHeight = 22.sp,
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .barraDeScroll(scrollMensaje)
+                    .verticalScroll(scrollMensaje)
+                    .padding(horizontal = 8.dp)
             )
 
             Spacer(modifier = Modifier.height(24.dp))

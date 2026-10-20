@@ -443,7 +443,7 @@ fun OrderEditScreen(
                             fontSize = 13.sp
                         )
                         Text(
-                            text = "~$tiempoEstimadoTotal min",
+                            text = "$tiempoEstimadoTotal minutos",
                             color = TextoSecundario,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold

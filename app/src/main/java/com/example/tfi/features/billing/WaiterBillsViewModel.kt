@@ -33,11 +33,10 @@ class WaiterBillsViewModel : ViewModel() {
 
     private var jobObservacion: Job? = null
 
-    private suspend fun consultar(): List<Cuenta> {
-        val pagadas = CuentaRepository.getPorEstado(EstadoCuenta.PAGADA_PENDIENTE)
-        val solicitadas = CuentaRepository.getPorEstado(EstadoCuenta.SOLICITADA)
-        return pagadas + solicitadas
-    }
+    // Una sola consulta: con dos, una cuenta que cambiaba de estado entre ambas desaparecía un ciclo
+    private suspend fun consultar(): List<Cuenta> =
+        CuentaRepository.getPorEstados(listOf(EstadoCuenta.PAGADA_PENDIENTE, EstadoCuenta.SOLICITADA))
+            .sortedByDescending { it.estadoEnum == EstadoCuenta.PAGADA_PENDIENTE }
 
     fun iniciarObservacion() {
         jobObservacion?.cancel()
@@ -46,6 +45,7 @@ class WaiterBillsViewModel : ViewModel() {
                 try {
                     _cuentas.value = consultar()
                 } catch (_: Exception) {
+                    // Ante un error de red se conserva la última lista en vez de vaciarla
                 }
                 delay(2500)
             }
@@ -76,13 +76,30 @@ class WaiterBillsViewModel : ViewModel() {
 
                 PedidoRepository.validarMesaSinPedidosPendientes(fresca.mesaId, fresca.numeroMesa)
                 CuentaRepository.confirmarPago(fresca.id, mozo?.id ?: "")
-                WaitlistRepository.desocuparMesa(fresca.mesaId)
+                val mesaLiberada = liberarMesaConReintentos(fresca.mesaId)
                 _cuentas.value = consultar()
-                _uiState.value = WaiterBillsUiState.Success("Pago confirmado. La Mesa N° ${fresca.numeroMesa} quedó libre.")
+                _uiState.value = if (mesaLiberada) {
+                    WaiterBillsUiState.Success("Pago confirmado. La Mesa N° ${fresca.numeroMesa} quedó libre.")
+                } else {
+                    WaiterBillsUiState.Error("El pago quedó confirmado, pero no pudimos liberar la Mesa N° ${fresca.numeroMesa}. Liberala desde \"Mesas\" con la opción de desocupar.")
+                }
             } catch (e: Exception) {
                 _uiState.value = WaiterBillsUiState.Error(e.message ?: "No pudimos confirmar el pago.")
             }
         }
+    }
+
+    private suspend fun liberarMesaConReintentos(mesaId: String): Boolean {
+        repeat(3) { vuelta ->
+            try {
+                WaitlistRepository.desocuparMesa(mesaId)
+                return true
+            } catch (e: Exception) {
+                android.util.Log.e("WaiterBillsViewModel", "Intento ${vuelta + 1} de liberar la mesa falló: ${e.message}")
+                if (vuelta < 2) delay(1000)
+            }
+        }
+        return false
     }
 
     fun resetearEstado() {

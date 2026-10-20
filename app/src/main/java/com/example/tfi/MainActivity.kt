@@ -85,6 +85,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         NotificationService.init(this)
+        SessionManager.init(this)
 
         // Solicitud explícita del permiso en runtime para que las notificaciones se muestren en la barra superior (Android 13+)
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {

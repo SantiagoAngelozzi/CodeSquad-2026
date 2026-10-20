@@ -39,6 +39,7 @@ import com.example.tfi.core.data.model.Perfil
 import com.example.tfi.core.data.model.Plato
 import com.example.tfi.core.data.repository.BebidaRepository
 import com.example.tfi.core.data.repository.PlatoRepository
+import com.example.tfi.features.orders.pedidoBloqueaNuevo
 import com.example.tfi.core.theme.*
 import com.example.tfi.features.orders.OrdersUiState
 import com.example.tfi.features.orders.OrdersViewModel
@@ -64,6 +65,8 @@ fun TableOrderMenuScreen(
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
+    val pedidoActualMesa by viewModel.pedidoActualMesa.collectAsState()
+    val hayPedidoEnCurso = pedidoBloqueaNuevo(pedidoActualMesa)
     val scope = rememberCoroutineScope()
 
     var platos by remember { mutableStateOf<List<Plato>>(emptyList()) }
@@ -82,6 +85,7 @@ fun TableOrderMenuScreen(
     }
 
     LaunchedEffect(Unit) {
+        viewModel.cargarPedidoMesa(mesa.id)
         cargandoDatos = true
         try {
             platos = PlatoRepository.getActivos()
@@ -169,13 +173,11 @@ fun TableOrderMenuScreen(
 
     // Diálogo de confirmación del pedido
     if (dialogoConfirmacion) {
-        val detalleItems = listaItemsPedido.take(8).joinToString("\n") { "• ${it.cantidad}x ${it.nombre}: $${String.format("%.2f", it.subtotal)}" }
-        val masItems = if (listaItemsPedido.size > 8) "\n... y ${listaItemsPedido.size - 8} productos más" else ""
+        val detalleItems = listaItemsPedido.joinToString("\n") { "• ${it.cantidad}x ${it.nombre}: $${String.format("%.2f", it.subtotal)}" }
         val resumenMensaje = buildString {
             append("¿Deseás enviar el pedido para todos los comensales de la Mesa N° ${mesa.numero}?\n\n")
             append(detalleItems)
-            append(masItems)
-            append("\n\nTiempo total estimado: $tiempoMaximoMinutos min")
+            append("\n\nTiempo total estimado: $tiempoMaximoMinutos minutos")
             append("\nTotal acumulado: $${String.format("%.2f", totalAcumulado)}")
             append("\n\nEl pedido quedará a la espera de la confirmación del mozo antes de enviarse a cocina.")
         }
@@ -517,78 +519,109 @@ fun TableOrderMenuScreen(
                 shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
                 border = androidx.compose.foundation.BorderStroke(1.dp, BeigeTostado.copy(alpha = 0.6f))
             ) {
-                Row(
+                // Dos filas: resumen arriba y botones abajo, para que montos grandes no aplasten el texto
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
                         Row(verticalAlignment = Alignment.Bottom) {
                             Text(
                                 text = "TOTAL: ",
                                 color = TextoSecundario,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(bottom = 2.dp)
+                                modifier = Modifier.padding(bottom = 3.dp)
                             )
                             Text(
                                 text = "$${String.format("%.2f", totalAcumulado)}",
                                 color = NaranjaTermacota,
                                 fontSize = 22.sp,
-                                fontWeight = FontWeight.ExtraBold
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        val totalUnidades = listaItemsPedido.sumOf { it.cantidad }
+                        Column(horizontalAlignment = Alignment.End) {
                             Text(
-                                text = if (tiempoMaximoMinutos > 0) "Estimado: ~$tiempoMaximoMinutos min" else "Estimado: 0 min",
+                                text = if (tiempoMaximoMinutos > 0) "Estimado: $tiempoMaximoMinutos minutos" else "Estimado: 0 minutos",
                                 color = MarronOscuro,
                                 fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1
                             )
-                            val totalUnidades = listaItemsPedido.sumOf { it.cantidad }
                             if (totalUnidades > 0) {
                                 Text(
-                                    text = " · $totalUnidades un.",
+                                    text = if (totalUnidades == 1) "1 unidad" else "$totalUnidades unidades",
                                     color = TextoSecundario,
-                                    fontSize = 11.sp
+                                    fontSize = 11.sp,
+                                    maxLines = 1
                                 )
                             }
                         }
                     }
 
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.height(8.dp))
 
-                    if (totalAcumulado > 0) {
-                        OutlinedButton(
-                            onClick = { cantidades = emptyMap() },
-                            shape = RoundedCornerShape(10.dp),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, ErrorRojo.copy(alpha = 0.6f)),
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = ErrorRojo
-                            ),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                            modifier = Modifier.height(46.dp)
-                        ) {
-                            Text("Limpiar", fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                        }
-                        Spacer(Modifier.width(6.dp))
-                    }
-
-                    Button(
-                        onClick = { dialogoConfirmacion = true },
-                        enabled = totalAcumulado > 0,
-                        shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = BotonPrimario,
-                            contentColor = TextoSobreBoton,
-                            disabledContainerColor = BeigeTostado.copy(alpha = 0.5f),
-                            disabledContentColor = TextoSecundario.copy(alpha = 0.6f)
-                        ),
-                        modifier = Modifier.height(46.dp)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Confirmar Pedido", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        if (hayPedidoEnCurso) {
+                            // Ya hay una comanda enviada en esta estadía: no se permite otra
+                            Button(
+                                onClick = onVerEstadoPedido,
+                                shape = RoundedCornerShape(10.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = BotonPrimario,
+                                    contentColor = TextoSobreBoton
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(46.dp)
+                            ) {
+                                Text("Pedido en curso · Ver estado", fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)
+                            }
+                        } else {
+                            if (totalAcumulado > 0) {
+                                OutlinedButton(
+                                    onClick = { cantidades = emptyMap() },
+                                    shape = RoundedCornerShape(10.dp),
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, ErrorRojo.copy(alpha = 0.6f)),
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        contentColor = ErrorRojo
+                                    ),
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                                    modifier = Modifier.height(46.dp)
+                                ) {
+                                    Text("Limpiar", fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
+                                }
+                                Spacer(Modifier.width(8.dp))
+                            }
+
+                            Button(
+                                onClick = { dialogoConfirmacion = true },
+                                enabled = totalAcumulado > 0,
+                                shape = RoundedCornerShape(10.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = BotonPrimario,
+                                    contentColor = TextoSobreBoton,
+                                    disabledContainerColor = BeigeTostado.copy(alpha = 0.5f),
+                                    disabledContentColor = TextoSecundario.copy(alpha = 0.6f)
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(46.dp)
+                            ) {
+                                Text("Confirmar Pedido", fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)
+                            }
+                        }
                     }
                 }
             }
@@ -820,7 +853,7 @@ private fun CardProductoCompacta(
                     color = BeigeTostado.copy(alpha = 0.35f)
                 ) {
                     Text(
-                        text = "${producto.tiempoMin} min",
+                        text = "${producto.tiempoMin} minutos",
                         color = MarronOscuro,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,

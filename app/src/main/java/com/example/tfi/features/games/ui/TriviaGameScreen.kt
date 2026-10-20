@@ -75,6 +75,7 @@ fun TriviaGameScreen(
     var gano by remember { mutableStateOf<Boolean?>(null) }
 
     BackHandler { onVolver() }
+    AvisoGuardadoJuego(viewModel)
 
     val pregunta = preguntas[indice]
     val respondida = seleccion != null

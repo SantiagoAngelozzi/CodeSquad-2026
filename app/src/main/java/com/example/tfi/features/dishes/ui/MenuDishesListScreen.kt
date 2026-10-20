@@ -341,7 +341,7 @@ fun MenuDishesListScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = if (tiempoMaximoPedido > 0) "$tiempoMaximoPedido min (más largo)" else "0 min",
+                                text = if (tiempoMaximoPedido > 0) "$tiempoMaximoPedido minutos (el más largo)" else "0 minutos",
                                 color = CremaClaro,
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold
@@ -495,7 +495,7 @@ private fun PlatoCard(
                         fontWeight = FontWeight.ExtraBold
                     )
                     Text(
-                        text = "${plato.tiempoElaboracionMin} min de elaboración",
+                        text = "${plato.tiempoElaboracionMin} minutos de elaboración",
                         color = TextoSecundario,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium

@@ -1,8 +1,17 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
 }
+
+// Claves de mail fuera del repo: se leen de local.properties (no versionado)
+val propiedadesLocales = Properties().apply {
+    val archivo = rootProject.file("local.properties")
+    if (archivo.exists()) archivo.inputStream().use { load(it) }
+}
+fun propiedadLocal(clave: String): String = propiedadesLocales.getProperty(clave, "")
 
 android {
     namespace = "com.example.tfi"
@@ -18,6 +27,10 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        buildConfigField("String", "BREVO_API_KEY", "\"${propiedadLocal("brevo.apiKey")}\"")
+        buildConfigField("String", "BREVO_REMITENTE", "\"${propiedadLocal("brevo.remitente")}\"")
+        buildConfigField("String", "RESEND_API_KEY", "\"${propiedadLocal("resend.apiKey")}\"")
     }
 
     buildTypes {
@@ -33,6 +46,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

@@ -381,8 +381,8 @@ private fun ListadoCuentas(
 
     ListaSinCortes(
         elementos = cuentas,
-        alturaMinima = 150.dp,
-        alturaMaxima = 260.dp,
+        alturaMinima = 250.dp,
+        alturaMaxima = 330.dp,
         modifier = modifier,
         espacio = 12.dp
     ) { cuenta ->
@@ -393,6 +393,7 @@ private fun ListadoCuentas(
 @Composable
 private fun CardCuenta(cuenta: Cuenta, onConfirmar: () -> Unit) {
     val pagada = cuenta.estadoEnum == EstadoCuenta.PAGADA_PENDIENTE
+    val conPropina = cuenta.propinaPorcentaje != null
     Surface(
         modifier = Modifier.fillMaxSize(),
         shape = RoundedCornerShape(14.dp),
@@ -403,23 +404,29 @@ private fun CardCuenta(cuenta: Cuenta, onConfirmar: () -> Unit) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(12.dp),
-            verticalArrangement = Arrangement.SpaceBetween
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Mesa N° ${cuenta.numeroMesa} · ${cuenta.nombreCliente}",
-                    color = MarronOscuro,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Mesa N° ${cuenta.numeroMesa}",
+                        color = MarronOscuro,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = cuenta.nombreCliente,
+                        color = TextoSecundario,
+                        fontSize = 13.sp,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                    )
+                }
                 Spacer(Modifier.width(8.dp))
                 Surface(
                     shape = RoundedCornerShape(6.dp),
@@ -428,7 +435,7 @@ private fun CardCuenta(cuenta: Cuenta, onConfirmar: () -> Unit) {
                     Text(
                         text = when {
                             pagada -> "Pago realizado"
-                            cuenta.propinaPorcentaje == null -> "Esperando propina"
+                            !conPropina -> "Esperando propina"
                             else -> "Por pagar"
                         },
                         color = if (pagada) ExitoVerde else NaranjaTermacota,
@@ -439,16 +446,38 @@ private fun CardCuenta(cuenta: Cuenta, onConfirmar: () -> Unit) {
                 }
             }
 
-            Text(
-                text = if (cuenta.propinaPorcentaje == null) {
-                    "El cliente todavía no escaneó el QR de propina."
-                } else {
-                    "Propina ${cuenta.propinaPorcentaje}% · Total ${FormatoMoneda.formatear(cuenta.total)}"
-                },
-                color = TextoSecundario,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium
-            )
+            HorizontalDivider(color = BeigeTostado.copy(alpha = 0.5f))
+
+            // Desglose de la cuenta, mismo formato que la cuenta del cliente
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)
+            ) {
+                FilaMontoCuenta("Subtotal", FormatoMoneda.formatear(cuenta.subtotal))
+                if (cuenta.descuentoPorcentaje > 0) {
+                    FilaMontoCuenta("Descuento ${cuenta.descuentoPorcentaje}%", "- ${FormatoMoneda.formatear(cuenta.descuentoMonto)}")
+                }
+                FilaMontoCuenta(
+                    if (conPropina) "Propina ${cuenta.propinaPorcentaje}%" else "Propina",
+                    if (conPropina) FormatoMoneda.formatear(cuenta.propinaMonto) else "Sin escanear"
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("TOTAL", color = MarronOscuro, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(
+                        text = FormatoMoneda.formatear(cuenta.total),
+                        color = NaranjaTermacota,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1
+                    )
+                }
+            }
 
             if (pagada) {
                 Button(
@@ -459,16 +488,36 @@ private fun CardCuenta(cuenta: Cuenta, onConfirmar: () -> Unit) {
                     shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = ExitoVerde, contentColor = CremaClaro)
                 ) {
-                    Text("Confirmar pago y liberar mesa", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text("Confirmar pago y liberar mesa", fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)
                 }
             } else {
-                Text(
-                    text = "Acercate con los QR de propina para que el cliente pueda pagar.",
-                    color = TextoSecundario,
-                    fontSize = 12.sp
-                )
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = BeigeTostado.copy(alpha = 0.25f),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = if (conPropina) "Esperando que el cliente confirme el pago."
+                               else "Acercate con los QR de propina para que el cliente pueda pagar.",
+                        color = TextoSecundario,
+                        fontSize = 13.sp,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp)
+                    )
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun FilaMontoCuenta(concepto: String, monto: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(concepto, color = TextoSecundario, fontSize = 14.sp)
+        Text(monto, color = MarronOscuro, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -624,13 +673,9 @@ private fun CardPedidoEnCurso(
 
             HorizontalDivider(color = BeigeTostado.copy(alpha = 0.5f))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = "Demora aprox.: ${pedido.tiempoEstimadoMin} min",
+                    text = "Demora aproximada: ${pedido.tiempoEstimadoMin} minutos",
                     color = TextoSecundario,
                     fontSize = 13.sp
                 )
@@ -751,13 +796,9 @@ private fun CardPedidoPendiente(
 
             HorizontalDivider(color = BeigeTostado.copy(alpha = 0.5f))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = "Demora aprox.: ${pedido.tiempoEstimadoMin} min",
+                    text = "Demora aproximada: ${pedido.tiempoEstimadoMin} minutos",
                     color = TextoSecundario,
                     fontSize = 13.sp
                 )

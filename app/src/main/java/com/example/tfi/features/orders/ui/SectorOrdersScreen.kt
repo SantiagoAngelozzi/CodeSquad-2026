@@ -24,8 +24,10 @@ import com.example.tfi.core.data.model.EstadoSector
 import com.example.tfi.core.data.model.ItemPedido
 import com.example.tfi.core.data.model.Pedido
 import com.example.tfi.core.theme.*
+import com.example.tfi.features.orders.OrdersUiState
 import com.example.tfi.features.orders.OrdersViewModel
 import com.example.tfi.shared.components.BotonVolverAtras
+import com.example.tfi.shared.components.CompanySpinner
 import com.example.tfi.shared.components.CustomDialog
 import com.example.tfi.shared.components.TipoDialogo
 import com.example.tfi.shared.utils.VibrationHelper
@@ -53,6 +55,35 @@ fun SectorOrdersScreen(
     val pedidosSector by viewModel.pedidosSector.collectAsState()
 
     var dialogoConfirmacionListo by remember { mutableStateOf<Pedido?>(null) }
+    var dialogoError by remember { mutableStateOf<String?>(null) }
+    val uiState by viewModel.uiState.collectAsState()
+
+    LaunchedEffect(uiState) {
+        when (val estado = uiState) {
+            is OrdersUiState.Error -> {
+                dialogoError = estado.mensaje
+                viewModel.resetearEstado()
+            }
+            is OrdersUiState.Success -> {
+                VibrationHelper.vibrarExito(context)
+                viewModel.resetearEstado()
+            }
+            else -> Unit
+        }
+    }
+
+    CompanySpinner(
+        visible = uiState is OrdersUiState.Loading,
+        mensaje = "Actualizando comanda..."
+    )
+
+    CustomDialog(
+        visible = dialogoError != null,
+        tipo = TipoDialogo.ERROR,
+        titulo = if (rol == "cocinero") "Comandas de Cocina" else "Comandas de Bar",
+        mensaje = dialogoError.orEmpty(),
+        onAceptar = { dialogoError = null }
+    )
 
     BackHandler {
         onVolver()
@@ -77,13 +108,12 @@ fun SectorOrdersScreen(
         visible = dialogoConfirmacionListo != null,
         tipo = TipoDialogo.CONFIRMACION,
         titulo = "Confirmar entrega a mozo",
-        mensaje = "¿Confirmás que todos los ${if (rol == "cocinero") "platos" else "tragos"} de la Mesa N° ${dialogoConfirmacionListo?.numeroMesa} están listos para ser retirados por el mozo?",
+        mensaje = "¿Confirmás que todos los ${if (rol == "cocinero") "platos" else "bebidas"} de la Mesa N° ${dialogoConfirmacionListo?.numeroMesa} están listos para ser retirados por el mozo?",
         textBotonOk = "Sí, marcar listo",
         textBotonCancel = "Cancelar",
         onAceptar = {
             dialogoConfirmacionListo?.let { ped ->
                 viewModel.marcarPedidoListo(ped, sector)
-                VibrationHelper.vibrarExito(context)
             }
             dialogoConfirmacionListo = null
         },
@@ -139,7 +169,7 @@ fun SectorOrdersScreen(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = if (rol == "cocinero") "No hay platos pendientes en cocina" else "No hay tragos pendientes en el bar",
+                            text = if (rol == "cocinero") "No hay platos pendientes en cocina" else "No hay bebidas pendientes en el bar",
                             color = MarronOscuro,
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Bold,
@@ -186,7 +216,7 @@ fun SectorOrdersScreen(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Icon(
-                                        painter = painterResource(id = R.drawable.food),
+                                        painter = painterResource(id = if (rol == "cocinero") R.drawable.food else R.drawable.cantinero),
                                         contentDescription = null,
                                         tint = ExitoVerde,
                                         modifier = Modifier.size(22.dp)
@@ -228,7 +258,6 @@ fun SectorOrdersScreen(
                             iconoProceso = if (rol == "cocinero") R.drawable.cocinero else R.drawable.cantinero,
                             onIniciarCoccion = {
                                 viewModel.marcarPedidoEnPreparacion(pedido, sector)
-                                VibrationHelper.vibrarExito(context)
                             },
                             onSolicitarListo = {
                                 dialogoConfirmacionListo = pedido
@@ -279,8 +308,12 @@ private fun TarjetaComandaCocina(
                     text = "Mesa N° ${pedido.numeroMesa} · ${pedido.nombreCliente}",
                     color = MarronOscuro,
                     fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
+                Spacer(Modifier.width(8.dp))
 
                 Surface(
                     shape = RoundedCornerShape(8.dp),
@@ -311,11 +344,7 @@ private fun TarjetaComandaCocina(
             }
 
             // 2. Fecha (con hora y minutos) explícita (Punto 16)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = "Fecha: ${pedido.fechaHoraFormateada}",
                     color = MarronOscuro,
@@ -324,7 +353,7 @@ private fun TarjetaComandaCocina(
                 )
 
                 Text(
-                    text = "Demora: ~${pedido.tiempoEstimadoMin} min",
+                    text = "Demora estimada del pedido: ${pedido.tiempoEstimadoMin} minutos",
                     color = TextoSecundario,
                     fontSize = 12.sp
                 )
@@ -367,17 +396,18 @@ private fun TarjetaComandaCocina(
 
             Spacer(Modifier.height(4.dp))
 
-            // 4. Botones de acción táctiles y ergonómicos de gran tamaño (Punto 16)
+            // 4. Botones de acción táctiles y ergonómicos de gran tamaño (Punto 16).
+            // Apilados a ancho completo: lado a lado el texto se cortaba en pantallas angostas
             if (!enPreparacion) {
-                Row(
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     OutlinedButton(
                         onClick = onIniciarCoccion,
                         modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp),
+                            .fillMaxWidth()
+                            .height(46.dp),
                         shape = RoundedCornerShape(10.dp),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = NaranjaTermacota),
                         border = BorderStroke(1.5.dp, NaranjaTermacota)
@@ -386,21 +416,21 @@ private fun TarjetaComandaCocina(
                             painter = painterResource(id = iconoProceso),
                             contentDescription = null,
                             tint = NaranjaTermacota,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(18.dp)
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("En Preparación", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("En preparación", fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1)
                     }
 
                     Button(
                         onClick = onSolicitarListo,
                         modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp),
+                            .fillMaxWidth()
+                            .height(46.dp),
                         shape = RoundedCornerShape(10.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = ExitoVerde, contentColor = CremaClaro)
                     ) {
-                        Text("Listo para servir", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text("Listo para servir", fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1)
                     }
                 }
             } else {

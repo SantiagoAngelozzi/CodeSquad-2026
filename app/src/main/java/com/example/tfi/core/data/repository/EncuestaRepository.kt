@@ -32,17 +32,13 @@ object EncuestaRepository {
         return guardada
     }
 
+    /** Propaga el error: unos gráficos vacíos o viejos sin aviso se confundirían con resultados reales */
     suspend fun getTodas(): List<Encuesta> {
-        return try {
-            val remotas = db.from("encuestas")
-                .select { order("creado_en", Order.ASCENDING) }
-                .decodeList<Encuesta>()
-            encuestasLocales.clear()
-            encuestasLocales.addAll(remotas)
-            remotas
-        } catch (e: Exception) {
-            Log.e(TAG, "Error al consultar encuestas: ${e.message}", e)
-            encuestasLocales.toList()
-        }
+        val remotas = db.from("encuestas")
+            .select { order("creado_en", Order.ASCENDING) }
+            .decodeList<Encuesta>()
+        encuestasLocales.clear()
+        encuestasLocales.addAll(remotas)
+        return remotas
     }
 }

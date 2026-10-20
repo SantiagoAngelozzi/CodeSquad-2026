@@ -68,6 +68,15 @@ object CuentaRepository {
         }
     }
 
+    /** Cuentas en cualquiera de los estados dados, en una sola consulta. Propaga el error (sin caché). */
+    suspend fun getPorEstados(estados: List<EstadoCuenta>): List<Cuenta> =
+        db.from("cuentas")
+            .select {
+                filter { isIn("estado", estados.map { it.value }) }
+                order("creado_en", Order.ASCENDING)
+            }
+            .decodeList<Cuenta>()
+
     suspend fun crear(cuenta: Cuenta): Cuenta {
         val creada = db.from("cuentas")
             .insert(cuenta) { select() }

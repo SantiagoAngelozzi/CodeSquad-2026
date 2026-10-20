@@ -82,6 +82,8 @@ class ClientRegisterViewModel : ViewModel() {
                         this.password = contrasenia.trim()
                     }
                     authUserId = SupabaseClient.client.auth.currentUserOrNull()?.id
+                    // El cliente queda pendiente de aprobación: no debe quedar logueado en este dispositivo
+                    runCatching { SupabaseClient.client.auth.signOut() }
                 } catch (e: Exception) {
                     android.util.Log.w("ClientRegister", "Aviso en Supabase Auth: ${e.message}")
                 }

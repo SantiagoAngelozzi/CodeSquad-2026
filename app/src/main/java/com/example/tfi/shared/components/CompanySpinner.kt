@@ -1,10 +1,10 @@
 package com.example.tfi.shared.components
 
 import androidx.compose.animation.core.*
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -13,7 +13,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -121,8 +125,8 @@ private fun LogoAnimado(tamanio: Dp) {
 
     // Animación de pulso del logo central
     val escala by rememberInfiniteTransition(label = "escala").animateFloat(
-        initialValue = 0.92f,
-        targetValue = 1.08f,
+        initialValue = 0.95f,
+        targetValue = 1.03f,
         animationSpec = infiniteRepeatable(
             animation = tween(durationMillis = 700, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
@@ -134,49 +138,51 @@ private fun LogoAnimado(tamanio: Dp) {
         contentAlignment = Alignment.Center,
         modifier = Modifier.size(tamanio)
     ) {
-        // Anillo exterior rotante (naranja terracota)
-        Box(
+        // Anillo: pista suave fija + arco terracota que gira, para que se note el movimiento
+        Canvas(
             modifier = Modifier
-                .size(tamanio)
+                .fillMaxSize()
                 .rotate(rotacion)
-                .clip(CircleShape)
-                .background(
-                    Brush.sweepGradient(
-                        listOf(
-                            NaranjaTermacota,
-                            BeigeTostado,
-                            NaranjaTermacota.copy(alpha = 0.2f)
-                        )
-                    )
-                )
-        )
-
-        // Círculo interior (fondo crema, simula "hueco" del anillo)
-        Box(
-            modifier = Modifier
-                .size(tamanio * 0.75f)
-                .clip(CircleShape)
-                .background(SuperficieCarta)
-        )
-
-        // Logo central animado (logo de Sabores)
-        Box(
-            modifier = Modifier
-                .size(tamanio * 0.60f)
-                .scale(escala)
-                .clip(CircleShape)
-                .background(MarronOscuro)
-                .padding(4.dp),
-            contentAlignment = Alignment.Center
         ) {
-            Image(
-                painter = painterResource(id = R.drawable.logo),
-                contentDescription = "Logo Sabores",
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(CircleShape),
-                contentScale = ContentScale.Fit
+            val grosor = size.minDimension * 0.08f
+            val inset = grosor / 2
+            val area = Size(size.width - grosor, size.height - grosor)
+            drawArc(
+                color = BeigeTostado.copy(alpha = 0.45f),
+                startAngle = 0f,
+                sweepAngle = 360f,
+                useCenter = false,
+                topLeft = Offset(inset, inset),
+                size = area,
+                style = Stroke(width = grosor)
+            )
+            drawArc(
+                // Cola que se desvanece hacia el inicio del arco. Tras la cabeza (270°) el gradiente
+                // vuelve a transparente para que el borde redondeado del inicio no se vea como un punto suelto
+                brush = Brush.sweepGradient(
+                    0f to NaranjaTermacota.copy(alpha = 0f),
+                    0.74f to NaranjaTermacota,
+                    0.78f to NaranjaTermacota,
+                    0.80f to NaranjaTermacota.copy(alpha = 0f),
+                    1f to NaranjaTermacota.copy(alpha = 0f)
+                ),
+                startAngle = 0f,
+                sweepAngle = 270f,
+                useCenter = false,
+                topLeft = Offset(inset, inset),
+                size = area,
+                style = Stroke(width = grosor, cap = StrokeCap.Round)
             )
         }
+
+        // Logo central animado (PNG con transparencia, sin fondo detrás)
+        Image(
+            painter = painterResource(id = R.drawable.logo),
+            contentDescription = "Logo Sabores",
+            modifier = Modifier
+                .size(tamanio * 0.72f)
+                .scale(escala),
+            contentScale = ContentScale.Fit
+        )
     }
 }

@@ -63,6 +63,8 @@ import com.example.tfi.features.survey.SurveyViewModel
 import com.example.tfi.features.survey.model.ResumenEncuestas
 import com.example.tfi.shared.components.BotonVolverAtras
 import com.example.tfi.shared.components.CompanySpinner
+import com.example.tfi.shared.components.CustomDialog
+import com.example.tfi.shared.components.TipoDialogo
 import kotlinx.coroutines.launch
 
 private const val TOTAL_GRAFICOS = 4
@@ -78,6 +80,7 @@ fun SurveyResultsScreen(
     val scope = rememberCoroutineScope()
     val resumen by viewModel.resumen.collectAsState()
     val cargando by viewModel.cargandoResultados.collectAsState()
+    val errorResultados by viewModel.errorResultados.collectAsState()
 
     LaunchedEffect(Unit) {
         viewModel.cargarResultados()
@@ -86,6 +89,20 @@ fun SurveyResultsScreen(
     BackHandler { onVolver() }
 
     CompanySpinner(visible = cargando, mensaje = "Cargando resultados...")
+
+    CustomDialog(
+        visible = errorResultados != null,
+        tipo = TipoDialogo.ERROR,
+        titulo = "Resultados de las encuestas",
+        mensaje = errorResultados.orEmpty(),
+        textBotonOk = "Reintentar",
+        textBotonCancel = "Volver",
+        onAceptar = { viewModel.cargarResultados() },
+        onCancelar = {
+            viewModel.cerrarErrorResultados()
+            onVolver()
+        }
+    )
 
     Column(
         modifier = Modifier

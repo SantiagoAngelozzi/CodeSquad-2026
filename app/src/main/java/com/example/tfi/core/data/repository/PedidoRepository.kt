@@ -127,15 +127,48 @@ object PedidoRepository {
     }
 
     suspend fun getPedidosEnCurso(): List<Pedido> =
-        consultarPorEstados(listOf("confirmado", "en_preparacion", "listo"))
+        consultarPorEstados(listOf("confirmado", "en_preparacion", "listo")).map { repararSiHaceFalta(it) }
 
     suspend fun getPedidosListos(): List<Pedido> =
-        consultarPorEstados(listOf("listo"))
+        getPedidosEnCurso().filter { it.esListo }
+
+    /** Un estado general que no coincide con el de los sectores se corrige en la base (ej: cocina y bar marcaron a la vez) */
+    private suspend fun repararSiHaceFalta(pedido: Pedido): Pedido {
+        val derivado = pedido.estadoGlobalDerivado()
+        if (derivado == pedido.estadoEnum) return pedido
+        return try {
+            db.from("pedidos")
+                .update({ set("estado", derivado.value) }) {
+                    filter { eq("id", pedido.id) }
+                }
+            pedido.copy(estado = derivado.value).also { reemplazarLocal(it) }
+        } catch (e: Exception) {
+            android.util.Log.e("PedidoRepository", "No se pudo corregir el estado del pedido ${pedido.id}: ${e.message}")
+            pedido
+        }
+    }
+
+    private suspend fun obtenerRemoto(id: String): Pedido =
+        db.from("pedidos")
+            .select { filter { eq("id", id) } }
+            .decodeSingleOrNull<Pedido>()
+            ?: throw IllegalStateException("El pedido ya no existe.")
 
     suspend fun confirmarYDerivar(pedido: Pedido) {
         val items = pedido.items.ifEmpty { cargarItems(pedido).items }
         val cocina = if (items.any { it.tipoProducto == "plato" }) EstadoSector.PENDIENTE else EstadoSector.NO_APLICA
         val bar = if (items.any { it.tipoProducto == "bebida" }) EstadoSector.PENDIENTE else EstadoSector.NO_APLICA
+
+        // Primero la base: si falla, el error llega a la pantalla y ningún dispositivo ve un cambio que no existe
+        db.from("pedidos")
+            .update({
+                set("estado", EstadoPedido.CONFIRMADO.value)
+                set("estado_cocina", cocina.value)
+                set("estado_bar", bar.value)
+                set("motivo_rechazo", null as String?)
+            }) {
+                filter { eq("id", pedido.id) }
+            }
 
         reemplazarLocal(
             pedido.copy(
@@ -146,40 +179,25 @@ object PedidoRepository {
                 items = items
             )
         )
-
-        try {
-            db.from("pedidos")
-                .update({
-                    set("estado", EstadoPedido.CONFIRMADO.value)
-                    set("estado_cocina", cocina.value)
-                    set("estado_bar", bar.value)
-                    set("motivo_rechazo", null as String?)
-                }) {
-                    filter { eq("id", pedido.id) }
-                }
-        } catch (e: Exception) {
-            android.util.Log.e("PedidoRepository", "Error al derivar pedido ${pedido.id}: ${e.message}")
-        }
     }
 
     suspend fun actualizarEstadoSector(id: String, sector: String, nuevoEstado: EstadoSector) {
-        val base = obtenerFresco(id) ?: return
+        val base = obtenerRemoto(id)
         val actualizado = base.conEstadoSector(sector, nuevoEstado)
         val global = actualizado.estadoGlobalDerivado()
-        reemplazarLocal(actualizado.copy(estado = global.value))
 
         val columna = if (sector == Sector.COCINA) "estado_cocina" else "estado_bar"
-        try {
-            db.from("pedidos")
-                .update({
-                    set(columna, nuevoEstado.value)
-                    set("estado", global.value)
-                }) {
-                    filter { eq("id", id) }
-                }
-        } catch (e: Exception) {
-            android.util.Log.e("PedidoRepository", "Error al actualizar sector $sector del pedido $id: ${e.message}")
-        }
+        db.from("pedidos")
+            .update({
+                set(columna, nuevoEstado.value)
+                set("estado", global.value)
+            }) {
+                filter { eq("id", id) }
+            }
+        reemplazarLocal(actualizado.copy(estado = global.value))
+
+        // Si el otro sector escribió al mismo tiempo, el estado general pudo calcularse con datos viejos
+        repararSiHaceFalta(obtenerRemoto(id))
     }
 
     suspend fun marcarEntregado(id: String) {
@@ -187,17 +205,13 @@ object PedidoRepository {
     }
 
     suspend fun confirmarRecepcion(id: String) {
+        db.from("pedidos")
+            .update({ set("recepcion_confirmada", true) }) {
+                filter { eq("id", id) }
+            }
         val idx = pedidosLocales.indexOfFirst { it.id == id }
         if (idx != -1) {
             pedidosLocales[idx] = pedidosLocales[idx].copy(recepcionConfirmada = true)
-        }
-        try {
-            db.from("pedidos")
-                .update({ set("recepcion_confirmada", true) }) {
-                    filter { eq("id", id) }
-                }
-        } catch (e: Exception) {
-            android.util.Log.e("PedidoRepository", "Error al confirmar recepción del pedido $id: ${e.message}")
         }
     }
 
@@ -215,6 +229,12 @@ object PedidoRepository {
         } catch (e: Exception) {
             pedidosLocales.filter { it.mesaId == mesaId }
         }
+    }
+
+    /** Pedidos de la estadía actual en una mesa, del más nuevo al más viejo. Sin estadía no hay pedidos propios. */
+    suspend fun getPedidosEstadia(mesaId: String): List<Pedido> {
+        val estadia = SessionManager.estadiaId ?: return emptyList()
+        return getPedidosPorMesa(mesaId).filter { it.listaEsperaId == estadia }
     }
 
     /** Obtiene el último pedido de la estadía actual en una mesa. */
@@ -276,24 +296,20 @@ object PedidoRepository {
 
     /** Actualiza el estado de un pedido (confirmado, rechazado, etc.) */
     suspend fun actualizarEstado(id: String, nuevoEstado: String, motivoRechazo: String? = null) {
+        db.from("pedidos")
+            .update({
+                set("estado", nuevoEstado)
+                set("motivo_rechazo", motivoRechazo)
+            }) {
+                filter { eq("id", id) }
+            }
+
         val idx = pedidosLocales.indexOfFirst { it.id == id }
         if (idx != -1) {
             pedidosLocales[idx] = pedidosLocales[idx].copy(
                 estado = nuevoEstado,
                 motivoRechazo = motivoRechazo
             )
-        }
-
-        try {
-            db.from("pedidos")
-                .update({
-                    set("estado", nuevoEstado)
-                    set("motivo_rechazo", motivoRechazo)
-                }) {
-                    filter { eq("id", id) }
-                }
-        } catch (e: Exception) {
-            // Estado actualizado en memoria
         }
     }
 

@@ -46,11 +46,15 @@ fun GamesListScreen(
     viewModel: JuegosViewModel = viewModel()
 ) {
     var dialogoInfo by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var dialogoError by remember { mutableStateOf<String?>(null) }
     val esAnonimo = perfil.rol == "cliente_anonimo"
     val descuentoActual by SessionManager.descuentoGanado.collectAsState()
     val juegosJugados by SessionManager.juegosJugados.collectAsState()
     val uiState by viewModel.uiState.collectAsState()
+    val habilitacion by viewModel.habilitacion.collectAsState()
     val beneficioObtenido = descuentoActual != null
+    val juegosHabilitados = habilitacion.tieneEstadia && habilitacion.pedidoConfirmado
+    val tarjetasBloqueadas = esAnonimo || !juegosHabilitados
 
     LaunchedEffect(perfil.id) {
         viewModel.cargarEstado(perfil)
@@ -58,18 +62,21 @@ fun GamesListScreen(
 
     LaunchedEffect(uiState) {
         val estado = uiState
-        if (estado is JuegosUiState.Error) {
-            dialogoInfo = "Juegos" to estado.mensaje
-            viewModel.resetearEstado()
+        when (estado) {
+            is JuegosUiState.Error -> {
+                dialogoError = estado.mensaje
+                viewModel.resetearEstado()
+            }
+            is JuegosUiState.Bloqueado -> {
+                dialogoInfo = estado.titulo to estado.mensaje
+                viewModel.resetearEstado()
+            }
+            else -> Unit
         }
     }
 
     fun intentarJugar(id: String, abrir: () -> Unit) {
-        when {
-            esAnonimo -> dialogoInfo = "Acceso restringido" to "Los juegos con descuento son exclusivos para clientes registrados. Los clientes anónimos no pueden participar."
-            !beneficioObtenido && SessionManager.yaJugo(id) -> dialogoInfo = "Ya participaste" to "Solo se permite un intento por juego hasta obtener el descuento. Probá con otro juego."
-            else -> abrir()
-        }
+        viewModel.iniciarPartida(perfil, id, abrir)
     }
 
     val juegos = listOf(
@@ -98,7 +105,7 @@ fun GamesListScreen(
 
     CompanySpinner(
         visible = uiState is JuegosUiState.Loading,
-        mensaje = "Cargando tus juegos..."
+        mensaje = "Preparando tus juegos..."
     )
 
     Column(
@@ -134,6 +141,28 @@ fun GamesListScreen(
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
                         text = "Exclusivo Clientes Registrados: Los juegos y beneficios no aplican para comensales anónimos.",
+                        color = MarronOscuro,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+        } else if (!juegosHabilitados && uiState !is JuegosUiState.Loading) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                color = BeigeTostado.copy(alpha = 0.35f),
+                border = androidx.compose.foundation.BorderStroke(1.dp, NaranjaTermacota.copy(alpha = 0.5f))
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Filled.Lock, contentDescription = null, tint = NaranjaTermacota, modifier = Modifier.size(28.dp))
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = "Los juegos se habilitan cuando tenés una mesa asignada y el mozo confirmó tu pedido.",
                         color = MarronOscuro,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium
@@ -203,8 +232,8 @@ fun GamesListScreen(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
-                    color = if (esAnonimo) SuperficieCarta.copy(alpha = 0.6f) else SuperficieCarta,
-                    shadowElevation = if (esAnonimo) 0.dp else 2.dp,
+                    color = if (tarjetasBloqueadas) SuperficieCarta.copy(alpha = 0.6f) else SuperficieCarta,
+                    shadowElevation = if (tarjetasBloqueadas) 0.dp else 2.dp,
                     onClick = juego.accion
                 ) {
                     Row(
@@ -258,12 +287,12 @@ fun GamesListScreen(
                         Spacer(modifier = Modifier.width(8.dp))
                         Surface(
                             shape = RoundedCornerShape(8.dp),
-                            color = if (esAnonimo) BeigeTostado.copy(alpha = 0.3f) else ExitoVerde.copy(alpha = 0.15f)
+                            color = if (tarjetasBloqueadas) BeigeTostado.copy(alpha = 0.3f) else ExitoVerde.copy(alpha = 0.15f)
                         ) {
                             Text(
                                 "${juego.descuento}%",
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                color = if (esAnonimo) TextoSecundario else ExitoVerde,
+                                color = if (tarjetasBloqueadas) TextoSecundario else ExitoVerde,
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.ExtraBold
                             )
@@ -273,6 +302,14 @@ fun GamesListScreen(
             }
         }
     }
+
+    CustomDialog(
+        visible = dialogoError != null,
+        tipo = TipoDialogo.ERROR,
+        titulo = "Juegos",
+        mensaje = dialogoError.orEmpty(),
+        onAceptar = { dialogoError = null }
+    )
 
     if (dialogoInfo != null) {
         CustomDialog(

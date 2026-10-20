@@ -1,6 +1,7 @@
 package com.example.tfi.services.email
 
 import android.util.Log
+import com.example.tfi.BuildConfig
 import com.example.tfi.core.data.SupabaseClient
 import io.github.jan.supabase.functions.functions
 import kotlinx.serialization.Serializable
@@ -32,14 +33,15 @@ object EmailService {
 
     private const val TAG = "EmailService"
 
-    // Clave de API oficial de Resend para despacho real de correos corporativos
-    var RESEND_API_KEY = "re_dmvbbaLp_DohpwctFYH8MxLWVpCiStL7j"
+    // Claves leídas de local.properties vía BuildConfig (nunca se versionan)
+    private val RESEND_API_KEY = BuildConfig.RESEND_API_KEY
 
-    // Remitente corporativo configurable
-    var REMITENTE_CORPORATIVO = "Sabores Restaurante <onboarding@resend.dev>"
+    // Remitente de prueba de Resend: solo entrega a la casilla dueña de la cuenta
+    private const val REMITENTE_CORPORATIVO = "Sabores Restaurante <onboarding@resend.dev>"
 
-    // API Key de Brevo (Sendinblue) para envío ilimitado a cualquier dirección
-    var BREVO_API_KEY: String? = null
+    // Brevo entrega a cualquier destinatario; el remitente debe estar verificado en Brevo
+    private val BREVO_API_KEY = BuildConfig.BREVO_API_KEY
+    private val BREVO_REMITENTE = BuildConfig.BREVO_REMITENTE
 
     // URL pública oficial del isotipo de la empresa en Supabase Storage
     const val LOGO_URL = "https://yribuxzgggvnfaeghesv.supabase.co/storage/v1/object/public/productos_fotos/logo_restaurante.png"
@@ -518,37 +520,6 @@ object EmailService {
                 val errorStream = conn.errorStream?.bufferedReader()?.use { it.readText() } ?: ""
                 Log.w(TAG, "Resend código $responseCode: $errorStream")
 
-                // Si Resend está en modo prueba/sandbox (onboarding@resend.dev), solo permite enviar a la casilla verificada.
-                // Reenviamos copia a catrielgatto99@gmail.com para que el alumno/profesor pueda validar la llegada real al inbox:
-                if (errorStream.contains("You can only send testing emails to your own email address") && destinatario != "catrielgatto99@gmail.com") {
-                    Log.i(TAG, "Modo prueba Resend: Redirigiendo copia a catrielgatto99@gmail.com para validación inmediata...")
-                    val connFallback = url.openConnection() as HttpURLConnection
-                    connFallback.requestMethod = "POST"
-                    connFallback.setRequestProperty("Authorization", "Bearer $RESEND_API_KEY")
-                    connFallback.setRequestProperty("Content-Type", "application/json; charset=utf-8")
-                    connFallback.setRequestProperty("User-Agent", "SaboresRestauranteApp/1.0 (Android)")
-                    connFallback.doOutput = true
-                    connFallback.connectTimeout = 12000
-                    connFallback.readTimeout = 12000
-
-                    val payloadFallback = JSONObject().apply {
-                        put("from", REMITENTE_CORPORATIVO)
-                        put("reply_to", "contacto@saboresrestaurante.com")
-                        put("to", JSONArray().apply { put("catrielgatto99@gmail.com") })
-                        put("subject", "[Para: $destinatario] $asunto")
-                        put("html", mensajeHtml)
-                    }
-
-                    connFallback.outputStream.use { os ->
-                        os.write(payloadFallback.toString().toByteArray(Charsets.UTF_8))
-                    }
-
-                    val codeFb = connFallback.responseCode
-                    if (codeFb in 200..299) {
-                        Log.i(TAG, "✓ Copia de validación entregada en catrielgatto99@gmail.com")
-                        return@withContext true
-                    }
-                }
                 return@withContext false
             }
         } catch (e: Exception) {
@@ -566,7 +537,8 @@ object EmailService {
         asunto: String,
         mensajeHtml: String
     ): Boolean = withContext(Dispatchers.IO) {
-        val apiKey = BREVO_API_KEY ?: return@withContext false
+        val apiKey = BREVO_API_KEY
+        if (apiKey.isBlank() || BREVO_REMITENTE.isBlank()) return@withContext false
         try {
             val url = URL("https://api.brevo.com/v3/smtp/email")
             val conn = url.openConnection() as HttpURLConnection
@@ -580,8 +552,9 @@ object EmailService {
             val jsonPayload = JSONObject().apply {
                 put("sender", JSONObject().apply {
                     put("name", "Sabores Restaurante")
-                    put("email", "contacto@saboresrestaurante.com")
+                    put("email", BREVO_REMITENTE)
                 })
+                put("replyTo", JSONObject().apply { put("email", "contacto@saboresrestaurante.com") })
                 put("to", JSONArray().apply {
                     put(JSONObject().apply { put("email", destinatario) })
                 })
@@ -636,14 +609,12 @@ object EmailService {
         val mensajeHtml = aplicarTipografia(mensajeHtmlOriginal)
         var envioExitoso = false
 
-        // 1. Envío vía Brevo si se configuró clave API (permite envío sin restricción de dominio)
-        if (!BREVO_API_KEY.isNullOrBlank()) {
-            val brevoOk = enviarMailViaBrevo(destinatario, asunto, mensajeHtml)
-            if (brevoOk) envioExitoso = true
-        }
+        // 1. Envío vía Brevo (entrega al mail registrado sin restricción de dominio)
+        val brevoOk = enviarMailViaBrevo(destinatario, asunto, mensajeHtml)
+        if (brevoOk) envioExitoso = true
 
-        // 2. Envío real vía Resend API (Directo y Confiable)
-        if (!envioExitoso) {
+        // 2. Respaldo vía Resend (en modo prueba solo entrega a la casilla dueña de la cuenta)
+        if (!envioExitoso && RESEND_API_KEY.isNotBlank()) {
             val resendOk = enviarMailViaResend(destinatario, asunto, mensajeHtml)
             if (resendOk) {
                 envioExitoso = true
@@ -675,14 +646,14 @@ object EmailService {
             asunto = asunto,
             tipo = tipo,
             motivo = motivo,
-            estado = if (envioExitoso) "ENVIADO_REAL_RESEND" else "REGISTRADO_CORPORATIVO"
+            estado = if (envioExitoso) "ENVIADO" else "REGISTRADO_CORPORATIVO"
         )
         historialCorreos.add(logEntry)
 
         Log.i(TAG, "==========================================================")
         Log.i(TAG, "✉ [CORREO_CORPORATIVO_AUTOMATICO]")
         Log.i(TAG, "   Tipo: $tipo")
-        Log.i(TAG, "   Remitente: Sabores Restaurante <onboarding@resend.dev>")
+        Log.i(TAG, "   Remitente: ${if (brevoOk) BREVO_REMITENTE else REMITENTE_CORPORATIVO}")
         Log.i(TAG, "   Destinatario: $destinatario")
         Log.i(TAG, "   Asunto: $asunto")
         if (motivo != null) {

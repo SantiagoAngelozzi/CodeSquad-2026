@@ -1,6 +1,13 @@
 package com.example.tfi.core.data
 
+import android.content.Context
+import android.content.SharedPreferences
 import com.example.tfi.core.data.model.Perfil
+import kotlinx.serialization.json.Json
+import io.github.jan.supabase.auth.auth
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -33,6 +40,27 @@ object SessionManager {
      */
     fun iniciarSesion(perfil: Perfil) {
         _usuarioActual.value = perfil
+        preferencias?.edit()?.putString(CLAVE_PERFIL, Json.encodeToString(Perfil.serializer(), perfil))?.apply()
+    }
+
+    private const val CLAVE_PERFIL = "perfil_en_sesion"
+    private var preferencias: SharedPreferences? = null
+
+    fun init(context: Context) {
+        if (preferencias == null) {
+            preferencias = context.applicationContext.getSharedPreferences("sesion_notificaciones", Context.MODE_PRIVATE)
+        }
+    }
+
+    /**
+     * Perfil para el servicio de notificaciones. Si Android cerró el proceso y reinició el servicio,
+     * la sesión en memoria se perdió pero el usuario no cerró sesión: se sigue avisando a ese perfil.
+     * Solo se guarda el perfil (sin contraseña) y se borra al cerrar sesión.
+     */
+    fun perfilParaNotificaciones(): Perfil? = usuario ?: try {
+        preferencias?.getString(CLAVE_PERFIL, null)?.let { Json.decodeFromString(Perfil.serializer(), it) }
+    } catch (_: Exception) {
+        null
     }
 
     fun guardarMesaAsignada(mesaId: String?, numeroMesa: Int?) {
@@ -44,9 +72,11 @@ object SessionManager {
         private set
 
     fun guardarEstadia(id: String?) {
-        if (estadiaId != null && id != estadiaId) {
+        // Cualquier cambio de estadía (también la primera) arranca los juegos de cero: nada ganado antes se arrastra
+        if (id != estadiaId) {
             _descuentoGanado.value = null
             _juegosJugados.value = emptySet()
+            intentosAbiertos.clear()
         }
         estadiaId = id
     }
@@ -63,9 +93,20 @@ object SessionManager {
     private val _juegosJugados = MutableStateFlow<Set<String>>(emptySet())
     val juegosJugados: StateFlow<Set<String>> = _juegosJugados.asStateFlow()
 
-    fun registrarIntentoJuego(nombreJuego: String, gano: Boolean, porcentaje: Int) {
+    /** Intento guardado al empezar cada partida con descuento en juego (juego -> id del intento) */
+    private val intentosAbiertos = mutableMapOf<String, String>()
+
+    fun abrirIntento(nombreJuego: String, intentoId: String) {
         _juegosJugados.value = _juegosJugados.value + nombreJuego
-        if (gano && _descuentoGanado.value == null) {
+        intentosAbiertos[nombreJuego] = intentoId
+    }
+
+    fun cerrarIntento(nombreJuego: String): String? = intentosAbiertos.remove(nombreJuego)
+
+    fun intentoAbierto(nombreJuego: String): String? = intentosAbiertos[nombreJuego]
+
+    fun asignarDescuento(nombreJuego: String, porcentaje: Int) {
+        if (_descuentoGanado.value == null) {
             _descuentoGanado.value = com.example.tfi.features.games.model.DescuentoJuego(nombreJuego, porcentaje)
         }
     }
@@ -73,9 +114,7 @@ object SessionManager {
     fun hidratarJuegos(intentos: List<com.example.tfi.core.data.model.IntentoJuego>) {
         _juegosJugados.value = _juegosJugados.value + intentos.map { it.juego }
         if (_descuentoGanado.value == null) {
-            intentos.firstOrNull { it.gano }?.let {
-                _descuentoGanado.value = com.example.tfi.features.games.model.DescuentoJuego(it.juego, it.porcentaje)
-            }
+            _descuentoGanado.value = com.example.tfi.features.games.model.ReglasJuegos.primerDescuento(intentos)
         }
     }
 
@@ -88,10 +127,19 @@ object SessionManager {
      */
     fun cerrarSesion() {
         _usuarioActual.value = null
+        preferencias?.edit()?.remove(CLAVE_PERFIL)?.apply()
         mesaAsignadaId = null
         numeroMesaAsignada = null
         estadiaId = null
         _descuentoGanado.value = null
         _juegosJugados.value = emptySet()
+        intentosAbiertos.clear()
+        // Cierra también la sesión de Supabase Auth para que el próximo usuario no herede sus permisos
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                SupabaseClient.client.auth.signOut()
+            } catch (_: Exception) {
+            }
+        }
     }
 }

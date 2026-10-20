@@ -28,6 +28,9 @@ class SurveyViewModel : ViewModel() {
     private val _resumen = MutableStateFlow<ResumenEncuestas?>(null)
     val resumen: StateFlow<ResumenEncuestas?> = _resumen.asStateFlow()
 
+    private val _errorResultados = MutableStateFlow<String?>(null)
+    val errorResultados: StateFlow<String?> = _errorResultados.asStateFlow()
+
     private val _cargandoResultados = MutableStateFlow(false)
     val cargandoResultados: StateFlow<Boolean> = _cargandoResultados.asStateFlow()
 
@@ -95,14 +98,19 @@ class SurveyViewModel : ViewModel() {
 
     fun cargarResultados() {
         _cargandoResultados.value = true
+        _errorResultados.value = null
         viewModelScope.launch {
             try {
                 _resumen.value = ResumenEncuestas.calcular(EncuestaRepository.getTodas())
-            } catch (_: Exception) {
-                _resumen.value = ResumenEncuestas.calcular(emptyList())
+            } catch (e: Exception) {
+                _errorResultados.value = "No pudimos cargar los resultados de las encuestas: ${e.message}"
             }
             _cargandoResultados.value = false
         }
+    }
+
+    fun cerrarErrorResultados() {
+        _errorResultados.value = null
     }
 
     fun resetearEstado() {

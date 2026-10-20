@@ -82,6 +82,7 @@ fun WordleGameScreen(
     var mostrarResultado by remember { mutableStateOf(false) }
 
     BackHandler { onVolver() }
+    AvisoGuardadoJuego(viewModel)
 
     fun enviarIntento() {
         if (intentoActual.length != longitud) return
@@ -120,7 +121,8 @@ fun WordleGameScreen(
         intentoActual = ""
     }
 
-    val yaJugadoAntes = remember { !modoLibre && SessionManager.yaJugo(GameConfig.JUEGO_WORDLE) }
+    // Sin intento abierto desde la lista, la partida no puede sumar descuento
+    val yaJugadoAntes = remember { !modoLibre && SessionManager.intentoAbierto(GameConfig.JUEGO_WORDLE) == null }
 
     Column(
         modifier = Modifier

@@ -10,8 +10,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -27,6 +27,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.res.painterResource
 import com.example.tfi.R
+import com.example.tfi.core.data.repository.EncuestaRepository
+import com.example.tfi.core.data.SessionManager
 import com.example.tfi.core.data.model.EstadoPedido
 import com.example.tfi.core.data.model.EstadoSector
 import com.example.tfi.core.data.model.Mesa
@@ -64,9 +66,18 @@ fun OrderStatusScreen(
     viewModel: OrdersViewModel = viewModel()
 ) {
     val pedidoActual by viewModel.pedidoActualMesa.collectAsState()
+    val estadiaConPedidoConfirmado by viewModel.estadiaConPedidoConfirmado.collectAsState()
     val uiState by viewModel.uiState.collectAsState()
     var dialogoError by remember { mutableStateOf<String?>(null) }
     var mostrarModalEncuestas by remember { mutableStateOf(false) }
+    var encuestaYaRespondida by remember { mutableStateOf(false) }
+
+    LaunchedEffect(mostrarModalEncuestas) {
+        if (mostrarModalEncuestas) {
+            val estadia = SessionManager.estadiaId
+            encuestaYaRespondida = estadia != null && runCatching { EncuestaRepository.yaRespondio(estadia) }.getOrDefault(false)
+        }
+    }
 
     LaunchedEffect(uiState) {
         when (val estado = uiState) {
@@ -86,6 +97,7 @@ fun OrderStatusScreen(
 
     if (mostrarModalEncuestas) {
         ModalEncuestas(
+            yaRespondida = encuestaYaRespondida,
             onCompletar = {
                 mostrarModalEncuestas = false
                 onIrAEncuesta?.invoke()
@@ -152,16 +164,6 @@ fun OrderStatusScreen(
                     )
                 }
 
-                IconButton(
-                    onClick = { viewModel.cargarPedidoMesa(mesa.id) },
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Refresh,
-                        contentDescription = "Refrescar estado",
-                        tint = NaranjaTermacota
-                    )
-                }
             }
 
             val pedido = pedidoActual
@@ -340,12 +342,12 @@ fun OrderStatusScreen(
                 }
 
                 val recepcionConfirmada = pedido.esEntregado && pedido.recepcionConfirmada
-                val juegosHabilitados = onIrAJuegos != null && pedido.estadoEnum in listOf(
+                val juegosHabilitados = onIrAJuegos != null && (estadiaConPedidoConfirmado || pedido.estadoEnum in listOf(
                     EstadoPedido.CONFIRMADO,
                     EstadoPedido.EN_PREPARACION,
                     EstadoPedido.LISTO,
                     EstadoPedido.ENTREGADO
-                )
+                ))
 
                 if (recepcionConfirmada && onPedirCuenta != null) {
                     BotonAccionPedido(
@@ -640,8 +642,12 @@ private fun ProgressStepperCard(estado: String) {
     val paso1Hecho = true
     val paso2Hecho = estado in listOf("confirmado", "en_preparacion", "listo", "entregado")
     val paso2Error = estado == "rechazado"
-    val paso3Hecho = estado in listOf("en_preparacion", "listo", "entregado")
-    val paso4Hecho = estado in listOf("listo", "entregado")
+    // Cocina/Bar solo se completa cuando todos los sectores terminaron; mientras falte alguno queda en curso
+    val paso3EnCurso = estado in listOf("confirmado", "en_preparacion")
+    val paso3Hecho = estado in listOf("listo", "entregado")
+    // Servido solo cuando el mozo lo entregó; con el pedido listo queda en curso
+    val paso4EnCurso = estado == "listo"
+    val paso4Hecho = estado == "entregado"
 
     Surface(
         shape = RoundedCornerShape(14.dp),
@@ -671,10 +677,10 @@ private fun ProgressStepperCard(estado: String) {
                 StepIcon(label = "Enviado", icon = "1", completado = paso1Hecho, esError = false)
                 StepConnector(activo = paso2Hecho)
                 StepIcon(label = "Mozo", icon = "2", completado = paso2Hecho, esError = paso2Error)
+                StepConnector(activo = paso2Hecho)
+                StepIcon(label = "Cocina/Bar", icon = "3", completado = paso3Hecho, esError = false, enCurso = paso3EnCurso)
                 StepConnector(activo = paso3Hecho)
-                StepIcon(label = "Cocina/Bar", icon = "3", completado = paso3Hecho, esError = false)
-                StepConnector(activo = paso4Hecho)
-                StepIcon(label = "Servido", icon = "4", completado = paso4Hecho, esError = false)
+                StepIcon(label = "Servido", icon = "4", completado = paso4Hecho, esError = false, enCurso = paso4EnCurso)
             }
         }
     }
@@ -685,7 +691,8 @@ private fun StepIcon(
     label: String,
     icon: String,
     completado: Boolean,
-    esError: Boolean
+    esError: Boolean,
+    enCurso: Boolean = false
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -699,6 +706,7 @@ private fun StepIcon(
                     when {
                         esError -> ErrorRojo
                         completado -> ExitoVerde
+                        enCurso -> NaranjaTermacota
                         else -> BeigeTostado.copy(alpha = 0.5f)
                     }
                 ),
@@ -718,6 +726,13 @@ private fun StepIcon(
                     tint = CremaClaro,
                     modifier = Modifier.size(16.dp)
                 )
+            } else if (enCurso) {
+                Icon(
+                    imageVector = Icons.Default.Schedule,
+                    contentDescription = null,
+                    tint = CremaClaro,
+                    modifier = Modifier.size(16.dp)
+                )
             } else {
                 Text(
                     text = icon,
@@ -729,9 +744,13 @@ private fun StepIcon(
         }
         Text(
             text = label,
-            color = if (completado || esError) MarronOscuro else TextoSecundario,
+            color = when {
+                enCurso -> NaranjaTermacota
+                completado || esError -> MarronOscuro
+                else -> TextoSecundario
+            },
             fontSize = 10.sp,
-            fontWeight = if (completado || esError) FontWeight.Bold else FontWeight.Normal
+            fontWeight = if (completado || esError || enCurso) FontWeight.Bold else FontWeight.Normal
         )
     }
 }
@@ -752,6 +771,7 @@ private fun RowScope.StepConnector(activo: Boolean) {
 
 @Composable
 private fun ModalEncuestas(
+    yaRespondida: Boolean,
     onCompletar: () -> Unit,
     onVerResultados: () -> Unit,
     onCerrar: () -> Unit
@@ -793,20 +813,22 @@ private fun ModalEncuestas(
                     }
                 }
                 Text(
-                    text = "Elegí qué querés hacer.",
+                    text = if (yaRespondida) "Ya completaste tu encuesta de esta estadía. Podés ver los resultados de todos los clientes." else "Elegí qué querés hacer.",
                     color = TextoSecundario,
                     fontSize = 14.sp,
                     textAlign = TextAlign.Center
                 )
                 Spacer(modifier = Modifier.height(4.dp))
-                BotonAccionPedido(
-                    texto = "Completar encuesta",
-                    iconoRes = R.drawable.pen,
-                    color = NaranjaTermacota,
-                    relleno = true,
-                    onClick = onCompletar,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                if (!yaRespondida) {
+                    BotonAccionPedido(
+                        texto = "Completar encuesta",
+                        iconoRes = R.drawable.pen,
+                        color = NaranjaTermacota,
+                        relleno = true,
+                        onClick = onCompletar,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
                 BotonAccionPedido(
                     texto = "Ver resultados",
                     iconoRes = R.drawable.state,

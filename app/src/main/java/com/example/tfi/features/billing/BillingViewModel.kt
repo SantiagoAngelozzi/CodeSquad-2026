@@ -11,6 +11,7 @@ import com.example.tfi.core.data.model.MontosCuenta
 import com.example.tfi.core.data.model.NivelPropina
 import com.example.tfi.core.data.model.Pedido
 import com.example.tfi.core.data.model.Perfil
+import com.example.tfi.features.games.model.ReglasJuegos
 import com.example.tfi.core.data.model.calcularMontosCuenta
 import com.example.tfi.core.data.repository.CuentaRepository
 import com.example.tfi.core.data.repository.JuegosRepository
@@ -53,14 +54,9 @@ class BillingViewModel : ViewModel() {
     private var estadiaId: String? = null
     private var jobObservacion: Job? = null
 
-    private fun pedidosDeLaEstadia(pedidos: List<Pedido>, estadia: String, perfil: Perfil): List<Pedido> =
-        pedidos.filter { pedido ->
-            pedido.listaEsperaId == estadia ||
-                (pedido.listaEsperaId == null && (
-                    (pedido.clienteId != null && pedido.clienteId == perfil.id) ||
-                        pedido.nombreCliente.trim().equals(perfil.nombreCompleto.trim(), ignoreCase = true)
-                    ))
-        }
+    // Solo la estadía actual: un pedido viejo de la misma mesa con el mismo nombre no se cobra de nuevo
+    private fun pedidosDeLaEstadia(pedidos: List<Pedido>, estadia: String): List<Pedido> =
+        pedidos.filter { it.listaEsperaId == estadia }
 
     private fun pasoDesdeCuenta(cuenta: Cuenta): PasoCuenta = when (cuenta.estadoEnum) {
         EstadoCuenta.CONFIRMADA -> PasoCuenta.CONFIRMADA
@@ -82,11 +78,24 @@ class BillingViewModel : ViewModel() {
                     return@launch
                 }
 
-                if (perfil.rol == "cliente_registrado" && !SessionManager.beneficioObtenido) {
-                    SessionManager.hidratarJuegos(JuegosRepository.getIntentos(estadia))
+                // El descuento sale de la base: si no se puede leer, no se arma una cuenta sin él
+                val descuento = if (perfil.rol == "cliente_registrado") {
+                    try {
+                        val intentos = JuegosRepository.getIntentosRemotos(estadia)
+                        SessionManager.hidratarJuegos(intentos)
+                        ReglasJuegos.primerDescuento(intentos)
+                    } catch (e: Exception) {
+                        _estado.value = BillingUiState(
+                            paso = PasoCuenta.SOLICITAR,
+                            bloqueo = "No pudimos verificar tus descuentos de los juegos. Revisá tu conexión y volvé a abrir Mi cuenta."
+                        )
+                        return@launch
+                    }
+                } else {
+                    null
                 }
 
-                val pedidos = pedidosDeLaEstadia(PedidoRepository.getPedidosPorMesa(mesa.id), estadia, perfil)
+                val pedidos = pedidosDeLaEstadia(PedidoRepository.getPedidosPorMesa(mesa.id), estadia)
                 val entregados = pedidos.filter { it.estadoEnum == EstadoPedido.ENTREGADO }
                 val sinEntregar = pedidos.filter {
                     it.estadoEnum in listOf(
@@ -110,7 +119,6 @@ class BillingViewModel : ViewModel() {
                         )
                     }
 
-                val descuento = SessionManager.descuentoGanado.value
                 val descuentoPorcentaje = descuento?.porcentaje ?: 0
                 val cuenta = CuentaRepository.getPorEstadia(estadia)
 

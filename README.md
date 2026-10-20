@@ -78,13 +78,14 @@
 | 12    | Realizar pedido de comensales (Cálculo de tiempo y Total)     | ✅ Completo | Gatto Catriel      | 19/9 | 25/9 | |
 | 13    | Rechazar pedido para modificación por el cliente              | ✅ Completo | Gatto Catriel      | 19/9 | 25/9 | |
 | 14    | Confirmar pedido y derivar a sectores                         | ✅ Completo | Gatto Catriel      | 19/9 | 25/9 | |
-| 15    | Juegos interactivos para descuentos (10%, 15%, 20%)           | 🟪 Pendiente| Schmidt Tobias     | | |   |
+| 15    | Juegos interactivos para descuentos (10%, 15%, 20%)           | ✅ Completo | Schmidt Tobias     | 18/10 | 20/10 | `feat/correcciones_sprint5_primer-parcial` |
 | 16    | Sector Cocina: Recibe, visualiza y lista pedidos pendientes   | ✅ Completo | Gatto Catriel      | 19/9 | 25/9 | |
 | 17    | Sector Bar: Recibe, visualiza y lista pedidos pendientes      | ✅ Completo | Gatto Catriel      | 19/9 | 25/9 | |
-| 18    | Aviso de sectores a mozo de que pedido está listo             | 🟪 Pendiente| Angelozzi Santiago | |  | |
-| 19    | Mozo entrega pedido (Cliente confirma en App)                 | 🟪 Pendiente| Angelozzi Santiago |  |  |    |
-| 20    | Completar encuesta de satisfacción (una por estadía)          | 🟪 Pendiente| Angelozzi Santiago |  |  |    |
-| 21    | Pedir cuenta (QR Propina, Descuentos Juegos, Total)           | 🟪 Pendiente| Famozo Luca        |  |  |    |
+| 18    | Aviso de sectores a mozo de que pedido está listo             | ✅ Completo | Angelozzi Santiago | 18/10 | 20/10 | `feat/correcciones_sprint5_primer-parcial` |
+| 19    | Mozo entrega pedido (Cliente confirma en App)                 | ✅ Completo | Angelozzi Santiago | 18/10 | 20/10 | `feat/correcciones_sprint5_primer-parcial` |
+| 20    | Completar encuesta de satisfacción (una por estadía)          | ✅ Completo | Angelozzi Santiago | 18/10 | 20/10 | `feat/correcciones_sprint5_primer-parcial` |
+| 21    | Pedir cuenta (QR Propina, Descuentos Juegos, Total)           | ✅ Completo | Famozo Luca        | 18/10 | 20/10 | `feat/correcciones_sprint5_primer-parcial` |
+| 22    | Mozo confirma el pago y se libera la mesa                     | ✅ Completo | A definir          | 18/10 | 20/10 | `feat/correcciones_sprint5_primer-parcial` |
 ---
 
 ## Índice de imágenes

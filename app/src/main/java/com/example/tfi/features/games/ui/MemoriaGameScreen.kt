@@ -74,6 +74,7 @@ fun MemoriaGameScreen(
     var mostrarResultado by remember { mutableStateOf(false) }
 
     BackHandler { onVolver() }
+    AvisoGuardadoJuego(viewModel)
 
     fun finalizar(gano: Boolean) {
         estado = if (gano) EstadoPartidaMemoria.GANADA else EstadoPartidaMemoria.PERDIDA

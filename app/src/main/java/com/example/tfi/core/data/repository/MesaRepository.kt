@@ -1,6 +1,7 @@
 package com.example.tfi.core.data.repository
 
 import com.example.tfi.core.data.SupabaseClient
+import com.example.tfi.core.data.model.EstadoMesa
 import com.example.tfi.core.data.model.Mesa
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.query.Order
@@ -118,6 +119,16 @@ object MesaRepository {
         } catch (e: Exception) {
             // El estado ya quedó actualizado localmente para la UI
         }
+    }
+
+    /** Libera la mesa en la base propagando el error (cierre de estadía y cobro). */
+    suspend fun liberarEnBase(id: String) {
+        db.from("mesas")
+            .update({ set("disponibilidad", EstadoMesa.LIBRE.value) }) {
+                filter { eq("id", id) }
+            }
+        val idx = mesasLocales.indexOfFirst { it.id == id }
+        if (idx != -1) mesasLocales[idx] = mesasLocales[idx].copy(disponibilidad = EstadoMesa.LIBRE.value)
     }
 
     /** Inserta una nueva mesa. */

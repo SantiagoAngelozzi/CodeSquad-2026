@@ -8,6 +8,7 @@ import com.example.tfi.core.data.model.EstadoPedido
 import com.example.tfi.core.data.model.EstadoSector
 import com.example.tfi.core.data.model.ItemPedido
 import com.example.tfi.core.data.model.Pedido
+import com.example.tfi.core.data.repository.CuentaRepository
 import com.example.tfi.core.data.repository.PedidoRepository
 import com.example.tfi.core.data.repository.WaitlistRepository
 import com.example.tfi.shared.services.NotificationService
@@ -18,6 +19,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+
+/**
+ * Mientras el último pedido de la estadía no esté entregado (o cancelado) no se puede hacer otro: se pisaría el anterior.
+ * Una vez entregado, el cliente puede pedir de nuevo (ej: postres) y la cuenta suma todos los pedidos.
+ */
+fun pedidoBloqueaNuevo(pedido: Pedido?): Boolean =
+    pedido != null && pedido.estadoEnum !in listOf(EstadoPedido.CANCELADO, EstadoPedido.ENTREGADO)
 
 sealed class OrdersUiState {
     object Idle : OrdersUiState()
@@ -43,6 +51,10 @@ class OrdersViewModel : ViewModel() {
     private val _pedidoActualMesa = MutableStateFlow<Pedido?>(null)
     val pedidoActualMesa: StateFlow<Pedido?> = _pedidoActualMesa.asStateFlow()
 
+    /** Algún pedido de la estadía ya fue confirmado por el mozo: habilita los juegos aunque haya otro pedido nuevo pendiente */
+    private val _estadiaConPedidoConfirmado = MutableStateFlow(false)
+    val estadiaConPedidoConfirmado: StateFlow<Boolean> = _estadiaConPedidoConfirmado.asStateFlow()
+
     /** Punto 12: El cliente realiza el pedido con los productos y cantidades elegidas */
     fun realizarPedido(
         context: Context,
@@ -61,6 +73,17 @@ class OrdersViewModel : ViewModel() {
         _uiState.value = OrdersUiState.Loading
         viewModelScope.launch {
             try {
+                val pedidoPrevio = PedidoRepository.getUltimoPedidoMesa(mesaId)
+                if (pedidoBloqueaNuevo(pedidoPrevio)) {
+                    _pedidoActualMesa.value = pedidoPrevio
+                    _uiState.value = OrdersUiState.Error(
+                        if (pedidoPrevio?.estado == EstadoPedido.RECHAZADO.value)
+                            "Tu pedido anterior fue rechazado. Modificalo o cancelalo desde \"Estado de tu pedido\" antes de hacer uno nuevo."
+                        else
+                            "Ya hay un pedido en curso para la Mesa N° $numeroMesa. Podés seguirlo desde \"Estado de tu pedido\"."
+                    )
+                    return@launch
+                }
                 val total = items.sumOf { it.subtotal }
                 val estadiaId = SessionManager.usuario?.let { perfil ->
                     try {
@@ -68,6 +91,15 @@ class OrdersViewModel : ViewModel() {
                     } catch (_: Exception) {
                         SessionManager.estadiaId
                     }
+                }
+                // Sin estadía el pedido no se podría cobrar en la cuenta
+                if (estadiaId == null) {
+                    _uiState.value = OrdersUiState.Error("No encontramos tu estadía en el local. Escaneá el QR de tu mesa e intentá de nuevo.")
+                    return@launch
+                }
+                if (CuentaRepository.getPorEstadia(estadiaId) != null) {
+                    _uiState.value = OrdersUiState.Error("Ya pediste la cuenta de la Mesa N° $numeroMesa, así que no se pueden agregar pedidos nuevos.")
+                    return@launch
                 }
                 val nuevoPedido = Pedido(
                     id = java.util.UUID.randomUUID().toString(),
@@ -138,6 +170,9 @@ class OrdersViewModel : ViewModel() {
                 try {
                     asegurarEstadia()
                     _pedidoActualMesa.value = PedidoRepository.getUltimoPedidoMesa(mesaId)
+                    _estadiaConPedidoConfirmado.value = PedidoRepository.getPedidosEstadia(mesaId).any {
+                        it.estadoEnum in listOf(EstadoPedido.CONFIRMADO, EstadoPedido.EN_PREPARACION, EstadoPedido.LISTO, EstadoPedido.ENTREGADO)
+                    }
                 } catch (e: Exception) {
                     // Silenciar
                 }
@@ -273,24 +308,28 @@ class OrdersViewModel : ViewModel() {
 
     /** Punto 16: Marca el pedido en preparación / cocción */
     fun marcarPedidoEnPreparacion(pedido: Pedido, sector: String) {
+        _uiState.value = OrdersUiState.Loading
         viewModelScope.launch {
             try {
                 PedidoRepository.actualizarEstadoSector(pedido.id, sector, EstadoSector.EN_PREPARACION)
                 _pedidosSector.value = PedidoRepository.getPedidosParaSector(sector)
+                _uiState.value = OrdersUiState.Success()
             } catch (e: Exception) {
-                _uiState.value = OrdersUiState.Error("Error al iniciar cocción: ${e.message}")
+                _uiState.value = OrdersUiState.Error("No pudimos marcar el pedido en preparación: ${e.message}")
             }
         }
     }
 
     /** Marca el pedido como listo para que el mozo lo retire */
     fun marcarPedidoListo(pedido: Pedido, sector: String) {
+        _uiState.value = OrdersUiState.Loading
         viewModelScope.launch {
             try {
                 PedidoRepository.actualizarEstadoSector(pedido.id, sector, EstadoSector.LISTO)
                 _pedidosSector.value = PedidoRepository.getPedidosParaSector(sector)
+                _uiState.value = OrdersUiState.Success()
             } catch (e: Exception) {
-                _uiState.value = OrdersUiState.Error("Error al marcar pedido listo: ${e.message}")
+                _uiState.value = OrdersUiState.Error("No pudimos marcar el pedido como listo: ${e.message}")
             }
         }
     }

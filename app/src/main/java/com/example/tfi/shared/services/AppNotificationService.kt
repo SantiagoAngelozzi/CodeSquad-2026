@@ -54,6 +54,7 @@ class AppNotificationService : Service() {
     override fun onCreate() {
         super.onCreate()
         NotificationService.init(this)
+        SessionManager.init(this)
         iniciarEnPrimerPlano()
         iniciarObservador()
     }
@@ -90,7 +91,7 @@ class AppNotificationService : Service() {
         serviceScope.launch {
             while (isActive) {
                 try {
-                    val usuario = SessionManager.usuario
+                    val usuario = SessionManager.perfilParaNotificaciones()
                     val rol = usuario?.rol
 
                     // Al cambiar de usuario o cerrar sesión, reiniciar la memoria de notificados

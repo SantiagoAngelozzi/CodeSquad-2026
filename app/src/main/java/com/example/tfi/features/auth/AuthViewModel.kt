@@ -76,6 +76,9 @@ class AuthViewModel : ViewModel() {
                             this.email = emailNorm
                             this.password = claveTrim
                         }
+                        // Auth solo valida la contraseña: la app opera con el rol anon, que es el
+                        // que tiene permisos sobre perfiles (con sesión authenticated RLS la bloquea)
+                        runCatching { SupabaseClient.client.auth.signOut() }
                     } catch (e: Exception) {
                         val mensaje = when {
                             e.message?.contains("email_not_confirmed", ignoreCase = true) == true
