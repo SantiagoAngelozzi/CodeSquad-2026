@@ -36,6 +36,7 @@
 | 4 | Angelozzi Santiago | 12/9 | 
 | 5 | Angelozzi Santiago | 12/9 | 
 | 6 | Angelozzi Santiago | 25/9 |
+| 7 | Angelozzi Santiago | 23/10 |
 
 ---
 
@@ -83,9 +84,9 @@
 | 17    | Sector Bar: Recibe, visualiza y lista pedidos pendientes      | ✅ Completo | Gatto Catriel      | 19/9 | 25/9 | |
 | 18    | Aviso de sectores a mozo de que pedido está listo             | ✅ Completo | Angelozzi Santiago | 18/10 | 20/10 | `feat/correcciones_sprint5_primer-parcial` |
 | 19    | Mozo entrega pedido (Cliente confirma en App)                 | ✅ Completo | Angelozzi Santiago | 18/10 | 20/10 | `feat/correcciones_sprint5_primer-parcial` |
-| 20    | Completar encuesta de satisfacción (una por estadía)          | ✅ Completo | Angelozzi Santiago | 18/10 | 20/10 | `feat/correcciones_sprint5_primer-parcial` |
+| 20    | Completar encuesta de satisfacción (una por estadía)          | ✅ Completo | Famozo Luca | 18/10 | 20/10 | `feat/correcciones_sprint5_primer-parcial` |
 | 21    | Pedir cuenta (QR Propina, Descuentos Juegos, Total)           | ✅ Completo | Famozo Luca        | 18/10 | 20/10 | `feat/correcciones_sprint5_primer-parcial` |
-| 22    | Mozo confirma el pago y se libera la mesa                     | ✅ Completo | A definir          | 18/10 | 20/10 | `feat/correcciones_sprint5_primer-parcial` |
+| 22    | Mozo confirma el pago y se libera la mesa                     | ✅ Completo | Schmidt Tobias         | 18/10 | 20/10 | `feat/correcciones_sprint5_primer-parcial` |
 ---
 
 ## Índice de imágenes
@@ -124,26 +125,65 @@
 
 ---
 
+###  Pantallas - Registro de cliente e ingreso como cliente anónimo 
+
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/de5babe5-e813-45bf-a43e-df9cf09d6c90" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/bc6527e8-8789-4276-bce6-442161cf103b" />
+
+---
+
 ###  Pantallas - dueño/supervisor
 
 <img width="260"  alt="image" src="https://github.com/user-attachments/assets/ef2d64bd-04f3-428c-b814-0838486bdae1" />
 <img width="260"  alt="image" src="https://github.com/user-attachments/assets/1d42a116-66c8-4638-a7ac-19af59b0abca" />
-<img width="260"  alt="image" src="https://github.com/user-attachments/assets/6513bd2f-d0e0-41e2-bc09-67863015c172" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/05e53e6f-8f82-4138-8dff-2c178aeeef87" />
 <img width="260"  alt="image" src="https://github.com/user-attachments/assets/ea2d8fcf-bd51-4e65-b5d6-7dda0ec2e013" />
 <img width="260"  alt="image" src="https://github.com/user-attachments/assets/8790f76f-d3be-492b-b60b-c769468f0cdc" />
-<img width="260"  alt="image" src="https://github.com/user-attachments/assets/0573b382-2a64-4218-8edb-e1b17a83b8e6" />
-<img width="260"  alt="image" src="https://github.com/user-attachments/assets/22f78b96-5e1d-4b76-99fc-5c39f784ef37" />
-<img width="260"  alt="image" src="https://github.com/user-attachments/assets/86ee4cef-2f0d-42df-8a76-2d54f2bf77a8" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/b742d3e1-5382-49c3-8216-79046681346f" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/1bb53ed2-4c6e-48be-a8aa-2f8a11cdcbb5" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/870f51a9-eb86-4bdc-b51b-8b958a6a3cf3" />
 
 ---
 
 ### Pantallas - Cliente
 
 <img width="260"  alt="image" src="https://github.com/user-attachments/assets/69577ad6-c907-4c41-85d3-4da4a4f46ed1" />
-<img width="260"  alt="image" src="https://github.com/user-attachments/assets/8b308099-ea2a-4bc1-a885-1fd5e21b7fc4" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/e8c360f2-aed2-4f0f-a5a3-3d5e5951305b" />
 <img width="260"  alt="image" src="https://github.com/user-attachments/assets/c2c8b3bc-252f-4fd9-85f5-47023a85e96f" />
-<img width="260"  alt="image" src="https://github.com/user-attachments/assets/5c205be7-1821-4200-9e22-486475e17119" />
-<img width="260"  alt="image" src="https://github.com/user-attachments/assets/1f08e53a-fd9b-4e0d-b821-f2854a2fb809" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/ff7eede8-18c7-4169-afbf-e4ba9f6fbac2" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/7aefaf0b-ecc3-40a5-a5c8-d2cc1c3bf6d3" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/2e531c66-aa4c-4029-9db3-8e9c500e6ef4" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/b4feb618-20dc-4b81-aa78-cb3b0ad383c3" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/218940dd-1d29-42ca-8218-04e3ca1b9163" />
+
+---
+
+### Pantallas -Juegos
+
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/9c24b423-3736-4fdb-9465-1748be03ca8e" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/7063e904-c089-4cae-b339-d3d88d066148" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/b6970d27-93ac-4c03-99e5-37ab34201a6c" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/85dbcc73-5f63-4322-bf1f-39e4cd08ba00" />
+
+---
+
+### Pantallas - Encuestas/resultados
+
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/9c7bcb97-75e8-47f7-8e40-c59c7fb8da62" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/80590788-4fad-4bfe-a643-f2fdbf89b806" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/71061d16-3ba2-495a-bc9d-20c153411f29" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/10a2510c-ae9c-4acd-a6a7-c6523c75742a" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/b0b60948-806b-47f9-9a2c-6be82d907e1a" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/10e2621c-4fb5-499c-a9dd-68de5c96c5f8" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/2c4bba36-e23a-4ac2-8a3f-34974c177c29" />
+
+---
+
+### Pantallas - Mi cuenta
+
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/a65619c4-edbf-4768-a242-9b4eaa8fa9b4" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/68b74a8a-0149-42c1-808d-4a613eac60a6" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/b1aa2613-51ba-48c6-9df8-b5adc8bdfa87" />
 
 ---
 
@@ -151,7 +191,7 @@
 
 <img width="260"  alt="image" src="https://github.com/user-attachments/assets/89d5ba67-1ca2-4b8a-b562-1a9e7579637b" />
 <img width="260"  alt="image" src="https://github.com/user-attachments/assets/7ceafd84-d09c-45dd-9c8a-5126eb2a2746" />
-<img width="260"  alt="image" src="https://github.com/user-attachments/assets/587a56f4-487e-49e2-8e1a-e7f2f77be562" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/0ee51591-26f4-4834-92b1-9400b9fa002e" />
 <img width="260"  alt="image" src="https://github.com/user-attachments/assets/1bda987d-3056-4398-9350-8b9fa42d6f7b" />
 
 ---
@@ -160,22 +200,24 @@
 
 <img width="260"  alt="image" src="https://github.com/user-attachments/assets/706e5d63-e75f-4a1b-b17c-3dfb88dd9dc2" />
 <img width="260"  alt="image" src="https://github.com/user-attachments/assets/176b6ec4-6c8f-4e47-841a-9e45beb6612e" />
-<img width="260"  alt="image" src="https://github.com/user-attachments/assets/5826d82e-38ac-4ae7-8e58-b6c0a3870c29" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/e7218256-acbb-4c75-8b63-3b40e6ac8591" />
 <img width="260"  alt="image" src="https://github.com/user-attachments/assets/f574c467-e78e-4102-94f5-3d2eeaa03a92" />
 
 ---
 
 ### Pamtallas - Mozo
 
-<img width="260"  alt="image" src="https://github.com/user-attachments/assets/7d97a88d-f8a0-4509-a52f-ca6fc6185efa" />
-<img width="260"  alt="image" src="https://github.com/user-attachments/assets/055f35c9-3d3a-4f7b-b2b6-2fc9b1efed98" />
-<img width="260"  alt="image" src="https://github.com/user-attachments/assets/5560f9f0-7f65-4834-be51-8cef99071231" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/51a830fc-2bad-4b94-aa68-79d83b1ca810" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/49cfbaa3-c722-40e7-88ce-55c24c5e15a0" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/4eb84966-0332-44b2-aae5-453febf3c3fa" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/1581e1aa-c316-4956-85a9-943ef3fa6546" />
 
 ---
 ### Pamtallas - Metre
-<img width="260"  alt="image"  src="https://github.com/user-attachments/assets/863689f9-2598-4575-8936-1605337a6ef0" />
-<img width="260"  alt="image" src="https://github.com/user-attachments/assets/a93c37c0-9d0b-4488-b694-740077f57b71" />
-<img width="260"  alt="image" src="https://github.com/user-attachments/assets/dba2e84b-717a-4fa5-9026-3440d9339706" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/3e250a25-f4a7-48ec-8277-541c88ce759d" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/d1b4deb3-cf31-4f79-892d-824994e8a6b1" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/e52b6d36-f5bd-46b1-ad3a-27a73553b163" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/f8ba3c99-af44-4e45-8a40-cadc871189b4" />
 
 ---
 
