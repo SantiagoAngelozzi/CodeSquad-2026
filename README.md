@@ -220,6 +220,16 @@
 <img width="260"  alt="image" src="https://github.com/user-attachments/assets/f8ba3c99-af44-4e45-8a40-cadc871189b4" />
 
 ---
+### Mails
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/7a96bdf3-88c0-4470-b0bd-5c77946c3d4b" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/28bd7266-92f5-4ee2-87fd-954ec793ff1c" />
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/0c0cd6fa-01a0-4e46-a8cf-1ade0897a1b7" />
+
+---
+### Ejemplo notificación 
+<img width="260"  alt="image" src="https://github.com/user-attachments/assets/8728a4c9-52f2-48a8-b5b5-5bfeb3e2d82e" />
+
+---
 
 ## Códigos QR
 
