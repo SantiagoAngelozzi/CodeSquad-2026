@@ -194,7 +194,10 @@ fun TableOrderMenuScreen(
                     context = context,
                     mesaId = mesa.id,
                     numeroMesa = mesa.numero,
-                    clienteId = perfil.id,
+                    // El cliente anónimo no tiene fila en `perfiles` (su id es el de lista_espera),
+                    // así que se envía null para no romper la FK pedidos.cliente_id -> perfiles.id.
+                    // El pedido queda igual vinculado a la estadía por lista_espera_id.
+                    clienteId = perfil.id.takeIf { perfil.rol == "cliente_registrado" },
                     nombreCliente = perfil.nombreCompleto,
                     items = listaItemsPedido,
                     tiempoEstimado = tiempoMaximoMinutos

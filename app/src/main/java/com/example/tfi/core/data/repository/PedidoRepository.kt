@@ -274,24 +274,37 @@ object PedidoRepository {
         }
         val pedidoConFecha = pedido.copy(creadoEn = timestamp)
 
-        pedidosLocales.removeAll { it.id == pedidoConFecha.id }
-        pedidosLocales.add(pedidoConFecha)
-
-        return try {
-            val pedidoCreado = db.from("pedidos")
+        // Si Supabase rechaza el pedido NO se devuelve la copia local: el mozo nunca lo vería
+        // y el cliente creería que se envió. Se propaga el error para mostrarlo en pantalla.
+        val pedidoCreado = try {
+            db.from("pedidos")
                 .insert(pedidoConFecha.copy(items = emptyList())) { select() }
                 .decodeSingle<Pedido>()
-
-            if (pedidoConFecha.items.isNotEmpty()) {
-                val itemsConPedidoId = pedidoConFecha.items.map { it.copy(pedidoId = pedidoCreado.id) }
-                db.from("pedido_items").insert(itemsConPedidoId)
-                pedidoCreado.copy(items = itemsConPedidoId)
-            } else {
-                pedidoCreado
-            }
         } catch (e: Exception) {
-            pedidoConFecha
+            android.util.Log.e("PedidoRepository", "No se pudo insertar el pedido: ${e.message}", e)
+            throw Exception("No pudimos enviar tu pedido al mozo. Revisá tu conexión e intentá de nuevo.", e)
         }
+
+        val creadoCompleto = if (pedidoConFecha.items.isNotEmpty()) {
+            val itemsConPedidoId = pedidoConFecha.items.map { it.copy(pedidoId = pedidoCreado.id) }
+            try {
+                db.from("pedido_items").insert(itemsConPedidoId)
+            } catch (e: Exception) {
+                android.util.Log.e("PedidoRepository", "No se pudieron insertar los ítems: ${e.message}", e)
+                // Evita dejar en la base un pedido sin productos
+                try {
+                    db.from("pedidos").delete { filter { eq("id", pedidoCreado.id) } }
+                } catch (_: Exception) { }
+                throw Exception("No pudimos enviar los productos de tu pedido. Intentá de nuevo.", e)
+            }
+            pedidoCreado.copy(items = itemsConPedidoId)
+        } else {
+            pedidoCreado
+        }
+
+        pedidosLocales.removeAll { it.id == creadoCompleto.id }
+        pedidosLocales.add(creadoCompleto)
+        return creadoCompleto
     }
 
     /** Actualiza el estado de un pedido (confirmado, rechazado, etc.) */
